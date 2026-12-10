@@ -410,17 +410,23 @@
             <div class="stack">
                 <article>
                     <h3>Load</h3>
-                    <p>Static apps read bundled assets. Dynamic local apps read files. Each applet loads and stores its own modules. Live applets receive revisions into their own code storage for offline use.</p>
+                    <p>Static apps read bundled assets. Dynamic local apps read files. Each applet loads and stores its own modules. Live applets receive targeted module revisions into their own code storage for offline use.</p>
                 </article>
                 <article>
                     <h3>Evaluate</h3>
-                    <p>Preload registers modules from that applet’s own code store. Imports evaluate modules inside its runtime and cache its exports there.</p>
+                    <p>Preload registers modules from that applet’s own code store. Imports evaluate modules inside its runtime and cache their exports there. A live update replaces only the named module in that applet, then refreshes its mounted views in the same runtime.</p>
                 </article>
                 <article>
                     <h3>Render</h3>
                     <p>GlueApp and GlueApplet produce routes. GlueWidget evaluates a screen in its captured environment.
-                        Runtime updates let mounted views pick up changed code.</p>
+                        Runtime updates let mounted views pick up changed code while retaining the applet runtime and its current state.</p>
                 </article>
+            </div>
+        </section>
+        <section class="section">
+            <div class="intro">
+                <h2>Update one module.<br>Keep your place.</h2>
+                <p>A targeted real-time code update is delivered to the owning applet, saved in that applet’s code store, and applied to its runtime. The current app state stays with the runtime while mounted views reevaluate against the updated module.</p>
             </div>
         </section>
         <section id="calls" class="section console">
