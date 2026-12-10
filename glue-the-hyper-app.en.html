@@ -343,9 +343,9 @@
 <body>
     <header><span class="brand"><i></i>Glue</span>
         <nav aria-label="Sections"><a
-                href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#platforms">Platforms</a><a
-                href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#structure">Architecture</a><a
-                href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#calls">Call
+                href="#platforms">Platforms</a><a
+                href="#structure">Architecture</a><a
+                href="#calls">Call
                 pool</a></nav>
     </header>
     <main>
@@ -355,7 +355,7 @@
                 <h1>A home for<br>whole apps.</h1>
                 <p class="lead">Bring an apartment, a car, a hotel, and the software that runs them into one dashboard.
                     Each card opens an independent Glue applet.</p><a class="cta"
-                    href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#structure">Explore
+                    href="#structure">Explore
                     the architecture</a>
             </div>
             <div class="shell">
@@ -404,20 +404,17 @@
         </section>
         <section class="section">
             <div class="intro">
-                <h2>Code travels.<br>State stays local.</h2>
-                <p>Each installation has its own identity. Two hotels can use the same Glue modules and retain separate
-                    applet storage.</p>
+                <h2>Each app owns<br>its own code.</h2>
+                <p>Each app and applet has its own code base, runtime, module cache, and storage. Code does not move between applets. Lambdas passed through entry point args carry runtime-bound callbacks for IPC.</p>
             </div>
             <div class="stack">
                 <article>
                     <h3>Load</h3>
-                    <p>Static apps read bundled assets. Dynamic local apps read files. Live apps subscribe to module
-                        revisions and store accepted source for offline use.</p>
+                    <p>Static apps read bundled assets. Dynamic local apps read files. Each applet loads and stores its own modules. Live applets receive revisions into their own code storage for offline use.</p>
                 </article>
                 <article>
                     <h3>Evaluate</h3>
-                    <p>Preload registers available declarations. An import evaluates the module and caches its exports.
-                        Missing live code can arrive asynchronously and trigger another evaluation.</p>
+                    <p>Preload registers modules from that applet’s own code store. Imports evaluate modules inside its runtime and cache its exports there.</p>
                 </article>
                 <article>
                     <h3>Render</h3>
