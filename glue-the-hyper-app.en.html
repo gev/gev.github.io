@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<!-- saved from url=(0089)file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html -->
+<html lang="en">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#172922">
+    <title>Glue — The hyper app</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            margin: 0;
+            color: #142920;
+            background: #f6f7ef;
+            font: 17px/1.5 system-ui, sans-serif
+        }
+
+        a {
+            color: inherit
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer
+        }
+
+        header,
+        main,
+        footer {
+            max-width: 1390px;
+            margin: auto;
+            padding-inline: clamp(20px, 5vw, 84px)
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-block: 22px;
+            border-bottom: 1px solid #bbc6b8
+        }
+
+        nav {
+            display: flex;
+            gap: 24px
+        }
+
+        nav a {
+            text-decoration: none;
+            font-size: .9rem
+        }
+
+        .brand {
+            font-size: 30px;
+            font-weight: 850;
+            letter-spacing: -2px
+        }
+
+        .brand i {
+            display: inline-block;
+            width: 19px;
+            height: 19px;
+            border: 6px solid #528664;
+            border-radius: 6px;
+            transform: rotate(-12deg);
+            margin-right: 8px
+        }
+
+        .hero {
+            padding-block: clamp(45px, 7vw, 100px);
+            display: grid;
+            grid-template-columns: 1fr 1.12fr;
+            gap: 5%;
+            align-items: center
+        }
+
+        h1,
+        h2,
+        h3,
+        p {
+            margin: 0
+        }
+
+        h1,
+        h2 {
+            letter-spacing: -.065em;
+            line-height: 1.04;
+            font-weight: 620
+        }
+
+        h1 {
+            font-size: clamp(55px, 6.6vw, 104px)
+        }
+
+        h2 {
+            font-size: clamp(38px, 4vw, 68px)
+        }
+
+        p {
+            max-width: 57ch
+        }
+
+        .lead {
+            margin: 24px 0;
+            font-size: 1.2rem;
+            color: #425749
+        }
+
+        .cta,
+        .act {
+            display: inline-block;
+            background: #193c2c;
+            color: white;
+            border: 0;
+            border-radius: 7px;
+            padding: 12px 19px;
+            text-decoration: none
+        }
+
+        .eyebrow {
+            font: 600 .79rem/1.5 ui-monospace, monospace;
+            text-transform: uppercase;
+            letter-spacing: .11em;
+            margin-bottom: 16px
+        }
+
+        .shell {
+            background: #152c22;
+            color: #eef6e9;
+            padding: clamp(18px, 2.4vw, 36px);
+            border-radius: 20px;
+            box-shadow: 0 20px 45px #173a231f
+        }
+
+        .shellhead {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px
+        }
+
+        .shellhead small {
+            color: #c8d8c8
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px
+        }
+
+        .tile {
+            min-height: 110px;
+            border: 0;
+            border-radius: 8px;
+            padding: 14px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: flex-start;
+            color: #173323;
+            background: #cbe69b;
+            font-weight: 650
+        }
+
+        .tile:nth-child(2),
+        .tile:nth-child(6) {
+            background: #a6c5ed
+        }
+
+        .tile:nth-child(3),
+        .tile:nth-child(4) {
+            background: #f8be93
+        }
+
+        .tile span {
+            font: 28px/1 monospace
+        }
+
+        .tile:hover,
+        .tile:focus-visible {
+            outline: 2px solid white;
+            outline-offset: -4px
+        }
+
+        .platforms {
+            border-block: 1px solid #bbc6b8;
+            padding: 26px 0;
+            display: flex;
+            align-items: center;
+            gap: 16px 30px;
+            flex-wrap: wrap
+        }
+
+        .platforms strong {
+            color: #42664e
+        }
+
+        .section {
+            padding-block: clamp(44px, 6vw, 86px);
+            border-bottom: 1px solid #bbc6b8
+        }
+
+        .intro {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5%;
+            align-items: center;
+            margin-bottom: 32px
+        }
+
+        .stack {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px
+        }
+
+        .stack article {
+            padding-top: 16px;
+            border-top: 3px solid #548767
+        }
+
+        .stack h3 {
+            margin-bottom: 8px
+        }
+
+        .console {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6%;
+            align-items: start
+        }
+
+        .calls {
+            background: white;
+            border: 1px solid #bfccbf;
+            border-radius: 14px;
+            padding: 20px
+        }
+
+        .call {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 15px 0;
+            border-top: 1px solid #dae1d9
+        }
+
+        .call small {
+            display: block;
+            color: #546459
+        }
+
+        .act {
+            padding: 7px 12px
+        }
+
+        .detail {
+            min-height: 230px;
+            background: #d7e9bc;
+            color: #173323;
+            border-radius: 8px;
+            padding: 24px
+        }
+
+        .detail p {
+            margin: 12px 0 24px
+        }
+
+        footer {
+            padding-block: 36px;
+            color: #526357
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #bf7712;
+            outline-offset: 3px
+        }
+
+        [hidden] {
+            display: none !important
+        }
+
+        @media(max-width:800px) {
+
+            .hero,
+            .intro,
+            .console {
+                grid-template-columns: 1fr;
+                gap: 24px
+            }
+
+            .stack {
+                grid-template-columns: 1fr
+            }
+
+            .tile {
+                min-height: 98px
+            }
+
+            nav {
+                gap: 12px
+            }
+        }
+
+        @media(max-width:440px) {
+            nav a:first-child {
+                display: none
+            }
+
+            .grid {
+                grid-template-columns: repeat(2, 1fr)
+            }
+
+            .tile {
+                min-height: 75px
+            }
+
+            .shellhead {
+                flex-wrap: wrap
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            html {
+                scroll-behavior: auto
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header><span class="brand"><i></i>Glue</span>
+        <nav aria-label="Sections"><a
+                href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#platforms">Platforms</a><a
+                href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#structure">Architecture</a><a
+                href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#calls">Call
+                pool</a></nav>
+    </header>
+    <main>
+        <section class="hero">
+            <div>
+                <p class="eyebrow">Multiplatform hyper app</p>
+                <h1>A home for<br>whole apps.</h1>
+                <p class="lead">Bring an apartment, a car, a hotel, and the software that runs them into one dashboard.
+                    Each card opens an independent Glue applet.</p><a class="cta"
+                    href="file:///Users/evgenygazdovsky/Documents/Codex/2026-12-10/in-2/outputs/glue-hyper-app.html#structure">Explore
+                    the architecture</a>
+            </div>
+            <div class="shell">
+                <div class="shellhead"><strong>My dashboard</strong><small>Interactive concept</small></div>
+                <div class="grid" id="tiles">
+                    <button class="tile"><span aria-hidden="true">▥</span>Apartment</button><button class="tile"><span
+                            aria-hidden="true">◉</span>Car</button><button class="tile"><span
+                            aria-hidden="true">⌂</span>Village house</button><button class="tile"><span
+                            aria-hidden="true">▦</span>Hotel</button><button class="tile"><span
+                            aria-hidden="true">◎</span>CRM</button><button class="tile"><span
+                            aria-hidden="true">▤</span>ERP</button>
+                </div>
+                <div id="detail" class="detail" hidden="">
+                    <h3 id="name"></h3>
+                    <p id="description"></p><button id="back" class="act">Back to dashboard</button>
+                </div>
+            </div>
+        </section>
+        <section class="platforms" id="platforms" aria-label="Platform scope"><strong>One architecture
+                across</strong><b>iOS</b><b>Android</b><b>iPadOS</b><b>macOS</b><b>Windows</b><b>Linux</b><b>Embedded
+                Linux</b></section>
+        <section class="section" id="structure">
+            <p class="eyebrow">Architecture</p>
+            <div class="intro">
+                <h2>One shell.<br>Many runtimes.</h2>
+                <p>The root app hosts the dashboard, navigation, and shared services. Each applet owns its runtime,
+                    module cache, and storage. An applet can host other applets using the same contract.</p>
+            </div>
+            <div class="stack">
+                <article>
+                    <h3>Card</h3>
+                    <p>The host supplies the default view. A hotel card can show the front desk and an incoming call
+                        while the rest of the hotel app loads.</p>
+                </article>
+                <article>
+                    <h3>Entry point</h3>
+                    <p>The host chooses what opens. A hotel can launch its CRM at a guest record, while a sales
+                        dashboard opens the same CRM at its pipeline.</p>
+                </article>
+                <article>
+                    <h3>Callbacks</h3>
+                    <p>The host passes data and lambdas through the entry point’s args. A child can report a selection,
+                        request to close, or register a call with the root.</p>
+                </article>
+            </div>
+        </section>
+        <section class="section">
+            <div class="intro">
+                <h2>Code travels.<br>State stays local.</h2>
+                <p>Each installation has its own identity. Two hotels can use the same Glue modules and retain separate
+                    applet storage.</p>
+            </div>
+            <div class="stack">
+                <article>
+                    <h3>Load</h3>
+                    <p>Static apps read bundled assets. Dynamic local apps read files. Live apps subscribe to module
+                        revisions and store accepted source for offline use.</p>
+                </article>
+                <article>
+                    <h3>Evaluate</h3>
+                    <p>Preload registers available declarations. An import evaluates the module and caches its exports.
+                        Missing live code can arrive asynchronously and trigger another evaluation.</p>
+                </article>
+                <article>
+                    <h3>Render</h3>
+                    <p>GlueApp and GlueApplet produce routes. GlueWidget evaluates a screen in its captured environment.
+                        Runtime updates let mounted views pick up changed code.</p>
+                </article>
+            </div>
+        </section>
+        <section id="calls" class="section console">
+            <div>
+                <p class="eyebrow">Shared service concept</p>
+                <h2>Every entrance,<br>one call pool.</h2>
+                <p class="lead">An apartment intercom can ring while the CRM is open. Each applet registers its own
+                    calls and answer callbacks. The root keeps the other entrances visible while you respond.</p>
+            </div>
+            <div class="calls">
+                <p class="eyebrow">Call console demo</p>
+                <div class="call">
+                    <div><strong>Apartment</strong><small>Main entrance · <span
+                                aria-live="polite">Ringing</span></small></div><button class="act">Answer</button>
+                </div>
+                <div class="call">
+                    <div><strong>Hotel</strong><small>Service entrance · <span aria-live="polite">Ringing</span></small>
+                    </div><button class="act">Answer</button>
+                </div>
+            </div>
+        </section>
+        <section class="section">
+            <div class="intro">
+                <h2>From pocket to<br>concierge desk.</h2>
+                <p>The same card and entry-point model fits a phone on iOS or Android, a tablet on iPadOS, and a
+                    workstation on macOS, Windows, or Linux. On embedded Linux, the shell can fill a dedicated panel as
+                    the device’s single user-facing application.</p>
+            </div>
+        </section>
+    </main>
+    <footer>Glue Hyper App · Architecture concept</footer>
+    <script>
+        const tiles = document.querySelector('#tiles'), detail = document.querySelector('#detail'), back = document.querySelector('#back');
+        const descriptions = ['Open the apartment overview, including its intercom and entry controls.', 'Open the vehicle applet at its status view.', 'Open the village house with its own cached modules and local settings.', 'Open the front desk and launch a guest record in an embedded CRM applet.', 'Open the sales pipeline, or enter at a guest profile when launched by a hotel.', 'Open the operations workspace and inspect stock or purchasing.'];
+        let active;
+        [...tiles.children].forEach((tile, i) => tile.onclick = () => { active = tile; document.querySelector('#name').textContent = tile.lastChild.textContent; document.querySelector('#description').textContent = descriptions[i]; tiles.hidden = true; detail.hidden = false; back.focus() });
+        back.onclick = () => { detail.hidden = true; tiles.hidden = false; active.focus() };
+        document.querySelectorAll('.call').forEach(row => { const btn = row.querySelector('button'), status = row.querySelector('span'); btn.onclick = () => { const answering = btn.textContent === 'Answer'; status.textContent = answering ? 'Connected' : 'Ended'; btn.textContent = answering ? 'End' : 'Simulate call'; if (!answering && btn.dataset.ended) { status.textContent = 'Ringing'; btn.textContent = 'Answer'; delete btn.dataset.ended } else if (!answering) btn.dataset.ended = '1' } });
+    </script>
+</body>
+
+</html>
