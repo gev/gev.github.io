@@ -239,8 +239,11 @@
       font-weight: 800;
       letter-spacing: -.03em;
       font-size: 16px;
-      color: var(--text)
+      color: var(--text);
+      text-decoration: none
     }
+
+    .brand:hover { text-decoration: none }
 
     .brand span {
       color: var(--muted)
@@ -886,7 +889,7 @@
   <div class="progress" id="progress"></div>
   <header class="hero-nav">
     <div class="inner">
-      <div class="brand">Catalyst <span>vs</span> Glue</div>
+      <a class="brand" href="index.en.html">Catalyst <span>vs</span> Glue</a>
       <nav aria-label="Sections" class="nav-links"><a href="index.en.html">Home EN</a><a href="index.ru.html">Главная RU</a>
         <a href="#essence">Overview</a>
         <a href="#architecture">Architecture</a>
