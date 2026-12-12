@@ -50,7 +50,9 @@
 
         nav {
             display: flex;
-            gap: 24px
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 12px 20px
         }
 
         nav a {
@@ -315,9 +317,6 @@
         }
 
         @media(max-width:440px) {
-            nav a:first-child {
-                display: none
-            }
 
             .grid {
                 grid-template-columns: repeat(2, 1fr)
@@ -342,7 +341,7 @@
 
 <body>
     <header><span class="brand"><i></i>Glue</span>
-        <nav aria-label="Разделы"><a href="#platforms">Платформы</a><a href="#structure">Архитектура</a><a
+        <nav aria-label="Разделы"><a href="index.ru.html">Главная RU</a><a href="index.en.html">Home EN</a><a href="#platforms">Платформы</a><a href="#structure">Архитектура</a><a
                 href="#calls">Вызовы</a></nav>
     </header>
     <main>
@@ -452,7 +451,7 @@
             </div>
         </section>
     </main>
-    <footer>Glue Hyper App · Концепция архитектуры<br><a href="index.ru.html">Презентация Glue</a> · <a href="logic-kernel-glue.ru.html">Glue и логика</a> · <a href="catalyst-vs-glue.ru.html">Catalyst vs Glue</a></footer>
+    <footer>Glue Hyper App · Концепция архитектуры<br><a href="index.ru.html">Главная RU</a> · <a href="index.en.html">Home EN</a> · <a href="logic-kernel-glue.ru.html">Glue и логика</a> · <a href="catalyst-vs-glue.ru.html">Catalyst vs Glue</a></footer>
     <script>
         const tiles = document.querySelector('#tiles'), detail = document.querySelector('#detail'), back = document.querySelector('#back');
         const descriptions = ['Открыть обзор квартиры, домофона и управления входом.', 'Открыть апплет автомобиля со сводкой состояния.', 'Открыть загородный дом с собственными кэшем модулей и настройками.', 'Открыть стойку регистрации и карточку гостя во встроенном апплете CRM.', 'Открыть воронку продаж или профиль гостя при запуске из отеля.', 'Открыть рабочее пространство операций, склад или закупки.'];

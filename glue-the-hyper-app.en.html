@@ -50,7 +50,9 @@
 
         nav {
             display: flex;
-            gap: 24px
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 12px 20px
         }
 
         nav a {
@@ -315,9 +317,6 @@
         }
 
         @media(max-width:440px) {
-            nav a:first-child {
-                display: none
-            }
 
             .grid {
                 grid-template-columns: repeat(2, 1fr)
@@ -342,7 +341,7 @@
 
 <body>
     <header><span class="brand"><i></i>Glue</span>
-        <nav aria-label="Sections"><a
+        <nav aria-label="Sections"><a href="index.en.html">Home EN</a><a href="index.ru.html">Главная RU</a><a
                 href="#platforms">Platforms</a><a
                 href="#structure">Architecture</a><a
                 href="#calls">Call
@@ -457,7 +456,7 @@
             </div>
         </section>
     </main>
-    <footer>Glue Hyper App · Architecture concept<br><a href="index.en.html">Glue presentation</a> · <a href="logic-kernel-glue.en.html">Glue and logic</a> · <a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a></footer>
+    <footer>Glue Hyper App · Architecture concept<br><a href="index.en.html">Home EN</a> · <a href="index.ru.html">Главная RU</a> · <a href="logic-kernel-glue.en.html">Glue and logic</a> · <a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a></footer>
     <script>
         const tiles = document.querySelector('#tiles'), detail = document.querySelector('#detail'), back = document.querySelector('#back');
         const descriptions = ['Open the apartment overview, including its intercom and entry controls.', 'Open the vehicle applet at its status view.', 'Open the village house with its own cached modules and local settings.', 'Open the front desk and launch a guest record in an embedded CRM applet.', 'Open the sales pipeline, or enter at a guest profile when launched by a hotel.', 'Open the operations workspace and inspect stock or purchasing.'];
