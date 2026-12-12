@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090d16">
+<title>Prolog vs miniKanren: two approaches to logic search</title>
+<meta name="description" content="A detailed comparison of Prolog and miniKanren: relations, unification, rules, goals, search, constraints, tradeoffs, problem classes, and the Einstein puzzle.">
+<link rel="alternate" hreflang="ru" href="prolog-vs-kanren.ru.html">
+<link rel="alternate" hreflang="en" href="prolog-vs-kanren.en.html">
+<link rel="stylesheet" href="einstein-prolog-haskell.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="glue-site-header">
+  <a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a>
+  <nav class="glue-site-nav" aria-label="Site navigation">
+    <a href="index.en.html">Home</a><a href="index.en.html#materials">Guides</a>
+    <details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group" aria-label="Page sections">
+      <a href="#common">Shared ground</a><a href="#prolog">Prolog</a><a href="#kanren">miniKanren</a><a href="#same-relation">One relation</a><a href="#search">Search</a><a href="#constraints">Constraints</a><a href="#classes">Problem classes</a><a href="#tradeoffs">Tradeoffs</a><a href="#einstein">Einstein puzzle</a><a href="#choice">Choosing</a>
+    </div></details><a class="glue-site-language" href="prolog-vs-kanren.ru.html" lang="ru" hreflang="ru">RU</a>
+  </nav>
+</header>
+
+<div class="hero" id="top">
+  <div class="eyebrow">Logic programming · Prolog · miniKanren</div>
+  <h1>One question.<br>Two ways to <em>search for an answer.</em></h1>
+  <p class="lead">Prolog and miniKanren let us describe relations between objects and search for values that make those relations hold. They share core ideas, but represent programs and organize search differently.</p>
+  <div class="path"><a href="#common">Shared ground</a><span>·</span><a href="#same-relation">One relation, two forms</a><span>·</span><a href="#classes">What problems fit</a></div>
+  <div class="meta"><span>Models, not host languages</span><span>Examples in Prolog and miniKanren</span><span>Independent of a Haskell implementation</span></div>
+</div>
+
+<div class="layout">
+<aside class="toc"><nav aria-label="Table of contents"><strong>Contents</strong>
+  <a href="#common">01 · What they share</a><a href="#prolog">02 · Prolog's model</a><a href="#kanren">03 · miniKanren's model</a><a href="#same-relation">04 · One relation</a><a href="#search">05 · Search behavior</a><a href="#directions">06 · Relation directions</a><a href="#constraints">07 · Unification and constraints</a><a href="#classes">08 · Problem classes</a><a href="#tradeoffs">09 · Pros and cons</a><a href="#einstein">10 · Einstein puzzle</a><a href="#choice">11 · Choosing</a>
+</nav></aside>
+<main id="content">
+
+<section id="common">
+  <div class="eyebrow">01 / Shared ground</div><h2>Both describe relations, not step-by-step recipes</h2>
+  <p>In an ordinary imperative program, we usually specify actions: read a value, update a variable, move to the next step. In a logic program, we state which relationships should hold between values. We then ask a question, and the search mechanism tries to find values that satisfy those relationships.</p>
+  <p>For example, <code>parent(A, B)</code> may mean “A is a parent of B”. The relation itself does not say that one particular argument must be known in advance. The fact <code>parent(ann, bob)</code> can be used to check a parent relationship, find Ann's child, or find Bob's parent.</p>
+  <div class="table-scroll"><table><thead><tr><th>Shared idea</th><th>Meaning</th><th>Both?</th></tr></thead><tbody>
+    <tr><td>Logic variable</td><td>An unknown value that may be linked to another value.</td><td>Yes</td></tr>
+    <tr><td>Unification</td><td>Finding a substitution that makes two terms identical.</td><td>Yes</td></tr>
+    <tr><td>Conjunction</td><td>Every listed condition must be proved or satisfied.</td><td>Yes</td></tr>
+    <tr><td>Disjunction</td><td>At least one alternative may succeed.</td><td>Yes</td></tr>
+    <tr><td>Answer search</td><td>The engine explores possible derivations and returns substitutions it finds.</td><td>Yes</td></tr>
+  </tbody></table></div>
+  <aside class="note"><strong>One important distinction.</strong> Unification does not enumerate every possibility or prove the whole query. It reconciles terms. Search determines how the engine advances from goals to subgoals and explores alternatives.</aside>
+  <p>So it helps to compare Prolog and miniKanren along several separate dimensions: how rules are written, how goals are built, in what order alternatives are explored, and which extra constraints are available.</p>
+</section>
+
+<section id="prolog">
+  <div class="eyebrow">02 / Prolog</div><h2>A program as a database of facts and rules</h2>
+  <p>Classic Prolog represents knowledge as a set of <strong>Horn clauses</strong>. A clause can be a fact, which directly states a relation, or a rule, which states that a relation holds when its conditions hold.</p>
+  <div class="codebox"><div class="codehead"><span>Facts, a rule, and a query</span></div><pre><code>parent(ann, bob).
+parent(bob, cara).
+
+grandparent(X, Z) :-
+    parent(X, Y),
+    parent(Y, Z).
+
+?- grandparent(ann, Who).
+Who = cara.</code></pre></div>
+  <p>The <code>parent(...)</code> clauses are facts. The rule reads: “X is a grandparent of Z if X is a parent of Y and Y is a parent of Z.” The <code>?-</code> query asks the system to prove the goal for the supplied arguments and find a value for the unknown <code>Who</code>.</p>
+  <p>The operator <code>:-</code> separates a rule's head from its body. The head is the relation to be concluded. The body lists goals that must be proved. Commas in the body mean “and”. A period ends the fact or the entire rule.</p>
+  <div class="formula">grandparent(X, Z) ← parent(X, Y) ∧ parent(Y, Z)</div>
+  <p>Prolog usually comes with its own execution model: clause syntax, a relation database, queries, unification, and a search strategy. Particular dialects also provide cut, arithmetic, input/output, and families of constraints. These facilities are useful, though some make program behavior more sensitive to clause and goal order.</p>
+</section>
+
+<section id="kanren">
+  <div class="eyebrow">03 / miniKanren</div><h2>A program as a composition of relations and goals</h2>
+  <p>miniKanren is a family of small relational programming systems. Instead of a separate clause database, an embedded program is commonly built from relation functions and primitives for constructing goals.</p>
+  <p>Common primitive names in several dialects include <code>==</code> (unification), <code>fresh</code> (introducing new logic variables), <code>conde</code> (alternative branches), and <code>run</code> (starting a query). Exact names and semantics vary between implementations.</p>
+  <div class="codebox"><div class="codehead"><span>A miniKanren-style query</span></div><pre><code>(run* (who)
+  (fresh (middle)
+    (parento 'ann middle)
+    (parento middle who)))</code></pre></div>
+  <p>Here <code>run*</code> asks for every value of <code>who</code> that can be found. <code>fresh</code> introduces an unknown <code>middle</code>. The two relation calls are conjoined: both must succeed. The relation <code>parento</code> must be defined by the user or a library; the mini-language does not know what parenthood means.</p>
+  <p>A relation definition itself often contains alternatives and new unknowns. This lets a program pass goals as values, combine them with functions, and compose them into larger relations. That style is natural when logic is embedded in a host language.</p>
+  <aside class="note"><strong>miniKanren is not one fixed implementation.</strong> Variants differ in syntax, constraints, answer-stream representation, and search fairness. The comparison below describes a common miniKanren style, not a guarantee about every dialect.</aside>
+</section>
+
+<section id="same-relation">
+  <div class="eyebrow">04 / One example</div><h2>List membership: one relation in two forms</h2>
+  <p>Consider the relation “item X occurs in a list”. It can check a known item, find an unknown item, or work with a partially unknown list.</p>
+  <div class="cards">
+    <article class="card"><h3>Prolog: two clauses</h3><div class="codebox"><pre><code>member_r(X, [X|_]).
+member_r(X, [_|Xs]) :-
+    member_r(X, Xs).
+
+?- member_r(X, [red, green, blue]).
+X = red ;
+X = green ;
+X = blue.</code></pre></div><p>The first clause succeeds when X matches the head. The second keeps the head and creates a subgoal for the tail.</p></article>
+    <article class="card"><h3>miniKanren: a relation built from goals</h3><div class="codebox"><pre><code>(define (membero x xs)
+  (conde
+    [(fresh (tail)
+       (== xs (cons x tail)))]
+    [(fresh (head tail)
+       (== xs (cons head tail))
+       (membero x tail))]))
+
+(run* (x)
+  (membero x '(red green blue)))</code></pre></div><p><code>conde</code> gives alternatives; each branch unifies the list with a suitable structure. The second branch recursively explores the tail.</p></article>
+  </div>
+  <p>Both expressions state the same mathematical idea: either the list starts with the requested value, or the value occurs in its tail. Prolog exposes the relation as a set of clauses. miniKanren builds the relation programmatically from goal combinators.</p>
+  <p>The relation does not automatically become efficient or terminating in every direction. Asking for every element of a finite list is straightforward. Asking for every list that contains a given value is an infinite generative task. Call direction and search strategy still matter.</p>
+</section>
+
+<section id="search">
+  <div class="eyebrow">05 / Operational model</div><h2>The same goals can be explored in different ways</h2>
+  <p>Declaratively, a program specifies permitted conclusions. To find a particular answer, however, an engine must select a goal, select an alternative, unify terms, and move to the next step. These choices make up its search strategy.</p>
+  <div class="table-scroll"><table><thead><tr><th>Question</th><th>Typical Prolog</th><th>Typical miniKanren</th></tr></thead><tbody>
+    <tr><td>How are subgoals selected?</td><td>Usually left to right.</td><td>By the order in which goals are composed in a given dialect.</td></tr>
+    <tr><td>How are rules / branches explored?</td><td>Clauses in order; a common strategy is depth-first search with backtracking.</td><td>Many implementations interleave answer streams; details depend on the implementation.</td></tr>
+    <tr><td>What does backtracking do?</td><td>It discards a failed branch's bindings and tries another clause or value.</td><td>The engine resumes suspended alternatives and continues producing states.</td></tr>
+    <tr><td>Can an infinite branch hide an answer?</td><td>Yes; this is a classic problem with ordinary depth-first order.</td><td>Interleaving can avoid some cases, but does not make every search terminate.</td></tr>
+  </tbody></table></div>
+  <div class="codebox"><div class="codehead"><span>An infinite first branch</span></div><pre><code>loop :- loop.
+loop.
+
+?- loop.</code></pre></div>
+  <p>In Prolog, the first clause may recurse forever without reaching the second fact. In a system that interleaves alternatives, the second branch may still be considered. But if the problem itself has an infinite solution space or requires an infinite proof, fair interleaving cannot produce a finite answer from it.</p>
+  <aside class="warning"><strong>Do not conflate two properties.</strong> “Relational language” describes how relationships are expressed. “Fair search” describes how a scheduler allocates work among branches. They are distinct properties, and a system's name does not guarantee both.</aside>
+</section>
+
+<section id="directions">
+  <div class="eyebrow">06 / Relationality</div><h2>Can a relation be used “backwards”?</h2>
+  <p>Both approaches allow unknown values in different argument positions. The example <code>member_r(X, List)</code> enumerated list elements when the list was known. Prolog can use the same relation to check a particular item or find a list from which an item is removed, provided the relevant rules describe those shapes.</p>
+  <p>miniKanren often emphasizes this capability: one relation can be applied with different combinations of known and unknown arguments. But “often” matters. It is not a promise that every relation works efficiently in every direction. Infinite search spaces, constraints, and goal order all affect the result.</p>
+  <div class="table-scroll"><table><thead><tr><th>Query</th><th>Known</th><th>Sought</th></tr></thead><tbody>
+    <tr><td><code>membero(red, [red, blue])</code></td><td>Item and list</td><td>Success or failure</td></tr>
+    <tr><td><code>membero(X, [red, blue])</code></td><td>List</td><td>Items X</td></tr>
+    <tr><td><code>membero(red, Xs)</code></td><td>Item</td><td>Lists containing it</td></tr>
+    <tr><td><code>membero(X, Xs)</code></td><td>Nothing</td><td>An infinite set of “item — list” pairs</td></tr>
+  </tbody></table></div>
+  <p>So “a relation works backwards” means that the same logical code can be used with unknowns in different positions. It does not mean automatic inversion of a function. Exhaustiveness depends on finite domains, relation shape, goal order, and the scheduler.</p>
+</section>
+
+<section id="constraints">
+  <div class="eyebrow">07 / Unification and constraints</div><h2>The core is shared; constraint libraries may differ</h2>
+  <p>Prolog and miniKanren are both commonly built around unification of logical terms. Terms can contain variables, atoms, and nested structures. For example, unifying <code>pair(X, red)</code> with <code>pair(blue, Y)</code> binds X to <code>blue</code> and Y to <code>red</code>.</p>
+  <p>Unification alone is not enough for tasks that need “X is not Y”, “X is between 1 and 5”, or “these values sum to 20”. Systems add <strong>constraints</strong> and constraint solvers to express such requirements.</p>
+  <div class="table-scroll"><table><thead><tr><th>Constraint family</th><th>What it states</th><th>Typical task</th></tr></thead><tbody>
+    <tr><td>Disequality</td><td>Two values must not become equal.</td><td>Graph coloring, object uniqueness.</td></tr>
+    <tr><td>Finite domains</td><td>A variable must take a value from a finite numeric set.</td><td>Timetables, Sudoku, resource allocation.</td></tr>
+    <tr><td>Arithmetic constraints</td><td>Numbers satisfy equations or inequalities.</td><td>Capacity balance, numeric puzzles.</td></tr>
+    <tr><td>Structural constraints</td><td>Terms meet additional conditions, such as a variable not occurring inside its own value.</td><td>Type inference, tree transformation.</td></tr>
+  </tbody></table></div>
+  <p>Prolog has mature dialects and extensions with constraint families, including finite-domain constraints. miniKanren also has variants with disequality and other constraints, but there is no single standard feature set. Compare the concrete implementation and its constraint model, not just the labels Prolog and Kanren.</p>
+  <p>Neither approach automatically means “a general-purpose numeric optimizer”. Finding a satisfying assignment, proving a property, and minimizing a cost are different tasks. They may require different algorithms or solvers even when the surrounding application is logic-oriented.</p>
+</section>
+
+<section id="classes">
+  <div class="eyebrow">08 / Problem classes</div><h2>What kinds of problems are naturally relational?</h2>
+  <p>Both approaches fit when knowledge can be represented as relations and answers can be obtained by search. They differ in how naturally a problem decomposes, how much control is needed over search order, and which constraints a particular implementation provides.</p>
+  <div class="table-scroll"><table><thead><tr><th>Problem class</th><th>Why logic fits</th><th>Prolog</th><th>miniKanren</th></tr></thead><tbody>
+    <tr><td>Facts and rule-based inference</td><td>Answers follow by applying rules to known facts.</td><td>Direct match for a clause database and query.</td><td>Natural as a composition of defined relations.</td></tr>
+    <tr><td>Family, graph, and reachability relations</td><td>Relationships are the main data; queries may start from different nodes.</td><td>Compact rules; goal ordering and cycle handling matter.</td><td>Relations are easy to pass and compose; account for the scheduler.</td></tr>
+    <tr><td>Symbolic structure transformation</td><td>Terms describe trees, expressions, grammars, and types.</td><td>Unification and recursive rules are concise.</td><td>A relational formulation can search for either an input or output structure.</td></tr>
+    <tr><td>Small synthesis problems</td><td>Generate candidates relationally and reject those that violate conditions.</td><td>Fits controlled search spaces and rule-based filtering.</td><td>A natural relational-programming use case; constraints matter as scale grows.</td></tr>
+    <tr><td>Finite puzzles and CSP</td><td>Choose values from finite domains and express compatibility conditions.</td><td>Pairs well with domain constraints in a suitable dialect.</td><td>Can use generation and constraints; naive enumeration often grows too fast.</td></tr>
+    <tr><td>Large numeric problems and optimization</td><td>Requires arithmetic algorithms and optimization, not only unification.</td><td>Needs specialized numeric constraints or an optimization layer.</td><td>Also needs specialized constraints / optimization; bare Kanren is not a replacement.</td></tr>
+    <tr><td>Events and behavior over time</td><td>Requires history, time windows, state, and causal reasoning.</td><td>Rules can express consequences, but temporal monitoring is not automatic.</td><td>Relations can describe traces, but live monitoring needs a temporal engine.</td></tr>
+  </tbody></table></div>
+  <aside class="note"><strong>A useful boundary.</strong> A logic kernel answers “what is allowed?”, “what follows from these facts?”, and “which values fit?”. It does not have to solve geometry, layout, cost, temporal dynamics, or optimization by itself.</aside>
+</section>
+
+<section id="tradeoffs">
+  <div class="eyebrow">09 / Strengths and limits</div><h2>Pros and cons of each approach</h2>
+  <div class="cards">
+    <article class="card"><h3>Prolog · strengths</h3><ul><li>Clauses and queries provide a standalone, recognizable way to write a logic program.</li><li>Rules read directly as “conclude this when these conditions hold”.</li><li>A large, historically established ecosystem of logic programming systems, dialects, and libraries.</li><li>Interactive queries make it easy to inspect answers one by one.</li></ul></article>
+    <article class="card"><h3>Prolog · limitations</h3><ul><li>Clause and goal order affect answer order and termination.</li><li>Depth-first search can get stuck in an infinite branch.</li><li>Imperative features in some dialects can make a program less declarative to read.</li><li>Embedding it in an application requires integration with a Prolog runtime or suitable library.</li></ul></article>
+    <article class="card"><h3>miniKanren · strengths</h3><ul><li>A small core and a compact set of primitives for building goals.</li><li>Relations and goals compose through the host language's functions.</li><li>Fits relational programming alongside ordinary application code.</li><li>Many implementations interleave search, which can help explore alternatives.</li></ul></article>
+    <article class="card"><h3>miniKanren · limitations</h3><ul><li>It is a family of variants, so APIs, constraints, and search behavior may differ.</li><li>With a large candidate space, pure generation followed by filtering becomes expensive.</li><li>Termination still depends on relation structure, goal order, and the chosen scheduler.</li><li>An embedded relation may be less familiar to readers expecting separate Prolog clauses.</li></ul></article>
+  </div>
+  <p>This is not a winner table. Prolog makes the rule database explicit. miniKanren makes composition of logical goals in host code explicit. The practical advantage depends on where rules should live, which queries are needed, and how much search control or constraint support matters.</p>
+</section>
+
+<section id="einstein">
+  <div class="eyebrow">10 / A shared example</div><h2>The Einstein puzzle: same answer, different organization</h2>
+  <p>The puzzle has five houses and five property categories. Each value occurs exactly once; clues relate positions across lists. The solver must find the table satisfying all constraints, then answer who drinks water and who owns the zebra.</p>
+  <p>In Prolog, one commonly defines <code>solution(Houses)</code> as a clause whose body is a sequence of goals: permute category values, align columns by position, then check clues with relations such as <code>member</code>, <code>first</code>, <code>third</code>, and <code>next_to</code>.</p>
+  <p>In miniKanren, the same problem can be expressed as a <code>solutiono</code> relation that compositionally calls the same helper relations. Permutation, column alignment, and adjacency are not built into the general logic kernel; they must be defined or supplied by a dialect or library.</p>
+  <div class="formula">Shared meaning:<br>categories → permutations → house rows → constraints → answers</div>
+  <p>If both engines use the same finite domains and the same relations, they can find the same table. This is a useful expressiveness example, but a poor way to compare speed or search fairness: implementations may use different algorithms, goal orders, and optimizations.</p>
+  <div class="codebox"><div class="codehead"><span>Queries with the same intent</span></div><pre><code>% Prolog
+?- solution(Houses).
+?- solution(Houses),
+   member_r(house(_, WaterDrinker, water, _, _), Houses),
+   member_r(house(_, ZebraOwner, _, _, zebra), Houses).
+
+; miniKanren-style query
+(run 1 (houses)
+  (solutiono houses))
+
+(run 1 (answer)
+  (fresh (houses water-drinker zebra-owner c1 s1 p1 c2 d2 s2)
+    (solutiono houses)
+    (membero (house c1 water-drinker 'water s1 p1) houses)
+    (membero (house c2 zebra-owner d2 s2 'zebra) houses)
+    (== answer (list water-drinker zebra-owner))))</code></pre></div>
+  <p>In the second query, <code>solutiono</code>, <code>membero</code>, <code>house</code>, and <code>list</code> are relations and constructors that must be defined in the chosen dialect. This is a sketch of the query structure, not portable source code: anonymous-variable and list-constructor syntax varies.</p>
+  <p>For this version of the puzzle, both approaches return the same answer: the Norwegian drinks water, and the German owns the zebra. That answer follows from the full set of clues; it is not built into the search engine.</p>
+  <p>For the full step-by-step formulation, complete Prolog listing, and mapping to the Haskell kernel's types, see <a href="einstein-prolog-haskell.en.html">the Einstein puzzle guide</a>. The logic program written in Glue is explained in <a href="logic-kernel-glue.en.html">the logic kernel and Glue guide</a>.</p>
+</section>
+
+<section id="choice">
+  <div class="eyebrow">11 / Practical choice</div><h2>Choose based on where rules live and how search should work</h2>
+  <div class="table-scroll"><table><thead><tr><th>If you care most about…</th><th>Look at…</th><th>Check first</th></tr></thead><tbody>
+    <tr><td>A separate fact base and readable declarative rules</td><td>Prolog</td><td>Goal order, depth-first search, and support for required constraints.</td></tr>
+    <tr><td>Embedding relations in ordinary functions and composing goals as values</td><td>miniKanren</td><td>The scheduler and the constraints available in the selected dialect.</td></tr>
+    <tr><td>Finite numeric domains with many interacting constraints</td><td>Prolog with a suitable CLP dialect or a specialized CSP approach</td><td>Domain size, propagation, optimization, and explanation of results.</td></tr>
+    <tr><td>Mathematical theorem proving with explicit proof objects</td><td>Proof assistants, rather than Prolog or miniKanren by themselves</td><td>Whether you need checkable proof terms, induction, dependent types, and tactics.</td></tr>
+    <tr><td>Checking event sequences over time</td><td>Temporal logic / a state monitor, possibly alongside logical rules</td><td>Streams, observation windows, timeouts, and connecting symptoms to causes.</td></tr>
+  </tbody></table></div>
+  <aside class="note"><strong>In brief.</strong> Prolog and miniKanren are closely related ways to state rules and search for substitutions. Prolog organizes knowledge as a clause program and queries. miniKanren organizes computation as a composition of relations and goals. Both can solve the Einstein puzzle; the choice depends on how you want to author and execute rules, not on the puzzle's name.</aside>
+  <p class="caption">Continue with <a href="einstein-prolog-haskell.en.html">Einstein, Prolog, and Haskell types</a> · <a href="logic-kernel-glue.en.html">logic rules in Glue</a> · <a href="prolog-vs-kanren.ru.html">Русская версия</a>.</p>
+</section>
+
+</main>
+</div>
+<footer><a class="top" href="#top">Back to top</a><a href="index.en.html">Glue guides</a> · A comparison of Prolog and miniKanren</footer>
+</body>
+</html>
