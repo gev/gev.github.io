@@ -1,0 +1,7 @@
+:root { color-scheme: dark; }
+    body { min-height: 100vh; display: grid; place-items: center; margin: 0; background: #060b12; color: #eef8f3; font: 18px system-ui, sans-serif; }
+    main { padding: 32px; text-align: center; }
+    h1 { font-size: clamp(42px, 8vw, 82px); letter-spacing: -.06em; margin: 0 0 15px; }
+    p { color: #a9bfbd; }
+    nav { display: flex; justify-content: center; gap: 18px; margin-top: 28px; }
+    a { color: #71ecc1; text-underline-offset: 5px; }
