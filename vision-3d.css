@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--ink:#eff8f6;--mint:#71ecc1;--line:#253945;--muted:#aec3ca}
 body{margin:0;background:#060b12;color:var(--ink);font:17px/1.65 system-ui,-apple-system,sans-serif}
-main{width:min(1200px,91%);margin:auto}
+main>section:not(.hero),.hero>div,.hero figcaption{width:min(1200px,91%);margin-inline:auto}
 a{color:var(--mint);text-underline-offset:.25em}
 h1,h2,h3,p,figure,pre{margin:0}
 h1,h2{letter-spacing:-.048em;line-height:1.07;text-wrap:balance}
@@ -15,12 +15,13 @@ p+p{margin-top:14px}
 .label{letter-spacing:.1em;text-transform:uppercase}
 section{padding:clamp(50px,6.5vw,94px) 0;border-bottom:1px solid var(--line)}
 .split{display:grid;grid-template-columns: minmax(0, .85fr) minmax(0,1.35fr);gap:clamp(26px,5vw,76px);align-items:start}
-.hero{align-items:center}
+.hero{padding-top:0}
+.hero figure{margin-bottom:clamp(24px,3vw,48px)}
 .hero p{font-size:clamp(18px,1.55vw,22px)}
 .hero nav{display:flex;gap:22px;margin-top:26px;font-weight:650;font-size:15px}
-video,pre,.diagram{display:block;width:100%;border:1px solid var(--line);border-radius:16px;background:#0b1520}
-video{aspect-ratio:16/9;box-shadow:0 12px 64px #007aa91a}
-figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);padding:12px 2px 0}
+pre,.diagram{display:block;width:100%;border:1px solid var(--line);border-radius:16px;background:#0b1520}
+video{display:block;width:100%;aspect-ratio:16/9;margin:0;padding:0;border:0;border-radius:0}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);padding:clamp(24px,3vw,48px) 0 0}
 code,pre{font: .92em/1.62 ui-monospace,SFMono-Regular,Consolas,monospace;color:#d9f6ec}
 pre{padding:20px;overflow:auto;tab-size:4;font-size:clamp(12px,1.07vw,15px)}
 pre code{font:inherit}
@@ -36,7 +37,7 @@ input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--mint)}
 .note{padding:18px 0 0;font-size:15px}
 #model .split+ .split{margin-top:46px}
 #model{border:0}
-@media(max-width:950px){.split,.diagram{grid-template-columns:1fr}.diagram{gap:20px}.hero{padding-top:40px}.hero p{max-width:46ch}pre{font-size:14px}}
+@media(max-width:950px){.split,.diagram{grid-template-columns:1fr}.diagram{gap:20px}.hero p{max-width:46ch}pre{font-size:14px}}
 @media(max-width:560px){body{font-size:16px}pre{padding:13px;font-size:12px}.controls{grid-template-columns:1fr;gap:14px}.hero nav{gap:14px}.label{font-size:12px}figcaption{font-size:11px}svg{max-height:260px}}
 .viewer{min-width:0}
 .viewer canvas,.viewer svg{display:block;width:100%;height:clamp(260px,35vw,390px)}
