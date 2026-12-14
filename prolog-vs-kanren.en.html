@@ -206,7 +206,7 @@ loop.
     (== answer (list water-drinker zebra-owner))))</code></pre></div>
   <p>In the second query, <code>solutiono</code>, <code>membero</code>, <code>house</code>, and <code>list</code> are relations and constructors that must be defined in the chosen dialect. This is a sketch of the query structure, not portable source code: anonymous-variable and list-constructor syntax varies.</p>
   <p>For this version of the puzzle, both approaches return the same answer: the Norwegian drinks water, and the German owns the zebra. That answer follows from the full set of clues; it is not built into the search engine.</p>
-  <p>For the full step-by-step formulation, complete Prolog listing, and mapping to the Haskell kernel's types, see <a href="einstein-prolog-haskell.en.html">the Einstein puzzle guide</a>. The logic program written in Glue is explained in <a href="logic-kernel-glue.en.html">the logic kernel and Glue guide</a>.</p>
+  <p>For the full step-by-step formulation, complete Prolog listing, and mapping to the Haskell kernel's types, see <a href="einstein-prolog-haskell.en.html">the Einstein puzzle guide</a>. The logic program written in Glue is explained in <a href="prolog-glue.en.html">the Prolog in Glue guide</a>.</p>
 </section>
 
 <section id="choice">
@@ -219,7 +219,7 @@ loop.
     <tr><td>Checking event sequences over time</td><td>Temporal logic / a state monitor, possibly alongside logical rules</td><td>Streams, observation windows, timeouts, and connecting symptoms to causes.</td></tr>
   </tbody></table></div>
   <aside class="note"><strong>In brief.</strong> Prolog and miniKanren are closely related ways to state rules and search for substitutions. Prolog organizes knowledge as a clause program and queries. miniKanren organizes computation as a composition of relations and goals. Both can solve the Einstein puzzle; the choice depends on how you want to author and execute rules, not on the puzzle's name.</aside>
-  <p class="caption">Continue with <a href="einstein-prolog-haskell.en.html">Einstein, Prolog, and Haskell types</a> · <a href="logic-kernel-glue.en.html">logic rules in Glue</a> · <a href="prolog-vs-kanren.ru.html">Русская версия</a>.</p>
+  <p class="caption">Continue with the <a href="minikanren-glue.en.html">beginner’s guide to miniKanren in Glue</a> · <a href="einstein-prolog-haskell.en.html">Einstein, Prolog, and Haskell types</a> · <a href="prolog-glue.en.html">logic rules in Glue</a> · <a href="prolog-vs-kanren.ru.html">Русская версия</a>.</p>
 </section>
 
 </main>

@@ -8,9 +8,7 @@
   (:input 21 :result (double 21)))</code></pre><div class="result">Результат → (:input 21 :result 42)</div></div></div></div></section>
 <section class="article-section" id="bindings" aria-labelledby="heading-bindings"><div class="section-inner"><span class="eyebrow">РАСШИРЕНИЕ</span><h2 id="heading-bindings">Окружение определяет возможности</h2><p class="lead">Хост собирает окружение из фреймов и модулей. Он может передать Glue функции, специальные формы и непрозрачные объекты, не меняя грамматику языка.</p><div class="binding-table"><div class="binding-row"><b>NativeFunc</b><p>Обычная каррированная функция: аргументы вычисляются перед применением.</p></div><div class="binding-row"><b>Special</b><p>Специальная форма получает исходные аргументы и сама задаёт порядок их вычисления.</p></div><div class="binding-row"><b>Evaluable</b><p>Значение вычисляется при обращении к имени; ему не нужны аргументы.</p></div><div class="binding-row"><b>NativeValue</b><p>Непрозрачное значение хоста, которое биндинги могут передавать и обрабатывать.</p></div></div><div class="split"><p>Имена вроде card и text в примере ниже должны быть предоставлены UI-модулем.</p><div class="code-window"><div class="window-top"><span>Glue + UI module</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def (status_card device)
   (card :title device.name
-        :body (text device.status)))</code></pre></div></div></div></section>
-<section class="article-section" id="apps" aria-labelledby="heading-apps"><div class="section-inner"><span class="eyebrow">ПРИЛОЖЕНИЯ</span><h2 id="heading-apps">От интерпретатора к интерфейсу</h2><p class="lead">Flutter-биндинги позволяют строить виджеты из Glue. В концепции гиперприложения сервер передаёт программы и данные нативному клиенту по WebSocket.</p><div class="wire"><div class="node"><strong>СЕРВЕР</strong><p>Данные, правила и ресурсы экрана</p></div><div class="wire-line">WebSocket · Glue RPC</div><div class="node"><strong>КЛИЕНТ</strong><p>Окружение UI, состояние и нативные виджеты</p></div></div><p>Схема концепции гиперприложения.</p><a class="button" href="glue-the-hyper-app.ru.html">Открыть концепцию гиперприложения ↗</a></div></section>
-<section class="article-section" id="logic" aria-labelledby="heading-logic"><div class="section-inner"><span class="eyebrow">ЛОГИЧЕСКАЯ ПРОГРАММА</span><h2 id="heading-logic">Задача Эйнштейна — одно правило</h2><p class="lead">Здесь сама постановка задачи: перестановки задают возможные значения, zip связывает позиции в строки домов, остальные цели проверяют подсказки. Вся конкретная логика находится в теле правила solution.</p><div class="code-window"><div class="window-top"><span>einstein.glue · полное правило solution</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def einstein_rule
+        :body (text device.status)))</code></pre></div></div></div></section><section class="article-section" id="apps" aria-labelledby="heading-apps"><div class="section-inner"><span class="eyebrow">ПРИЛОЖЕНИЯ</span><h2 id="heading-apps">От интерпретатора к интерфейсу</h2><p class="lead">Flutter-биндинги позволяют строить виджеты из Glue. В концепции гиперприложения сервер передаёт программы и данные нативному клиенту по WebSocket.</p><div class="wire"><div class="node"><strong>СЕРВЕР</strong><p>Данные, правила и ресурсы экрана</p></div><div class="wire-line">WebSocket · Glue RPC</div><div class="node"><strong>КЛИЕНТ</strong><p>Окружение UI, состояние и нативные виджеты</p></div></div><p>Схема концепции гиперприложения.</p><a class="button" href="glue-the-hyper-app.ru.html">Открыть концепцию гиперприложения ↗</a></div></section><section class="article-section" id="logic" aria-labelledby="heading-logic"><div class="section-inner"><span class="eyebrow">ДВА ЛОГИЧЕСКИХ ЯДРА</span><h2 id="heading-logic">Одна задача — два подхода</h2><p class="lead">Сравним два ядра на классической задаче Эйнштейна. Оба фрагмента записаны на Glue, но Prolog и miniKanren по-разному представляют неизвестные и ищут решение.</p><h3>Prolog в Glue</h3><p>Это Glue-код для Prolog-ядра, а не классический синтаксис Prolog. <code>permute_r</code> перебирает порядки категорий, а <code>zip</code> собирает строки домов.</p><p>Полное правило <code>solution</code> и вспомогательные отношения разобраны в <a href="prolog-glue.ru.html">пособии по Prolog</a>.</p><div class="code-window"><div class="window-top"><span>Glue → Prolog-ядро · правило solution</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def einstein_rule
     (rule
         (predicate &#x27;solution (# houses))
         (
@@ -37,8 +35,48 @@
             (member_r (house _ swede _ _ dogs) houses)
             (next_to (house _ _ _ blends _) (house _ _ _ _ cats) houses)
             (next_to (house _ _ _ _ horses) (house _ _ _ dunhill _) houses)
-            (next_to (house _ _ water _ _) (house _ _ _ blends _) houses))))</code></pre></div><div class="binding-table"><div class="binding-row"><b>01</b><p>Цвета и национальности: первые четыре подсказки.</p></div><div class="binding-row"><b>02</b><p>Напитки: кофе, чай и молоко.</p></div><div class="binding-row"><b>03</b><p>Сигареты: Dunhill, Blue Master и Prince.</p></div><div class="binding-row"><b>04</b><p>Животные и последние проверки соседства.</p></div></div><div class="actions"><a class="button primary" href="logic-kernel-glue.ru.html#puzzle">Разобрать программу на Glue ↗</a><a class="button" href="einstein-prolog-haskell.ru.html#puzzle">Начать с задачи и Prolog</a></div></div></section>
-<section class="article-section" id="materials" aria-labelledby="heading-materials"><div class="section-inner"><span class="eyebrow">МАТЕРИАЛЫ</span><h2 id="heading-materials">Подробнее о Glue</h2><div class="resource-grid"><a class="resource" href="glue-the-hyper-app.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Гиперприложение</h3><p>Концепция единой панели для нескольких независимых приложений.</p></a><a class="resource" href="logic-kernel-glue.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Логическое ядро + Glue</h3><p>Полная программа Эйнштейна, правила, биндинги и запросы.</p></a><a class="resource" href="einstein-prolog-haskell.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Эйнштейн · Prolog · Haskell</h3><p>Подробный разбор задачи, Prolog и Haskell-решателя.</p></a><a class="resource" href="catalyst-vs-glue.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Catalyst vs Glue</h3><p>Сравнение архитектуры Catalyst и Glue.</p></a><a class="resource" href="prolog-vs-kanren.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Prolog vs miniKanren</h3><p>Как устроены отношения, правила, цели и поиск; для каких классов задач подходит каждый подход.</p></a></div></div></section>
+            (next_to (house _ _ water _ _) (house _ _ _ blends _) houses))))</code></pre></div><h3>Та же задача в miniKanren</h3><p>Это тоже Glue-код, но его выполняет miniKanren-ядро. Переменные вроде <code>red</code> обозначают позиции домов; <code>red = third</code> означает, что красный дом третий. <code>in_a_house</code> задаёт пять позиций, а <code>all_different5</code> требует их различия в каждой категории.</p><p>Ниже — полная цель <code>solution</code> из <code>einstein-kanren.glue</code>. Вспомогательные отношения разобраны в <a href="minikanren-glue.ru.html">примере miniKanren на Glue</a>. Сам miniKanren и Haskell-ядро объяснены в <a href="minikanren-haskell.ru.html">отдельном пособии</a>.</p><div class="code-window"><div class="window-top"><span>Glue → miniKanren-ядро · цель solution</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def solution
+  (all
+    ; Каждому цвету разрешена одна из пяти позиций.
+    (in_a_house red) (in_a_house green) (in_a_house white)
+    (in_a_house yellow) (in_a_house blue)
+    ; Цвета попарно занимают разные позиции.
+    (all_different5 red green white yellow blue)
+
+    ; То же для пяти национальностей.
+    (in_a_house brit) (in_a_house swede) (in_a_house dane)
+    (in_a_house norwegian) (in_a_house german)
+    (all_different5 brit swede dane norwegian german)
+    (equal brit red)
+    (equal norwegian first)
+    (next_to norwegian blue)
+    (left_of green white)
+
+    ; То же для пяти напитков.
+    (in_a_house tea) (in_a_house coffee) (in_a_house milk)
+    (in_a_house beer) (in_a_house water)
+    (all_different5 tea coffee milk beer water)
+    (equal green coffee)
+    (equal dane tea)
+    (equal milk third)
+
+    ; То же для пяти марок сигарет.
+    (in_a_house pall_mall) (in_a_house dunhill) (in_a_house blends)
+    (in_a_house blue_master) (in_a_house prince)
+    (all_different5 pall_mall dunhill blends blue_master prince)
+    (equal yellow dunhill)
+    (equal beer blue_master)
+    (equal german prince)
+
+    ; То же для пяти животных.
+    (in_a_house birds) (in_a_house cats) (in_a_house horses)
+    (in_a_house dogs) (in_a_house zebra)
+    (all_different5 birds cats horses dogs zebra)
+    (equal pall_mall birds)
+    (equal swede dogs)
+    (next_to blends cats)
+    (next_to horses dunhill)
+    (next_to water blends)))</code></pre></div><p>В Prolog перебираются порядки категорий и строки собираются через <code>zip</code>. В miniKanren переменные задают позиции: например, <code>(equal brit red)</code> связывает британца с красным домом. Оба ядра ищут согласованное решение по условиям, записанным в Glue.</p></div></section><section class="article-section" id="materials" aria-labelledby="heading-materials"><div class="section-inner"><span class="eyebrow">МАТЕРИАЛЫ</span><h2 id="heading-materials">Подробнее о Glue</h2><div class="resource-grid"><a class="resource" href="catalyst-vs-glue.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Catalyst vs Glue</h3><p>Сравнение архитектуры Catalyst и Glue.</p></a><a class="resource" href="glue-the-hyper-app.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Гиперприложение</h3><p>Концепция единой панели для нескольких независимых приложений.</p></a><a class="resource" href="logic-implementations.ru.html"><span class="arrow" aria-hidden="true">↗</span><h3>Варианты логического вывода</h3><p>Как связаны Prolog, miniKanren и TypedKanren в пакете logic.</p></a></div></div></section>
 </main>
-<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.ru.html">GLUE</a><span class="glue-site-footer-title">Материалы Glue</span></div><nav class="glue-site-footer-links" aria-label="Материалы Glue"><a href="index.ru.html">Главная</a><a href="glue-the-hyper-app.ru.html">Гиперприложение</a><a href="logic-kernel-glue.ru.html">Логика</a><a href="einstein-prolog-haskell.ru.html">Эйнштейн</a><a href="catalyst-vs-glue.ru.html">Сравнение</a></nav></footer>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.ru.html">GLUE</a><span class="glue-site-footer-title">Материалы Glue</span></div><nav class="glue-site-footer-links" aria-label="Материалы Glue"><a href="index.ru.html">Главная</a><a href="glue-the-hyper-app.ru.html">Гиперприложение</a><a href="prolog-glue.ru.html">Prolog</a><a href="einstein-prolog-haskell.ru.html">Эйнштейн</a><a href="catalyst-vs-glue.ru.html">Сравнение</a></nav></footer>
 </body></html>

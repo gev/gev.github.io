@@ -8,9 +8,7 @@
   (:input 21 :result (double 21)))</code></pre><div class="result">Result → (:input 21 :result 42)</div></div></div></div></section>
 <section class="article-section" id="bindings" aria-labelledby="heading-bindings"><div class="section-inner"><span class="eyebrow">EXTENSION</span><h2 id="heading-bindings">The environment supplies capabilities</h2><p class="lead">The host assembles an environment from frames and modules. It can supply functions, special forms, and opaque objects without changing the language grammar.</p><div class="binding-table"><div class="binding-row"><b>NativeFunc</b><p>A regular curried function: arguments are evaluated before application.</p></div><div class="binding-row"><b>Special</b><p>A special form receives raw arguments and controls when to evaluate them.</p></div><div class="binding-row"><b>Evaluable</b><p>A value computed when its name is read; it takes no arguments.</p></div><div class="binding-row"><b>NativeValue</b><p>An opaque host value that bindings can pass and process.</p></div></div><div class="split"><p>Names such as card and text in the example below must be supplied by a UI module.</p><div class="code-window"><div class="window-top"><span>Glue + UI module</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def (status_card device)
   (card :title device.name
-        :body (text device.status)))</code></pre></div></div></div></section>
-<section class="article-section" id="apps" aria-labelledby="heading-apps"><div class="section-inner"><span class="eyebrow">APPLICATIONS</span><h2 id="heading-apps">From interpreter to interface</h2><p class="lead">Flutter bindings let Glue programs build widgets. In the hyper app concept, a server sends programs and data to a native client over WebSocket.</p><div class="wire"><div class="node"><strong>SERVER</strong><p>Data, rules, and screen resources</p></div><div class="wire-line">WebSocket · Glue RPC</div><div class="node"><strong>CLIENT</strong><p>UI environment, state, and native widgets</p></div></div><p>The hyper app concept at a glance.</p><a class="button" href="glue-the-hyper-app.en.html">Explore the hyper app concept ↗</a></div></section>
-<section class="article-section" id="logic" aria-labelledby="heading-logic"><div class="section-inner"><span class="eyebrow">LOGIC PROGRAM</span><h2 id="heading-logic">The Einstein puzzle as one rule</h2><p class="lead">This is the actual problem statement: permutations supply possible values, zip aligns them into house rows, and the remaining goals check the clues. All puzzle-specific logic lives in the body of solution.</p><div class="code-window"><div class="window-top"><span>einstein.glue · complete solution rule</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def einstein_rule
+        :body (text device.status)))</code></pre></div></div></div></section><section class="article-section" id="apps" aria-labelledby="heading-apps"><div class="section-inner"><span class="eyebrow">APPLICATIONS</span><h2 id="heading-apps">From interpreter to interface</h2><p class="lead">Flutter bindings let Glue programs build widgets. In the hyper app concept, a server sends programs and data to a native client over WebSocket.</p><div class="wire"><div class="node"><strong>SERVER</strong><p>Data, rules, and screen resources</p></div><div class="wire-line">WebSocket · Glue RPC</div><div class="node"><strong>CLIENT</strong><p>UI environment, state, and native widgets</p></div></div><p>The hyper app concept at a glance.</p><a class="button" href="glue-the-hyper-app.en.html">Explore the hyper app concept ↗</a></div></section><section class="article-section" id="logic" aria-labelledby="heading-logic"><div class="section-inner"><span class="eyebrow">TWO LOGIC ENGINES</span><h2 id="heading-logic">One puzzle, two approaches</h2><p class="lead">Compare two engines on the classic Einstein puzzle. Both snippets are authored in Glue, but Prolog and miniKanren represent unknowns differently and search for a solution in different ways.</p><h3>Prolog in Glue</h3><p>This is Glue code for the Prolog engine, not conventional Prolog syntax. <code>permute_r</code> tries category orders, and <code>zip</code> assembles house rows.</p><p>The complete <code>solution</code> rule and helper relations are explained in the <a href="prolog-glue.en.html">Prolog guide</a>.</p><div class="code-window"><div class="window-top"><span>Glue → Prolog engine · solution rule</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def einstein_rule
     (rule
         (predicate &#x27;solution (# houses))
         (
@@ -37,8 +35,48 @@
             (member_r (house _ swede _ _ dogs) houses)
             (next_to (house _ _ _ blends _) (house _ _ _ _ cats) houses)
             (next_to (house _ _ _ _ horses) (house _ _ _ dunhill _) houses)
-            (next_to (house _ _ water _ _) (house _ _ _ blends _) houses))))</code></pre></div><div class="binding-table"><div class="binding-row"><b>01</b><p>Colors and nationalities: the first four clues.</p></div><div class="binding-row"><b>02</b><p>Drinks: coffee, tea, and milk.</p></div><div class="binding-row"><b>03</b><p>Cigarettes: Dunhill, Blue Master, and Prince.</p></div><div class="binding-row"><b>04</b><p>Pets and the final adjacency checks.</p></div></div><div class="actions"><a class="button primary" href="logic-kernel-glue.en.html#puzzle">Read the Glue logic program ↗</a><a class="button" href="einstein-prolog-haskell.en.html#puzzle">Start with the puzzle and Prolog</a></div></div></section>
-<section class="article-section" id="materials" aria-labelledby="heading-materials"><div class="section-inner"><span class="eyebrow">MORE TO READ</span><h2 id="heading-materials">Explore Glue in detail</h2><div class="resource-grid"><a class="resource" href="glue-the-hyper-app.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>The hyper app</h3><p>A shared dashboard for several independent applications.</p></a><a class="resource" href="logic-kernel-glue.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>Logic kernel + Glue</h3><p>The complete Einstein program, rules, bindings, and queries.</p></a><a class="resource" href="einstein-prolog-haskell.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>Einstein · Prolog · Haskell</h3><p>A detailed guide to the puzzle, Prolog, and the Haskell resolver.</p></a><a class="resource" href="catalyst-vs-glue.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>Catalyst vs Glue</h3><p>An architectural comparison of Catalyst and Glue.</p></a><a class="resource" href="prolog-vs-kanren.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>Prolog vs miniKanren</h3><p>Relations, rules, goals, search behavior, and the problem classes each approach fits.</p></a></div></div></section>
+            (next_to (house _ _ water _ _) (house _ _ _ blends _) houses))))</code></pre></div><h3>The same puzzle in miniKanren</h3><p>This is also Glue code, run by the miniKanren engine. Variables such as <code>red</code> stand for house positions; <code>red = third</code> means the red house is third. <code>in_a_house</code> gives five positions, and <code>all_different5</code> requires distinct positions within each category.</p><p>Below is the complete <code>solution</code> goal from <code>einstein-kanren.glue</code>. The helper relations are explained in the <a href="minikanren-glue.en.html">miniKanren Glue example</a>. The miniKanren model and its Haskell kernel are covered in a <a href="minikanren-haskell.en.html">separate tutorial</a>.</p><div class="code-window"><div class="window-top"><span>Glue → miniKanren engine · solution goal</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def solution
+  (all
+    ; Every color is assigned one of the five positions.
+    (in_a_house red) (in_a_house green) (in_a_house white)
+    (in_a_house yellow) (in_a_house blue)
+    ; The five colors occupy distinct positions.
+    (all_different5 red green white yellow blue)
+
+    ; The same domain and uniqueness conditions for nationalities.
+    (in_a_house brit) (in_a_house swede) (in_a_house dane)
+    (in_a_house norwegian) (in_a_house german)
+    (all_different5 brit swede dane norwegian german)
+    (equal brit red)
+    (equal norwegian first)
+    (next_to norwegian blue)
+    (left_of green white)
+
+    ; The same conditions for drinks.
+    (in_a_house tea) (in_a_house coffee) (in_a_house milk)
+    (in_a_house beer) (in_a_house water)
+    (all_different5 tea coffee milk beer water)
+    (equal green coffee)
+    (equal dane tea)
+    (equal milk third)
+
+    ; The same conditions for cigarette brands.
+    (in_a_house pall_mall) (in_a_house dunhill) (in_a_house blends)
+    (in_a_house blue_master) (in_a_house prince)
+    (all_different5 pall_mall dunhill blends blue_master prince)
+    (equal yellow dunhill)
+    (equal beer blue_master)
+    (equal german prince)
+
+    ; The same conditions for pets.
+    (in_a_house birds) (in_a_house cats) (in_a_house horses)
+    (in_a_house dogs) (in_a_house zebra)
+    (all_different5 birds cats horses dogs zebra)
+    (equal pall_mall birds)
+    (equal swede dogs)
+    (next_to blends cats)
+    (next_to horses dunhill)
+    (next_to water blends)))</code></pre></div><p>Prolog tries category orders and assembles rows with <code>zip</code>. miniKanren uses variables for positions; for example, <code>(equal brit red)</code> connects the Brit to the red house. Both engines search for a consistent solution to the constraints authored in Glue.</p></div></section><section class="article-section" id="materials" aria-labelledby="heading-materials"><div class="section-inner"><span class="eyebrow">MORE TO READ</span><h2 id="heading-materials">Explore Glue in detail</h2><div class="resource-grid"><a class="resource" href="catalyst-vs-glue.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>Catalyst vs Glue</h3><p>An architectural comparison of Catalyst and Glue.</p></a><a class="resource" href="glue-the-hyper-app.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>The hyper app</h3><p>A shared dashboard for several independent applications.</p></a><a class="resource" href="logic-implementations.en.html"><span class="arrow" aria-hidden="true">↗</span><h3>Logic engine implementations</h3><p>How Prolog, miniKanren, and TypedKanren fit together in the logic package.</p></a></div></div></section>
 </main>
-<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">Glue guides</span></div><nav class="glue-site-footer-links" aria-label="Glue guides"><a href="index.en.html">Home</a><a href="glue-the-hyper-app.en.html">Hyper app</a><a href="logic-kernel-glue.en.html">Logic</a><a href="einstein-prolog-haskell.en.html">Einstein</a><a href="catalyst-vs-glue.en.html">Comparison</a></nav></footer>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">Glue guides</span></div><nav class="glue-site-footer-links" aria-label="Glue guides"><a href="index.en.html">Home</a><a href="glue-the-hyper-app.en.html">Hyper app</a><a href="prolog-glue.en.html">Prolog</a><a href="einstein-prolog-haskell.en.html">Einstein</a><a href="catalyst-vs-glue.en.html">Comparison</a></nav></footer>
 </body></html>
