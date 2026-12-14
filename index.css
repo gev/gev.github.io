@@ -143,3 +143,12 @@ pre code { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+#vision-3d video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#vision-3d .split + .split { margin-top: clamp(32px, 5vw, 64px); }

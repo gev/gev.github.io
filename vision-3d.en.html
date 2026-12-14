@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Vision 3D — a parametric logo in Glue</title>
+<meta name="description" content="Build the Reacthome logo from five circles. Watch the screencast and explore both Glue modules.">
+<link rel="alternate" hreflang="ru" href="vision-3d.ru.html">
+<link rel="alternate" hreflang="en" href="vision-3d.en.html">
+<link rel="stylesheet" href="vision-3d.css">
+<link rel="stylesheet" href="site.css">
+<script defer src="vision-3d.js"></script>
+</head>
+<body>
+<header class="glue-site-header"><a class="glue-site-logo" href="index.en.html">GL<span>U</span>E</a>
+<nav class="glue-site-nav" aria-label="Navigation"><a href="index.en.html#materials">Guides</a><a href="#main">main</a><a href="#model">model</a><a class="glue-site-language" lang="ru" href="vision-3d.ru.html">RU</a></nav></header>
+<main>
+<section class="hero split">
+<div><div class="label">Glue / Parametric design</div>
+<h1>Vision <span>3D</span></h1>
+<p>Five circles define the outline of a house. Change their radii to round the roof or the base of the Reacthome logo and see the result in 3D.</p>
+<nav><a href="#profile">Try the radii ↓</a><a href="#main">Explore the code ↓</a></nav></div>
+<figure><video controls loop playsinline preload="metadata" width="1920" height="1080" style="height:auto" aria-label="Vision 3D demo" src="https://reacthome.net/vision-3d-demo.mov#t=0.1"><a href="https://reacthome.net/vision-3d-demo.mov">Vision 3D · MOV</a></video>
+<figcaption><span>Screencast · 02:03</span><a href="https://reacthome.net/vision-3d-demo.mov">Open video ↗ MOV</a></figcaption></figure>
+</section>
+<section id="profile">
+<div class="label">01 / Interactive model</div>
+<h2>From outline to solid</h2>
+<p>Drag to rotate the logo and scroll to zoom. Set the bevel to zero, then back to 0.20 to see how the edge catches the light.</p>
+<div class="diagram">
+<div class="viewer">
+<div class="modes"><button aria-pressed="true">3D</button><button aria-pressed="false">2D</button></div>
+<canvas tabindex="0" aria-label="Reacthome logo. Arrow keys rotate, plus and minus zoom."></canvas>
+<svg viewBox="-1.7 -1.55 3.4 3.1" role="img" aria-label="Five circles and their convex hull">
+<defs><linearGradient id="tint" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#005dff"/><stop offset="1" stop-color="#00ffb1"/></linearGradient></defs>
+<rect x="-1.4" y="-1.3275" width="2.8" height="2.655" fill="none" stroke="#607e89" stroke-dasharray=".03 .04" stroke-width=".008"/>
+<polygon id="outline" fill="url(#tint)" stroke="#abeadd" stroke-width=".01"/>
+<g id="corners" fill="#091628" fill-opacity=".26" stroke="white" stroke-width=".009"><circle/><circle/><circle/><circle/><circle/></g>
+</svg></div>
+<div class="controls"><label>Ridge<input type="range" min="0.21" max="0.65" step="0.01" value="0.35"><output>0.35</output></label><label>Left eave<input type="range" min="0.21" max="0.65" step="0.01" value="0.50"><output>0.50</output></label><label>Right eave<input type="range" min="0.21" max="0.65" step="0.01" value="0.50"><output>0.50</output></label><label>Bottom left<input type="range" min="0.21" max="0.65" step="0.01" value="0.35"><output>0.35</output></label><label>Bottom right<input type="range" min="0.21" max="0.65" step="0.01" value="0.35"><output>0.35</output></label><label>Bevel<input type="range" min="0" max="0.20" step="0.01" value="0.20"><output>0.20</output></label><label>Thickness<input type="range" min="0.41" max="2" step="0.01" value="1"><output>1.00</output></label><button type="button">Reset</button></div></div>
+<p class="note">This diagram shows the flat profile. The 3D model adds depth and rounds the rim.</p>
+</section>
+<section id="main" class="split">
+<div><div class="label">02 / main.glue</div>
+<h2>How the model reaches the screen</h2>
+<p>Start with the <code>main</code> function at the bottom. It creates the app and maps the initial route <code>:index</code> to <code>index-route</code>.</p>
+<h3>What to show</h3>
+<p>The route opens a <code>scene-3d</code> view. The call <code>(part args)</code> supplies the solid to <code>:solid</code>. The only import, <code>model</code>, exports that function.</p>
+<h3>How to frame it</h3>
+<p>The <code>:distance</code> parameter sets the initial camera distance. Lower it from 4.4 to 4.0 to move closer. The <code>:from</code> and <code>:to</code> colors define the blue-to-mint gradient.</p></div>
+<pre tabindex="0"><code><b>(module</b> main
+    <b>(export</b> main)
+
+    <b>(import</b> model)
+
+    <b>(def</b> <b>(index-route</b> args)
+        <b>(route</b>
+            <span>:screen</span> <b>(scene-3d</b>
+                <span>:solid</span> <b>(part</b> args)
+                <span>:distance</span> <i>4.4</i>
+                <span>:from</span> <i>"#005dff"</i>
+                <span>:to</span> <i>"#00ffb1"</i>
+            )
+        )
+    )
+
+    <b>(def</b> <b>(main</b> args)
+        <b>(app</b> <span>:routes</span> (
+                <span>:index</span> index-route
+            )
+        )
+    )
+)</code></pre></section>
+<section id="model">
+<div class="split"><div><div class="label">03 / model.glue</div>
+<h2>From dimensions to shape</h2>
+<p>The module exports one function, <code>part</code>. Width and height set the bounds of the profile. The <code>depth</code> parameter gives the solid its thickness, and <code>bevel</code> rounds the front and back edges.</p>
+<h3>Five independent radii</h3>
+<p>The ridge and bottom corners have a radius of 0.35. Both eaves use a larger radius of 0.5. To repeat the experiment above, change only <code>left-base-radius</code>.</p>
+</div><pre tabindex="0"><code><b>(module</b> model
+    <b>(export</b> part)
+
+    <b>(def</b> width <i>2.8</i>)
+    <b>(def</b> height <i>2.655</i>)
+    <b>(def</b> depth <i>1</i>)
+    <b>(def</b> bevel <i>0.2</i>)
+
+    <b>(def</b> ridge-radius <i>0.35</i>)
+    <b>(def</b> left-eave-radius <i>0.5</i>)
+    <b>(def</b> right-eave-radius <i>0.5</i>)
+    <b>(def</b> left-base-radius <i>0.35</i>)
+    <b>(def</b> right-base-radius <i>0.35</i>)
+
+    <b>(def</b> half-width <b>(*</b> <i>0.5</i> width))
+    <b>(def</b> half-height <b>(*</b> <i>0.5</i> height))
+    <b>(def</b> ridge-y <b>(-</b> half-height ridge-radius))</code></pre></div>
+<div class="split"><div>
+<h3>Where the centers go</h3>
+<p>The origin sits at the center of the bounding rectangle. The ridge circle touches the upper edge, so its center lies one <code>ridge-radius</code> below it.</p>
+<p>In <code>base</code> and <code>eave</code>, <code>side</code> is −1 on the left and 1 on the right. With a width of 2.8 and a radius of 0.35, the bottom left center sits at (−1.05, −0.9775).</p>
+<h3>Why √2 appears</h3>
+<p>The roof slopes at 45°. When ridge and eave radii differ, <code>shift</code> adjusts the eave center vertically by the difference in radii times √2. The roof stays tangent to both circles.</p>
+<h3>Adding depth</h3>
+<p>Read <code>part</code> from the inside out. <code>hull-2d</code> wraps the five circles like a taut rubber band. Then <code>extrude-3d</code> gives the profile depth and rounds the edges. For a thinner logo, try a <code>depth</code> of 0.6 with <code>bevel</code> set to 0.2.</p>
+</div><pre tabindex="0"><code>    <b>(def</b> <b>(eave</b> side radius)
+        <b>(def</b> x <b>(-</b> half-width radius))
+        <b>(def</b> shift <b>(*</b> <i>1.41421356237</i> <b>(-</b> ridge-radius radius)))
+        <b>(circle-2d</b> <span>:x</span> <b>(*</b> side x) <span>:y</span> (+ <b>(-</b> ridge-y x) shift) <span>:radius</span> radius)
+    )
+
+    <b>(def</b> <b>(base</b> side radius)
+        <b>(circle-2d</b>
+            <span>:x</span> <b>(*</b> side <b>(-</b> half-width radius))
+            <span>:y</span> <b>(-</b> radius half-height)
+            <span>:radius</span> radius)
+    )
+
+    <b>(def</b> <b>(part</b> args)
+        <b>(extrude-3d</b>
+            <span>:depth</span> depth
+            <span>:bevel</span> bevel
+            <span>:profile</span> <b>(hull-2d</b>
+                <b>(circle-2d</b> <span>:x</span> <i>0</i> <span>:y</span> ridge-y <span>:radius</span> ridge-radius)
+                <b>(eave</b> <i>-1</i> left-eave-radius)
+                <b>(eave</b> <i>1</i> right-eave-radius)
+                <b>(base</b> <i>-1</i> left-base-radius)
+                <b>(base</b> <i>1</i> right-base-radius)
+            )
+        )
+    )
+)</code></pre></div>
+</section>
+</main>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">Glue guides</span></div><nav class="glue-site-footer-links" aria-label="Glue guides"><a href="index.en.html">Home</a><a href="glue-the-hyper-app.en.html">Hyper app</a><a href="prolog-glue.en.html">Prolog</a><a href="einstein-prolog-haskell.en.html">Einstein</a><a href="catalyst-vs-glue.en.html">Comparison</a></nav></footer>
+</body></html>
