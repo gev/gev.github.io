@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06101a">
+  <meta name="color-scheme" content="dark">
+  <title>Glue изнутри — программируемая среда и MCP</title>
+  <meta name="description" content="Интерактивный прототип Glue. Измените функцию и проследите, как обновятся трёхмерная модель, интерфейс, документация и инструмент MCP.">
+  <link rel="alternate" hreflang="ru" href="glue-live.ru.html">
+  <link rel="alternate" hreflang="en" href="glue-live.en.html">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="glue-live.css">
+  <script defer src="glue-live-knot.js"></script>
+  <script defer src="glue-live-runtime.js"></script>
+  <script defer src="glue-live-editor.js"></script>
+  <script defer src="glue-live.js"></script>
+</head>
+<body id="top">
+<header class="glue-site-header">
+  <a class="glue-site-logo" href="index.ru.html" aria-label="Главная Glue">GL<span>U</span>E</a>
+  <nav class="glue-site-nav" aria-label="Навигация">
+    <a href="#lab">Студия</a>
+    <a href="#ide">IDE</a>
+    <a href="#network">Рантаймы</a>
+    <a class="kernels-link" href="#domains">Ядра</a>
+    <a class="glue-site-language" lang="en" hreflang="en" href="glue-live.en.html">EN</a>
+  </nav>
+</header>
+<main>
+<section class="hero">
+  <div class="wrap cover">
+    <div class="headline">
+      <div class="eyebrow"><i></i>Glue &nbsp; / &nbsp; Proof of concept</div>
+      <h1>Среда, которую<br>можно менять<br><em>изнутри.</em></h1>
+      <p>В Glue можно описать и модель, и инструменты для работы с ней. Попробуйте переписать команду редактора прямо в нём самом и тут же вызвать её снова.</p>
+      <div class="cta"><a class="solid" href="#ide">Открыть IDE <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a><a href="#custom">Самомодификация <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+    </div>
+    <figure class="specimen">
+      <div class="field">
+        <svg class="marks" viewBox="0 0 640 560" fill="none" aria-hidden="true">
+          <circle cx="320" cy="280" r="248" stroke="currentColor" stroke-dasharray="1 9" stroke-width="2"/>
+          <path d="M37 67h16m-8-8v16m542-8h16m-8-8v16M37 493h16m-8-8v16m542-8h16m-8-8v16" stroke="currentColor"/>
+        </svg>
+        <canvas id="cover-knot" width="640" height="560" role="img" aria-label="Трёхмерный торический узел. Потяните мышью, чтобы повернуть."></canvas>
+      </div>
+      <figcaption>
+        <div class="stepper">
+          <button type="button" id="prev" aria-label="Предыдущая форма"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <code id="hero-call" aria-live="polite">(knot 3 0.28)</code>
+          <button type="button" id="next" aria-label="Следующая форма"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
+        <span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9c-1 1-1 2-1 3 0 3 5 5 10 5s10-2 10-5c0-2-2-4-4-4m-9 5-4-2 1-4M7 11C7 6 9 2 12 2c2 0 4 3 5 7m0 4c0 5-2 9-5 9-1 0-2-1-3-2"/></svg> Потяните, чтобы повернуть</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+<noscript>Включите JavaScript, чтобы редактировать пример и крутить модель.</noscript>
+<section class="chapter lab" id="lab">
+  <div class="wrap">
+    <div class="kicker"><b>01</b> Glue Studio</div>
+    <div class="section-head">
+      <h2>Код и модель<br><em>в одном окне.</em></h2>
+      <p>Откройте <code>knot.glue</code> и нажмите «Добавить twist». Из определения функции появятся ещё один ползунок, строка в справке и параметр в схеме MCP. Переключайте правую панель значками на её краю.</p>
+    </div>
+  </div>
+  <template id="symbol-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.9 3.2c-2.6-1-3.75.1-4.15 2.4l-1.6 8.85c-.4 2.35-1.6 3.35-4.2 2.4M3.9 8.2h7.2M11.7 10.3l5.9 6m0-6-5.9 6"/></svg></template>
+  <div class="studio" id="bench" role="region" aria-label="Glue Studio">
+    <div class="studio-top">
+      <div class="appmark">G</div><strong>Glue Studio</strong><span class="sep"></span><span class="project-name">knot-lab</span>
+      <span class="grow"></span>
+      <button id="save-file" title="Скачать открытый файл · ⌘/Ctrl S"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h9.55L17.5 6.45V16a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 16V4A1.5 1.5 0 0 1 4 2.5ZM6.15 2.75v4.8h6.4v-4.8M6 17.25V11h8v6.25"/></svg></button>
+      <button id="search-code" title="Поиск в коде · ⌘/Ctrl F"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.55" cy="8.55" r="6.15"/><path d="m13.1 13.1 4.5 4.5"/></svg></button>
+      <button id="undo-code" title="Отменить правку"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.6 3.8-4.3 4.3 4.3 4.3M2.6 8.1h8.2c4.4 0 6.5 2.4 6.5 6.3v1.3"/></svg></button>
+      <button id="redo-code" title="Повторить правку"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13.4 3.8 4.3 4.3-4.3 4.3m4-4.3H9.2c-4.4 0-6.5 2.4-6.5 6.3v1.3"/></svg></button>
+      <span class="sep"></span>
+      <button id="run-file" title="Выполнить открытый файл · ⌘/Ctrl Enter"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="#65d18a" stroke="#65d18a" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5a.7.7 0 0 1 1.06-.6l10.5 6.5a.7.7 0 0 1 0 1.2l-10.5 6.5a.7.7 0 0 1-1.06-.6Z"/></svg> <span id="run-caption">knot.glue</span></button>
+      <button id="fullscreen" title="Развернуть редактор"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.25V2.5h4.75M12.75 2.5h4.75v4.75M17.5 12.75v4.75h-4.75M7.25 17.5H2.5v-4.75"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.25 2.5v4.75H2.5M17.5 7.25h-4.75V2.5M12.75 17.5v-4.75h4.75M2.5 12.75h4.75v4.75"/></svg></button>
+    </div>
+    <div class="studio-main">
+      <div class="tools-strip strip-left">
+        <button data-left="project" title="Проект" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 5a1.5 1.5 0 0 1 1.5-1.5h4L9.5 6h7.25a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5H3.25a1.5 1.5 0 0 1-1.5-1.5Z"/></svg></button>
+        <button data-left="structure" title="Структура файла" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.9" y="1.9" width="5.2" height="4.2" rx="0.9"/><rect x="10.3" y="7.15" width="7.8" height="4" rx="0.9"/><rect x="10.3" y="14.1" width="7.8" height="4" rx="0.9"/><path d="M4.5 6.1v8.5a1.5 1.5 0 0 0 1.5 1.5h4.3M4.5 9.15h5.8"/></svg></button>
+        <span class="grow"></span>
+        <button id="console-toggle" aria-pressed="true" title="Консоль"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="16.5" height="14.5" rx="2"/><path d="m5 7 3 3-3 3M10.5 13H15"/></svg></button>
+      </div>
+      <div class="desk">
+        <div class="working">
+          <aside class="navigator" id="browser-panel">
+            <div class="p-head"><span id="left-cap">Проект</span><button id="left-hide" title="Скрыть левую панель"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12"/></svg></button></div>
+            <div id="project" class="browser-pane">
+              <details open><summary><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.75 5.25 5.25-5.25 5.25"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.6 15.1V5a1.5 1.5 0 0 1 1.5-1.5h4.1l2.2 2.4h6a1.25 1.25 0 0 1 1.25 1.25V9M1.7 14.8l1.9-5A1.3 1.3 0 0 1 4.8 9h12.5c1 0 1.4.65 1.1 1.5l-1.8 5a1.6 1.6 0 0 1-1.5 1H3c-1.05 0-1.65-.72-1.3-1.7Z"/></svg>knot-lab</summary>
+                <details open><summary><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.75 5.25 5.25-5.25 5.25"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.6 15.1V5a1.5 1.5 0 0 1 1.5-1.5h4.1l2.2 2.4h6a1.25 1.25 0 0 1 1.25 1.25V9M1.7 14.8l1.9-5A1.3 1.3 0 0 1 4.8 9h12.5c1 0 1.4.65 1.1 1.5l-1.8 5a1.6 1.6 0 0 1-1.5 1H3c-1.05 0-1.65-.72-1.3-1.7Z"/></svg>src</summary>
+                  <button data-open="knot"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#71ecc1" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 1.75H12l4.25 4.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-9.5a1.5 1.5 0 0 1-1.5-1.5V3.5a1.75 1.75 0 0 1 1.75-1.75ZM11.75 2v4.5H16"/><path d="M8.4 9.25a3.75 3.75 0 0 0 0 5.5M11.6 9.25a3.75 3.75 0 0 1 0 5.5"/></svg>knot.glue</button>
+                  <button data-open="editor"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#71ecc1" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 1.75H12l4.25 4.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-9.5a1.5 1.5 0 0 1-1.5-1.5V3.5a1.75 1.75 0 0 1 1.75-1.75ZM11.75 2v4.5H16"/><path d="M8.4 9.25a3.75 3.75 0 0 0 0 5.5M11.6 9.25a3.75 3.75 0 0 1 0 5.5"/></svg>editor.glue</button>
+                </details>
+                <details open><summary><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.75 5.25 5.25-5.25 5.25"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.6 15.1V5a1.5 1.5 0 0 1 1.5-1.5h4.1l2.2 2.4h6a1.25 1.25 0 0 1 1.25 1.25V9M1.7 14.8l1.9-5A1.3 1.3 0 0 1 4.8 9h12.5c1 0 1.4.65 1.1 1.5l-1.8 5a1.6 1.6 0 0 1-1.5 1H3c-1.05 0-1.65-.72-1.3-1.7Z"/></svg>examples</summary>
+                  <button data-open="demo"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#71ecc1" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 1.75H12l4.25 4.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-9.5a1.5 1.5 0 0 1-1.5-1.5V3.5a1.75 1.75 0 0 1 1.75-1.75ZM11.75 2v4.5H16"/><path d="M8.4 9.25a3.75 3.75 0 0 0 0 5.5M11.6 9.25a3.75 3.75 0 0 1 0 5.5"/></svg>demo.glue</button>
+                </details>
+              </details>
+              <div class="side-label">Определения</div>
+              <div id="outline"></div>
+            </div>
+            <div id="structure" class="browser-pane" hidden></div>
+          </aside>
+          <div class="splitter vert" id="left-split" role="separator" aria-orientation="vertical" aria-label="Ширина проекта" tabindex="0"></div>
+          <div class="source-area" id="machine">
+            <div class="open-files">
+              <button data-open="knot"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#71ecc1" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 1.75H12l4.25 4.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-9.5a1.5 1.5 0 0 1-1.5-1.5V3.5a1.75 1.75 0 0 1 1.75-1.75ZM11.75 2v4.5H16"/><path d="M8.4 9.25a3.75 3.75 0 0 0 0 5.5M11.6 9.25a3.75 3.75 0 0 1 0 5.5"/></svg>knot.glue<i></i></button>
+              <button data-open="editor"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#71ecc1" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 1.75H12l4.25 4.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-9.5a1.5 1.5 0 0 1-1.5-1.5V3.5a1.75 1.75 0 0 1 1.75-1.75ZM11.75 2v4.5H16"/><path d="M8.4 9.25a3.75 3.75 0 0 0 0 5.5M11.6 9.25a3.75 3.75 0 0 1 0 5.5"/></svg>editor.glue<i></i></button>
+              <button data-open="demo"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#71ecc1" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 1.75H12l4.25 4.5v10.5a1.5 1.5 0 0 1-1.5 1.5h-9.5a1.5 1.5 0 0 1-1.5-1.5V3.5a1.75 1.75 0 0 1 1.75-1.75ZM11.75 2v4.5H16"/><path d="M8.4 9.25a3.75 3.75 0 0 0 0 5.5M11.6 9.25a3.75 3.75 0 0 1 0 5.5"/></svg>demo.glue<i></i></button>
+            </div>
+            <div id="bar-knot" class="action-row">
+              <button id="extend">+ Добавить twist</button>
+              <div id="swatches" hidden><div id="colors"></div><button id="remove" title="Снять палитру"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.75 4.75 15.25 15.25M15.25 4.75 4.75 15.25"/></svg></button></div>
+              <span class="grow"></span>
+              <button id="reset" title="Восстановить knot.glue"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2v5H7.4M2.75 8.1a7.3 7.3 0 1 1 .8 5.85"/></svg></button>
+            </div>
+            <div id="bar-editor" class="action-row" hidden>
+              <div id="built" role="group" aria-label="Команды из editor.glue"></div>
+              <span class="grow"></span>
+              <button id="inspect" aria-pressed="false" title="Найти в коде"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.9 5.95-4.1 4.1 4.1 4.1m8.2-8.2 4.1 4.1-4.1 4.1m-2.45-11.2-3.3 14.1"/></svg></button>
+              <button id="undo" title="Предыдущая версия"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.7 3.45v4.7h4.65M2.1 7.9a7.75 7.75 0 1 1 1.15 6.1M10 5.95V10l2.85 1.8"/></svg></button>
+              <button id="restore-editor" title="Восстановить editor.glue"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2v5H7.4M2.75 8.1a7.3 7.3 0 1 1 .8 5.85"/></svg></button>
+            </div>
+            <div id="bar-demo" class="action-row" hidden>
+              <button id="take-args"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg> Вставить текущий вызов</button>
+              <span class="grow"></span>
+              <button id="demo-reset" title="Восстановить demo.glue"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2v5H7.4M2.75 8.1a7.3 7.3 0 1 1 .8 5.85"/></svg></button>
+            </div>
+            <div class="editor-host" id="cm-knot"></div>
+            <div class="editor-host" id="cm-editor" hidden></div>
+            <div class="editor-host" id="cm-demo" hidden></div>
+            <div class="file-note" id="file-note" role="status"></div>
+          </div>
+          <div class="splitter vert" id="right-split" role="separator" aria-orientation="vertical" aria-label="Ширина инспектора" tabindex="0"></div>
+          <aside class="toolwindow" id="inspector">
+            <div class="p-head">
+              <span id="right-cap">3D-вид</span>
+              <span class="grow"></span>
+              <button id="right-hide" title="Скрыть правую панель"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+            </div>
+            <div class="viewport-pane" id="scene-pane">
+              <div class="view-actions">
+                <select id="angle" aria-label="Ракурс">
+                  <option value="default">Свободно</option>
+                  <option value="front">Спереди</option>
+                  <option value="iso">Изометрия</option>
+                  <option value="top">Сверху</option>
+                  <option value="side">Сбоку</option>
+                </select>
+                <span class="grow"></span>
+                <button id="spin" aria-pressed="false" title="Вращать модель"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.75 5.6h4.8V1M17.35 5.55A7.8 7.8 0 0 0 2.4 9.2M7.25 14.4h-4.8V19M2.65 14.45A7.8 7.8 0 0 0 17.6 10.8"/></svg></button>
+                <button id="center" title="Вернуть ракурс"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2v5H7.4M2.75 8.1a7.3 7.3 0 1 1 .8 5.85"/></svg></button>
+              </div>
+              <div class="render">
+                <canvas id="preview" width="600" height="420" role="img" aria-label="Модель узла. Потяните, чтобы повернуть."></canvas>
+                <div class="z-tools"><button id="out" title="Отдалить"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12"/></svg></button><button id="scale" title="Масштаб 100%">100%</button><button id="in" title="Приблизить"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button></div>
+              </div>
+              <div class="property-sheet">
+                <div class="property-title">Параметры<code id="invocation"></code></div>
+                <div id="controls"></div>
+              </div>
+            </div>
+                    <div id="help-pane" hidden class="pane doc-pane">
+          <div class="editor-info"><span>Справка рантайма</span><span id="doc-langs"></span></div>
+          <h3 id="signature"></h3>
+          <p id="description"></p>
+          <div class="meta-label">Параметры</div>
+          <div class="params" id="params"></div>
+          <div class="meta-label">Исполняемый пример</div>
+          <button class="snippet" id="try-example"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16l13-8Z"/></svg> <code id="doc-example"></code></button>
+          <p class="tiny">Смените язык справки. Текст берётся из description, а пример остаётся общим для всех переводов.</p>
+        </div>
+        <div id="mcp-pane" hidden class="pane doc-pane">
+          <div class="editor-info"><span>Model Context Protocol</span><span class="tag">Имитация</span></div>
+          <p>Адаптер превращает описание функции в схему для ИИ. Откройте доступ и вызовите функцию с другими аргументами.</p>
+          <label class="switch"><input type="checkbox" id="expose"><i></i> Открыть функцию для MCP</label>
+          <details class="schema" open>
+            <summary><code>tools/list</code> <span id="count"></span></summary>
+            <pre id="tool-list" tabindex="0"></pre>
+          </details>
+          <div id="request" hidden>
+            <label for="args"><code>tools/call</code> · <span id="tool-name"></span></label>
+            <textarea rows="2" id="args" spellcheck="false" maxlength="2048" aria-label="Аргументы JSON"></textarea>
+            <button class="solid" id="invoke"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16l13-8Z"/></svg> Вызвать локально</button>
+          </div>
+          <p class="tiny">Это локальная модель обмена. Запросы не покидают браузер. <a href="https://modelcontextprotocol.io/specification/latest/server/tools">Спецификация MCP ↗</a></p>
+        </div>
+
+            <div class="pane guide" id="guide-pane" hidden>
+              <h3>Редактор меняет себя</h3>
+              <p>Панель над исходником задана в <code>editor.glue</code>. Нажмите <b>«Крупнее»</b>. Пока меняется только шрифт.</p>
+              <ol id="tour">
+                <li><div><h4>Допишите zoom</h4>
+                 <button class="solid" id="patch">Вставить три строки</button></div></li>
+                <li><div><h4>Нажмите «Применить»</h4>
+                  <p>Новая версия заменит команды в памяти.</p></div></li>
+                <li><div><h4>Нажмите «Крупнее»</h4>
+                  <p>Теперь <code>zoom</code> перепишет и своё действие, и подпись. Нажмите «Мельче», чтобы вернуть плюс на место.</p></div></li>
+              </ol>
+              <div class="guide-actions">
+                <button id="add-read">+ Режим чтения</button>
+                <button id="add-colors">+ Палитра узла</button>
+                <button id="to-knot" hidden>К палитре узла <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.75 5.25 5.25-5.25 5.25"/></svg></button>
+              </div>
+              <p class="tiny">Кнопка <code>&lt;/&gt;</code> включает поиск определения. Выберите команду на панели, чтобы выделить её код.</p>
+            </div>
+          </aside>
+        </div>
+        <div class="splitter horiz" id="log-split" role="separator" aria-orientation="horizontal" aria-label="Высота консоли" tabindex="0"></div>
+        <div id="console">
+          <div class="p-head"><span><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="16.5" height="14.5" rx="2"/><path d="m5 7 3 3-3 3M10.5 13H15"/></svg> Консоль</span><code>Glue REPL</code><span class="grow"></span>
+            <button id="clear-log">Очистить</button>
+            <button id="bottom-hide" title="Скрыть консоль"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+          </div>
+          <div id="messages" role="log" aria-live="polite"></div>
+          <form id="command-line"><b>›</b><input type="text" id="repl" spellcheck="false" maxlength="512" placeholder="(knot 5 0.21)" aria-label="Команда Glue" autocomplete="off"><button type="submit" title="Выполнить команду"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="#65d18a" stroke="#65d18a" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5a.7.7 0 0 1 1.06-.6l10.5 6.5a.7.7 0 0 1 0 1.2l-10.5 6.5a.7.7 0 0 1-1.06-.6Z"/></svg></button></form>
+        </div>
+      </div>
+      <div class="tools-strip strip-right">
+        <button data-right="scene" title="Вид 3D" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 1.75 17.5 6v8L10 18.25 2.5 14V6ZM2.5 6 10 10.25 17.5 6M10 10.25v8"/></svg></button>
+        <button data-right="help" title="Справка knot.glue" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5C8 3.2 5.5 3 1.75 3.6v12.05C5 15 7.8 15.15 10 17c2.2-1.85 5-2 8.25-1.35V3.6C14.5 3 12 3.2 10 5Zm0 0v12"/></svg></button>
+        <button data-right="mcp" title="MCP" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.9 9.4 8.1 3.2a3.2 3.2 0 0 1 4.53 4.53L7.1 13.25M4.4 11.9l5.5-5.5M12.55 5.05a3.2 3.2 0 0 1 4.3 4.7l-6.1 6.1a.65.65 0 0 0 0 .92L12 18"/></svg></button>
+        <button data-right="guide" title="Самомодификация" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.15 7.15H4.8a2.35 2.35 0 1 1 2.35-2.35v10.4a2.35 2.35 0 1 1-2.35-2.35h10.4a2.35 2.35 0 1 1-2.35 2.35V4.8a2.35 2.35 0 1 1 2.35 2.35Z"/></svg></button>
+      </div>
+    </div>
+    <div class="statusline">
+      <span class="runtime-dot"></span><span>Локально</span>
+      <span class="sep"></span><span id="file-path"></span>
+      <span id="source-state"></span><span id="rev">v1</span>
+      <span class="grow"></span><span id="font-state"></span><span id="caret">1:1</span><span>UTF-8</span><span>Glue</span>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="bench-notes">
+      <p><b>Запустите код.</b> В <code>knot.glue</code> смените цвет <code>"mint"</code> на <code>"amber"</code> или <code>"violet"</code>. Нажмите ▶ или ⌘ / Ctrl + Enter. В консоли попробуйте <code>(knot 5 0.21)</code>.</p>
+      <p><b>Границы прототипа.</b> Локальный интерпретатор на JavaScript поддерживает поднабор Glue для этих примеров. Формы документации, 3D-узла и панели экспериментальные. MCP работает как локальная имитация.</p>
+    </div>
+  </div>
+</section>
+<section class="chapter self" id="custom">
+  <div class="wrap">
+    <div class="kicker"><b>02</b> Самомодификация приложения</div>
+    <div class="section-head">
+      <h2>Редактор правит<br><em>собственный код.</em></h2>
+      <p>Потяните ползунок радиуса в примере с узлом, и изменится число. Перепишите обработчик ползунка, и изменится то, что он делает. В Glue мы хотим дать вам такую возможность прямо в работающем приложении.</p>
+    </div>
+    <div class="self-intro">
+      <h3>От кнопки к её определению</h3>
+      <p>Как в Emacs, вы можете добраться от команды до её определения. Откройте в студии <code>editor.glue</code>. Этот модуль строит панель прямо над своим исходником. Строка <code>(button "Крупнее" zoom)</code> связывает кнопку с функцией <code>zoom</code>. Даже команда «Применить», которая загружает новую версию панели, определена в том же тексте.</p>
+    </div>
+    <div class="walkthrough">
+      <article><span>01</span><h3>Найдите команду</h3><p>Во вкладке <code>editor.glue</code> нажмите <code>&lt;/&gt;</code>, затем «Крупнее». Редактор выделит функцию <code>zoom</code>, которая прибавляет два пикселя к размеру шрифта.</p></article>
+      <article><span>02</span><h3>Измените поведение</h3><p>Нажмите «Вставить три строки». Два вызова <code>swap</code> научат команду менять плюс на минус, а «Крупнее» на «Мельче». Вызов <code>reload</code> загрузит изменённый код в ту же среду.</p></article>
+      <article><span>03</span><h3>Вызовите её снова</h3><p>Примените черновик. Нажмите «Крупнее» и проследите за исходником. Первый вызов увеличит шрифт и перепишет свою функцию. Следующий вызов выполнит уже вычитание. Оба изменения видны в консоли.</p></article>
+    </div>
+    <div class="try-editor"><a class="solid" href="#ide-editor">Открыть editor.glue <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><button class="outline" data-jump="patch">Вставить три строки</button></div>
+    <div class="more-tools" id="tools-more">
+      <div>
+        <h3>Соберите свою команду</h3>
+        <p>Добавьте режим чтения. В черновике появятся функция <code>read</code> и кнопка, которая её вызывает. Поменяйте <code>"paper"</code> на <code>"plum"</code>, задайте размер шрифта, примените код и нажмите новую кнопку. Можно заодно добавить палитру в редактор узла.</p>
+      </div>
+      <div class="more-actions"><button class="outline" data-jump="reading">+ Режим чтения</button><button class="outline" data-jump="palette">+ Палитра узла</button></div>
+    </div>
+    <details class="inner-workings" open>
+      <summary>Что именно исполняет рантайм?</summary>
+      <div class="underneath">
+        <section>
+          <h4>Определение и вызов</h4>
+          <p><code>def</code> связывает имя команды с её телом. <code>toolbar</code> задаёт состав панели. Нажмите <code>&lt;/&gt;</code> и выберите кнопку. Инспектор выделит определение, которое отвечает за действие. Можно изменить тело функции, сохранив имя и все места её вызова.</p>
+        </section>
+        <section>
+          <h4>Код как данные</h4>
+          <p>В этом примере <code>swap</code> меняет местами два фрагмента открытого текста, пропуская сами выражения <code>swap</code>. Одно выражение меняет арифметическую операцию, второе меняет подпись кнопки. Уберите второе и проверьте, как кнопка с прежним названием начнёт вести себя по-другому.</p>
+        </section>
+        <section>
+          <h4>Момент замены</h4>
+          <p>Текущий вызов заканчивает работу по старому определению. При <code>reload</code> интерпретатор проверяет новую программу и перестраивает панель. Следующий вызов использует новый код. Размер шрифта, тема редактора и параметры узла хранятся отдельно.</p>
+        </section>
+        <section>
+          <h4>Как вернуться</h4>
+          <p>Ошибка остаётся в черновике. Последняя рабочая панель продолжает действовать. Даже если удалить кнопку «Применить», можно загрузить правку через <kbd>⌘ / Ctrl + Enter</kbd>. Кнопки истории и сброса возвращают предыдущую и исходную версии. История живёт до перезагрузки страницы.</p>
+        </section>
+      </div>
+    </details>
+    <p class="boundary">Демо исполняет код команд и панели в браузере. Поле ввода, отрисовку, проверку и аварийное восстановление обеспечивает JavaScript. В самой среде Glue набор доступных операций задавал бы конкретный рантайм.</p>
+  </div>
+</section>
+<section class="chapter topology" id="network">
+  <div class="wrap">
+    <div class="kicker"><b>03</b> Клиент и сервер</div>
+    <div class="section-head">
+      <h2>Один редактор.<br><em>Два рантайма.</em></h2>
+      <p>В примере вы изменили одну панель у себя. Чтобы обновить её у всей команды, редактору нужен доступ к рантайму, который хранит общий модуль. Переключите схему и проследите, где хранятся и где исполняются код экрана и серверные правила.</p>
+    </div>
+    <div class="choices" id="modes" role="group" aria-label="Где находится код">
+      <button data-mode="server" aria-pressed="true">Всё на сервере</button>
+      <button data-mode="local" aria-pressed="false">Всё локально</button>
+      <button data-mode="split" aria-pressed="false">Смешанный режим</button>
+    </div>
+    <figure class="architecture">
+      <div class="map" data-mode="server" id="map">
+        <div class="station edit-node"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Zm-2 5h18M6 5.5h.2M9 5.5h.2m-2 6 3 3-3 3m6 0h4"/></svg><h3>Редактор</h3><span>Интерфейс на Glue</span></div>
+        <div class="path edit-path"><span id="edit-label"></span><i></i></div>
+        <div class="station runtime-a"><div class="node-icon" id="icon-a"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1V4q0-1 1-1Zm0 11h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1v-5q0-1 1-1Zm3-7.5h.3M7 17.5h.3M12 10v4"/></svg></div><h3 id="host-a"></h3><span id="route-a"></span><div class="files" id="files-a"></div></div>
+        <div class="path data-path"><span id="data-label"></span><i></i></div>
+        <div class="station runtime-b"><div class="node-icon" id="icon-b"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16q2 0 2 2v11q0 1-2 1H4q-2 0-2-1V5q0-2 2-2Zm8 14v4m-5 0h10M2 13h20"/></svg></div><h3 id="host-b"></h3><span id="route-b"></span><div class="files" id="files-b"></div></div>
+      </div>
+      <figcaption id="topology-note" aria-live="polite"></figcaption>
+    </figure>
+    <div class="bench-notes">
+      <p><b>В Reacthome сегодня.</b> Прокси на Haskell публикует код и состояние через Pub/Sub. Vision на Dart исполняет модули, собирает интерфейс Flutter и отправляет команды серверу.</p>
+      <p><b>В проекте среды.</b> Единый интерфейс рантаймов позволит работать с локальными и удалёнными модулями. Право читать код, менять его и запускать можно выдавать отдельно.</p>
+    </div>
+  </div>
+</section>
+<section class="chapter kernels" id="domains">
+  <div class="wrap">
+    <div class="kicker"><b>04</b> Предметные среды</div>
+    <div class="section-head">
+      <h2>Откуда у Glue<br><em>эти возможности?</em></h2>
+      <p>Приложение передаёт в окружение Glue функции и объекты нативного ядра через FFI. Сложные алгоритмы остаются в Haskell или Dart. На Glue вы собираете из доступных операций собственные инструменты.</p>
+    </div>
+    <div class="gallery">
+      <article><svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="rh-ui-pane" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#142941" stop-opacity=".96"/><stop offset="1" stop-color="#17483f" stop-opacity=".78"/></linearGradient><linearGradient id="rh-ui-layers" x1="1" x2="0" y1="1" y2="0"><stop stop-color="#a0afff" stop-opacity=".28"/><stop offset="1" stop-color="#a0afff" stop-opacity=".04"/></linearGradient></defs><g stroke="#a0afff"><path d="M24 99 98.1 136.05 196 87.1M35.2 52V98M184.8 40.1V86.1M98.1 83.45v46M121.9 8.65v46" stroke-dasharray="2 4" opacity=".46"/><g transform="matrix(.85 -.425 .85 .425 35.2 98)"><rect width="102" height="74" rx="8" fill="url(#rh-ui-layers)" stroke-width="1.4" stroke-opacity=".62"/><path d="M10 55H92M10 62H44" stroke-opacity=".44" stroke-width="1.4"/></g><g transform="matrix(.85 -.425 .85 .425 35.2 75)"><rect width="102" height="74" rx="8" fill="#121e37" fill-opacity=".72" stroke-width="1.5"/><rect width="102" height="74" rx="8" fill="url(#rh-ui-layers)" stroke="none"/><path d="M12 41H48M12 48H36M12 55H41M12 62H32" stroke-opacity=".55" stroke-width="1.8"/><rect x="57" y="36" width="34" height="26" rx="4" fill="#a0afff" fill-opacity=".12" stroke-opacity=".6"/></g></g><g transform="matrix(.85 -.425 .85 .425 35.2 52)"><rect width="102" height="74" rx="8" fill="url(#rh-ui-pane)" stroke="#71ecc1" stroke-width="1.6"/><path d="M0 17H102" stroke="#71ecc1" stroke-opacity=".52"/><g fill="#71ecc1"><circle cx="11" cy="8.5" r="2.1"/><circle cx="18" cy="8.5" r="2.1" opacity=".68"/><circle cx="25" cy="8.5" r="2.1" opacity=".45"/></g><path d="M76 8.5H91" stroke="#71ecc1" stroke-width="1.8" opacity=".76"/><path d="M12 35H90" stroke="#a0afff" stroke-opacity=".72" stroke-width="3.6"/><path d="M12 35H62" stroke="#71ecc1" stroke-width="3.6"/><circle cx="62" cy="35" r="10.5" fill="#71ecc1" opacity=".14"/><circle cx="62" cy="35" r="6.4" fill="#71ecc1" stroke="#12433e" stroke-width="1.8"/><rect x="12" y="50" width="24" height="13" rx="3" fill="#71ecc1" fill-opacity=".22" stroke="#71ecc1"/><path d="M44 53H88M44 60H73" stroke="#c3ffed" stroke-opacity=".73" stroke-width="1.75"/></g></svg><div><h3>Интерфейс</h3><code>(listen view state)</code>
+        <p>Flutter рисует виджеты. На Glue вы задаёте, как экран реагирует на изменение данных и действия пользователя.</p>
+        <a href="glue-the-hyper-app.ru.html">Гиперприложение <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+      </article>
+      <article><svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#a0afff"><path d="M17 15H203M17 49H203M17 83H203M17 117H203" stroke-dasharray="1 5" opacity=".22"/><g stroke-width="1.4"><path d="M110 15V22Q110 28 116 28H152Q158 28 158 34V49M62 49V56Q62 62 56 62H44Q38 62 38 68V83M158 49V56Q158 62 152 62H140Q134 62 134 68V83M158 56Q158 62 164 62H176Q182 62 182 68V83M86 83V90Q86 96 80 96T74 102V117M182 83V90Q182 96 176 96T170 102V117" stroke-opacity=".8"/><path d="M38 83V90Q38 96 32 96T26 102V117M38 90Q38 96 44 96T50 102V117M182 90Q182 96 188 96T194 102V117" stroke-dasharray="2 4" opacity=".56"/></g><g fill="#17243f" stroke-width="1.4"><circle cx="158" cy="49" r="5.4"/><circle cx="38" cy="83" r="4.6"/><circle cx="182" cy="83" r="4.6"/><circle cx="74" cy="117" r="3.8"/><circle cx="170" cy="117" r="3.8"/></g><path d="M130 79l8 8m0-8-8 8M23 114l6 6m0-6-6 6M47 114l6 6m0-6-6 6M191 114l6 6m0-6-6 6" stroke-width="1.7" opacity=".75"/></g><g stroke="#71ecc1"><path d="M110 15V22Q110 28 104 28H68Q62 28 62 34V56Q62 62 68 62H80Q86 62 86 68V90Q86 96 92 96T98 102V117" stroke-width="2.25"/><g fill="#103332" stroke-width="1.9"><circle cx="110" cy="15" r="6.2"/><circle cx="62" cy="49" r="5.4"/><circle cx="86" cy="83" r="4.7"/></g><circle cx="98" cy="117" r="11" stroke-opacity=".62" fill="#71ecc1" fill-opacity=".12"/><circle cx="98" cy="117" r="5.4" fill="#71ecc1"/></g></svg><div><h3>Логика</h3><code>(equal brit red)</code>
+        <p>В задаче Эйнштейна британец живёт в красном доме. Glue связывает две позиции, а ядро miniKanren на Haskell ищет решения.</p>
+        <a href="minikanren-glue.ru.html">miniKanren <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+      </article>
+      <article><svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="rh-geo-plane" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#71ecc1" stop-opacity=".32"/><stop offset="1" stop-color="#71ecc1" stop-opacity=".08"/></linearGradient><linearGradient id="rh-geo-hole"><stop stop-color="#71ecc1" stop-opacity=".34"/><stop offset=".46" stop-color="#71ecc1" stop-opacity=".05"/><stop offset="1" stop-color="#a0afff" stop-opacity=".24"/></linearGradient></defs><g stroke="#a0afff" stroke-width="1" opacity=".6"><path d="M15 92.5 188 6M32 6 205 92.5" stroke-dasharray="3 5" opacity=".6"/><path d="M38 87 18 97M182 87 202 97M24 97l-6 0 3-5M196 97l6 0-3-5"/><path d="M110 3V135" stroke-dasharray="8 3 1 3"/></g><g stroke="#a0afff"><path d="M38 45V87L110 123 182 87V45" fill="#a0afff" fill-opacity=".07" stroke-width="1.5"/><path d="M110 81V123L182 87V45Z" fill="#a0afff" fill-opacity=".13" stroke-width="1.35"/><path d="M38 87 110 51 182 87M80 45V87M140 45V87" stroke-dasharray="3 4" opacity=".58"/><ellipse cx="110" cy="87" rx="30" ry="15" stroke-dasharray="3 4" opacity=".78"/><path d="M119 110.5v5M126 107v5M133 103.5v5M140 100v5M147 96.5v5M154 93v5M161 89.5v5M168 86v5M175 82.5v5" opacity=".74"/></g><g stroke="#71ecc1"><path d="M38 45 110 9 182 45 110 81Z M80 45a30 15 0 1 0 60 0a30 15 0 1 0-60 0" fill-rule="evenodd" fill="url(#rh-geo-plane)" stroke-width="1.55"/><ellipse cx="110" cy="45" rx="30" ry="15" fill="url(#rh-geo-hole)"/><path d="M82 50.3C91 37 129 37 138 50.3" opacity=".45" stroke-dasharray="2 3"/><path d="M105 45H115M110 40V50" stroke-width="1.2"/></g></svg><div><h3>Геометрия</h3><code>(difference-3d :a body :b hole)</code>
+        <p>В Vision 3D можно вычесть цилиндр из детали. Размеры и порядок операций задаёт программа на Glue, геометрию вычисляет ядро на Dart.</p>
+        <a href="vision-3d.ru.html">Vision 3D <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+      </article>
+    </div>
+  </div>
+</section>
+<section class="closing">
+  <div class="wrap">
+    <div class="kicker"><b>05</b> От своей команды к общему инструменту</div>
+    <h2>Что ещё можно<br><em>переписать изнутри?</em></h2>
+    <p>Представьте почтовый клиент. Вы каждый день собираете письма по проекту, выписываете решения и переносите сроки в календарь. Открыв код меню письма, вы добавляете команду «Собрать итоги».</p>
+    <p>В редакторе вы связываете поиск по почте на сервере с календарём и окном предпросмотра на клиенте. Проверяете команду на одном проекте, меняете правила отбора и оставляете её в своём меню.</p>
+    <p>Если команда пригодится коллегам, её можно будет вынести в общий модуль и доставить по Pub/Sub. Добавив описание и пример, вы дадите коллегам живую справку. Отдельно можно будет разрешить агенту вызывать эту же функцию через MCP.</p>
+    <a class="solid" href="#ide-editor">Вернуться в редактор <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a>
+  </div>
+</section>
+</main>
+<footer class="glue-site-footer">
+  <div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.ru.html">GLUE</a><span class="glue-site-footer-title">Программируемая среда · Прототип</span></div>
+  <nav class="glue-site-footer-links" aria-label="Дополнительно"><a href="#top">Наверх ↑</a><a href="index.ru.html#materials">Все материалы</a><a href="https://github.com/gev/glue">GitHub ↗</a></nav>
+</footer>
+</body>
+</html>
