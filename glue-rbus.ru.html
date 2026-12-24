@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Glue · RBUS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e18;color:#e5edf8;font:16px/1.55 system-ui,-apple-system,sans-serif}a{color:#91d6ff}button,input,select{font:inherit}button,select{color:inherit;background:#18263a;border:1px solid #35455c;border-radius:9px;padding:9px 14px;cursor:pointer}button:hover,select:hover{border-color:#81cfff}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #8ce2ff;outline-offset:3px}.primary{background:#75e5c4;color:#08251d;border-color:#75e5c4;font-weight:700}.wrap{max-width:1180px;margin:auto;padding:0 28px}header{border-bottom:1px solid #253247;background:#0b1421}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px}.brand{font-weight:750;letter-spacing:.08em}.brand span{color:#75e5c4}nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav a{text-decoration:none;font-size:14px}h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,6.6vw,78px);letter-spacing:-.055em;line-height:1.04;max-width:900px}h2{font-size:clamp(25px,3.5vw,39px);letter-spacing:-.035em;line-height:1.15}h3{font-size:19px;line-height:1.3}.hero{padding:64px 0 36px;background:radial-gradient(ellipse at 75% 15%,#16394b 0,transparent 58%)}.eyebrow{font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.15em;color:#75e5c4;text-transform:uppercase;margin-bottom:12px}.lead{max-width:810px;color:#b5c5d9;font-size:clamp(17px,2vw,21px);margin-top:20px}.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}.tag{border:1px solid #31445a;border-radius:30px;padding:5px 12px;font-size:13px;color:#b5c5d9}.section{padding:38px 0;border-top:1px solid #223044}.section>h2{margin-bottom:14px}.muted{color:#aabbd0}.panel{background:#101b2a;border:1px solid #2a394f;border-radius:16px;padding:20px;min-width:0}.pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}.stage{text-align:left;padding:14px;background:#111e2e;border:1px solid #2c4057;border-radius:12px;min-width:0}.stage.active{border-color:#75e5c4;background:#15332f}.stage small{display:block;color:#78d8c3;font:12px ui-monospace,monospace;margin-bottom:6px}.stage strong{display:block}.stage span{font-size:13px;color:#aabbd0}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:15px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.lab{margin-top:20px}.labhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.seg{display:flex;gap:4px;background:#0a1320;padding:4px;border-radius:12px}.seg button{border:0;background:transparent;padding:7px 10px;font-size:14px}.seg button.active{background:#28405b;color:#bde8ff}.network{position:relative;background:radial-gradient(ellipse at center,#182e40,#0c1624);border:1px solid #28394e;border-radius:13px;padding:20px 10px;overflow:hidden}.bus{height:36px;border:1px solid #3c6179;background:#152b3c;border-radius:8px;display:grid;place-items:center;color:#8fd7ff;font:700 13px ui-monospace,monospace;margin:8px 8% 0;position:relative}.bus.flash{box-shadow:0 0 22px #73d9ff88;border-color:#8ce2ff}.wires{display:grid;grid-template-columns:repeat(3,1fr);height:24px;padding:0 5%}.wires i{width:2px;background:#3c6179;height:100%;margin:auto}.devices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.device{border:1px solid #34455d;border-radius:11px;background:#111e2e;text-align:center;padding:12px 4px;min-width:0}.device.running{border-color:#75e5c4;box-shadow:0 0 14px #75e5c433}.device svg{width:46px;height:46px;stroke:#9bbbd8;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.device b{display:block;font-size:clamp(12px,1.7vw,16px)}.device output{display:block;color:#75e5c4;font:600 14px ui-monospace,monospace;margin:8px 0}.device small{font-size:11px;color:#aabbd0}.controls{display:flex;gap:20px;flex-wrap:wrap;margin:14px 0}.controls label{flex:1;min-width:130px;color:#b5c5d9;font-size:14px}.controls input{display:block;width:100%;accent-color:#75e5c4}.controls output{color:#75e5c4;font-weight:700}.code{background:#0a1320;border:1px solid #293a50;border-radius:10px;padding:14px;overflow:auto;white-space:pre;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c2dcf7;margin:12px 0 0;min-height:110px}.log{height:180px;overflow:auto;background:#09121e;border-radius:10px;padding:10px 12px;margin-top:10px;font:12px/1.65 ui-monospace,monospace;color:#b8d2ea}.log div{border-bottom:1px solid #1e2b3c;padding:3px 0}.log time{color:#75e5c4;margin-right:8px}.note{font-size:13px;color:#9badc3;margin-top:12px}.tablewrap{overflow:auto;border:1px solid #2a394f;border-radius:12px;margin-top:18px}table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}th,td{text-align:left;vertical-align:top;padding:13px 15px;border-bottom:1px solid #29384d}th{background:#18263a;color:#cce5ff}td:first-child{font-weight:650;color:#dcecff;width:19%}tr:last-child td{border-bottom:0}td{color:#b7c8dc}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}.cards .panel p{font-size:14px;margin-top:8px;color:#b5c5d9}footer{padding:25px 0 40px;color:#9badc3;font-size:13px}footer a{overflow-wrap:anywhere}button:disabled{opacity:.45;cursor:default}@media(max-width:760px){.wrap{padding:0 16px}.hero{padding:38px 0 25px}.grid,.cards{grid-template-columns:1fr}.pipeline{grid-template-columns:1fr 1fr}.panel{padding:14px}.section{padding:26px 0}nav{gap:8px}header .wrap{align-items:flex-start}}@media(prefers-reduced-motion:no-preference){.bus,.device,.stage{transition:box-shadow .2s,border-color .2s,background .2s}}
+.depNodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.depNodes .device{padding:14px 5px}.depNodes .device span{font-size:13px;color:#aabbd0}.detailsList{margin-top:18px;border:1px solid #2a394f;border-radius:14px;overflow:hidden}.detailsList details{background:#101b2a;padding:14px 18px;border-bottom:1px solid #2a394f}.detailsList details:last-child{border:0}.detailsList summary{cursor:pointer;font-weight:650;color:#d4e6fa}.detailsList p{color:#b5c5d9;margin-top:10px;max-width:900px}#target{max-width:100%}#compilerTabs{margin-top:10px}#wireLog,#stackLog{min-height:180px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head>
+<body><header><div class="wrap"><div class="brand">GL<span>U</span>E / RBUS</div><nav><a href="#lab" data-t="labNav"></a><a href="#compile" data-x="choose"></a><a href="#dependency" data-x="stack"></a><a href="#compare" data-t="compareNav"></a><button id="lang" aria-label="Switch language">EN</button></nav></div></header>
+<main><div class="hero"><div class="wrap"><div class="eyebrow" data-t="eyebrow"></div><h1 data-t="title"></h1><p class="lead" data-t="lead"></p><div class="tags"><span class="tag">Glue</span><span class="tag">Pub/Sub</span><span class="tag">RBUS</span><span class="tag">Glue-Forth / VM</span></div></div></div>
+<section class="section"><div class="wrap"><div class="eyebrow">01 / Architecture</div><h2 data-t="pipelineTitle"></h2><p class="muted" data-t="pipelineDesc"></p><div class="pipeline" id="pipeline"></div><p class="note" data-t="pipelineNote"></p></div></section>
+<section class="section" id="lab"><div class="wrap"><div class="eyebrow">02 / Lab</div><h2 data-t="labTitle"></h2><p class="muted" data-t="labDesc"></p>
+<div class="panel lab"><div class="labhead"><h3 data-t="scenario"></h3><div class="seg" id="modes"><button data-mode="invoke" class="active">Invoke</button><button data-mode="pubsub">Pub/Sub</button></div></div>
+<div class="controls"><label><span data-t="brightness"></span> <output id="bv">30%</output><input id="brightness" type="range" min="0" max="100" value="30"></label><label><span data-t="temp"></span> <output id="tv">22 °C</output><input id="temp" type="range" min="16" max="28" value="22"></label></div>
+<div class="toolbar"><button class="primary" id="run" data-t="run"></button><button id="step" data-t="step"></button><button id="reset" data-t="reset"></button></div>
+<div class="grid"><div><div class="network"><div class="bus" id="bus">RBUS · <span id="packet">idle</span></div><div class="wires"><i></i><i></i><i></i></div><div class="devices">
+<div class="device" id="d0"><svg viewBox="0 0 48 48"><path d="M17 33c0-6-7-8-7-17a14 14 0 0 1 28 0c0 9-7 11-7 17zM17 37h14m-12 5h10"/></svg><b data-t="light"></b><output id="v0">0%</output><small>VM · dimmer</small></div>
+<div class="device" id="d1"><svg viewBox="0 0 48 48"><path d="M5 8h38M8 12v28h12l4-21 4 21h12V12M13 14v23m22-23v23"/></svg><b data-t="curtain"></b><output id="v1"></output><small>VM · drive</small></div>
+<div class="device" id="d2"><svg viewBox="0 0 48 48"><path d="M19 29V9a5 5 0 0 1 10 0v20a10 10 0 1 1-10 0zM24 15v20"/><circle cx="24" cy="36" r="3"/></svg><b data-t="thermostat"></b><output id="v2">20 °C</output><small>VM · climate</small></div>
+</div></div><h3 style="margin-top:16px" data-t="events"></h3><div class="log" id="log" role="log" aria-live="polite"></div></div>
+<div><div class="seg" id="views"><button data-view="source" class="active" data-t="source"></button><button data-view="forth">Forth</button><button data-view="byte">Bytecode</button></div><pre class="code" id="code"></pre><p class="note" id="codeNote"></p><pre class="code" id="vmTrace" aria-label="VM trace" style="min-height:0"></pre><div class="toolbar"><label for="deviceSelect" data-t="deviceSelect"></label><select id="deviceSelect"><option value="0" data-t="light"></option><option value="1" data-t="curtain"></option><option value="2" data-t="thermostat"></option></select></div><p class="muted" id="modeDesc"></p></div></div>
+</div></div></section>
+<section class="section" id="compile"><div class="wrap">
+<div class="eyebrow">03 / Compiler</div><h2 data-x="ct"></h2><p class="muted" data-x="cd"></p>
+<div class="panel lab"><div class="labhead"><h3 data-x="choose"></h3><select id="target"><option value="sensor">01 · Sensor</option><option value="logic">02 · Controller</option><option value="relay">03 · Relay</option></select></div>
+<div class="grid" style="margin-top:14px"><div><h3>Glue</h3><pre class="code" id="globalCode"></pre><p class="note" data-x="syntax"></p></div><div><h3 data-x="local"></h3><div class="seg" id="compilerTabs"><button class="active" data-c="forth">Glue-Forth</button><button data-c="bytes">Bytecode</button><button data-c="abi">ABI</button></div><pre class="code" id="localCode"></pre><p class="note" id="localNote"></p></div></div></div>
+<div class="cards"><div class="panel"><h3 data-x="place"></h3><p data-x="placeD"></p></div><div class="panel"><h3 data-x="link"></h3><p data-x="linkD"></p></div><div class="panel"><h3 data-x="image"></h3><p data-x="imageD"></p></div></div>
+</div></section>
+<section class="section" id="dependency"><div class="wrap">
+<div class="eyebrow">04 / Runtime</div><h2 data-x="rt"></h2><p class="muted" data-x="rd"></p>
+<div class="panel lab"><div class="labhead"><h3 data-x="heat"></h3><span class="tag">Program 73 · RBUS</span></div>
+<div class="controls"><label><span data-x="measured"></span> <output id="mv">19</output><input id="measured" type="range" min="15" max="30" value="19"></label><label><span data-x="targetTemp"></span> <output id="sv">22</output><input id="targetTemp" type="range" min="18" max="26" value="22"></label><label><span data-x="fault"></span><select id="fault" style="display:block;width:100%;margin-top:6px"><option value="none" data-x="normal"></option><option value="loss" data-x="lost"></option><option value="stale" data-x="old"></option></select></label></div>
+<div class="toolbar"><button class="primary" id="depRun" data-x="run"></button><button id="depStep" data-x="step"></button><button id="depReset" data-x="reset"></button></div>
+<div class="depNodes"><div class="device" id="n0"><small>01 · Sensor</small><output id="reading">—</output><span data-x="sample"></span></div><div class="device" id="n1"><small>02 · Glue VM</small><output id="decision">—</output><span data-x="evaluate"></span></div><div class="device" id="n2"><small>03 · Relay</small><output id="relayState">OFF</output><span data-x="actuate"></span></div></div>
+<div class="grid" style="margin-top:15px"><div><h3 data-x="wire"></h3><pre class="code" id="wireLog" aria-live="polite"></pre></div><div><h3 data-x="stack"></h3><pre class="code" id="stackLog" aria-live="polite"></pre></div></div>
+<p class="note" data-x="policy"></p></div>
+</div></section>
+<section class="section"><div class="wrap"><div class="eyebrow">05 / Design</div><h2 data-x="dt"></h2><p class="muted" data-x="dd"></p>
+<div class="detailsList">
+<details><summary data-x="d1"></summary><p data-x="d1b"></p></details>
+<details><summary data-x="d2"></summary><p data-x="d2b"></p></details>
+<details><summary data-x="d3"></summary><p data-x="d3b"></p></details>
+<details><summary data-x="d4"></summary><p data-x="d4b"></p></details>
+<details><summary data-x="d5"></summary><p data-x="d5b"></p></details>
+</div></div></section>
+
+<section class="section" id="compare"><div class="wrap"><div class="eyebrow">06 / Comparison</div><h2 data-t="compareTitle"></h2><p class="muted" data-t="compareDesc"></p><div class="tablewrap"><table><thead><tr><th data-t="criterion"></th><th>KNX</th><th>Bus77</th><th>Glue + RBUS</th></tr></thead><tbody id="rows"></tbody></table></div><div class="cards"><div class="panel"><h3>KNX</h3><p data-t="knxCard"></p></div><div class="panel"><h3>Bus77</h3><p data-t="busCard"></p></div><div class="panel"><h3>Glue</h3><p data-t="glueCard"></p></div></div><p class="note" data-t="compareNote"></p></div></section>
+<section class="section"><div class="wrap"><div class="eyebrow">07 / Examples</div><h2 data-x="et"></h2><p class="muted" data-x="ed"></p>
+<div class="detailsList">
+<details open><summary data-x="e1"></summary><div class="cards"><div class="panel"><h3>KNX</h3><p data-x="e1k"></p></div><div class="panel"><h3>Bus77</h3><p data-x="e1b"></p></div><div class="panel"><h3>Glue</h3><p data-x="e1g"></p></div></div></details>
+<details><summary data-x="e2"></summary><div class="cards"><div class="panel"><h3>KNX</h3><p data-x="e2k"></p></div><div class="panel"><h3>Bus77</h3><p data-x="e2b"></p></div><div class="panel"><h3>Glue</h3><p data-x="e2g"></p></div></div></details>
+<details><summary data-x="e3"></summary><div class="cards"><div class="panel"><h3>KNX</h3><p data-x="e3k"></p></div><div class="panel"><h3>Bus77</h3><p data-x="e3b"></p></div><div class="panel"><h3>Glue</h3><p data-x="e3g"></p></div></div></details>
+</div></div></section>
+<section class="section"><div class="wrap"><div class="eyebrow">08 / ReactHome</div><h2 data-x="at"></h2><p class="muted" data-x="ad"></p>
+<div class="cards"><div class="panel"><h3>ReactHome Vision</h3><p data-x="av"></p></div><div class="panel"><h3>ReactHome</h3><p data-x="as"></p></div><div class="panel"><h3>Firmware</h3><p data-x="af"></p></div></div>
+<p class="note" data-x="an"></p></div></section>
+
+</main><footer><div class="wrap"><p data-t="sources"></p><a href="https://support.knx.org/hc/en-us/articles/360008521939-Group-Object">KNX Group Object</a> · <a href="https://doc.iridi.com/SWDL/dev-iridi/Protocol_bus77/">Bus77 protocol</a> · <a href="https://doc.iridi.com/en/SWDL/dev-iridi/Can_bus77/">Bus77 field logic</a></div></footer>
+<script>
+const T={
+ru:{labNav:"Симулятор",compareNav:"Сравнение",eyebrow:"ReactHome · архитектурная лаборатория",title:"Одна программа. Много устройств.",lead:"Glue описывает глобальное поведение. Pub/Sub распространяет изменения, RBUS переносит сообщения, а локальные VM исполняют части программы на устройствах.",pipelineTitle:"От Glue до устройства",pipelineDesc:"Два этапа компиляции связывают язык автоматизации с аппаратными функциями.",pipelineNote:"Glue-Forth, формат байткода и распределённый вызов показаны как проектируемое расширение. Демонстрация работает в браузере.",stages:[["Glue","Глобальный алгоритм"],["Glue-Forth","Стековое представление"],["Bytecode","Код, данные, импорты"],["Glue VM","Локальные bindings"]],labTitle:"Запустите сцену «Вечер»",labDesc:"Измените параметры и проследите за вызовом или публикацией. Кнопка «Шаг» продвигает симуляцию на одно действие.",scenario:"Сцена 42",brightness:"Яркость",temp:"Температура",run:"Запустить",step:"Шаг",reset:"Сбросить",light:"Свет",curtain:"Шторы",thermostat:"Климат",open:"Открыты",closed:"Закрыты",events:"Журнал обмена",source:"Glue",deviceSelect:"Устройство",ready:"Готово к запуску",invokeDesc:"INVOKE передаёт индекс 42 и параметры. Каждая VM запускает свой фрагмент.",pubDesc:"Публикации обновляют значения каналов. Подписанные устройства применяют изменения.",sourceNote:"Условный синтаксис распределённых bindings Glue.",forthNote:"Псевдо-Forth локального фрагмента выбранного устройства.",byteNote:"Иллюстративные коды операций и операнды. Числа binding зависят от ABI устройства.",compareTitle:"KNX, Bus77 и Glue",compareDesc:"Сравнение моделей автоматизации с предлагаемым расширением ReactHome.",rows:[["Связи","Group Objects и групповые адреса","Глобальные переменные и связи устройств","Темы Pub/Sub и зависимости программы"],["Логика","Параметры приложений, логические модули","Распределённые связи и логика устройств","Глобальный код и локальные фрагменты VM"],["Сцена","Телеграмма номера сцены, локальные назначения","Настроенные сцены и связи","Индекс программы и аргументы"],["Развёртывание","Настройка через ETS","Настройка в iRidi Studio","Компиляция Glue для целевых устройств (проект)"],["Автономность","Локальная логика может работать без сервера","Связи работают без шлюза в пределах возможностей сети","Локальное исполнение при доступности нужных данных (проект)"],["Ограничения","Возможности зависят от приложений устройств","Возможности зависят от устройств и конфигурации","Нужны VM, ABI, компилятор и правила доставки"]],knxCard:"Стандартизированные групповые объекты и типы данных. Сцены могут запускать заранее заданные действия.",busCard:"Проводная шина с распределённой логикой и глобальными переменными в устройствах.",glueCard:"Предлагаемая модель компилирует общий алгоритм и связывает его с аппаратными функциями через bindings.",compareNote:"KNX и Bus77 также поддерживают распределённое поведение. Glue требует собственной реализации и проверки на реальных устройствах. Производительность здесь не измеряется.",sources:"Источники по KNX и Bus77",queued:"Вызов подготовлен",published:"Публикация",executed:"Выполнен binding",finished:"Завершено",idle:"ожидание",receive:"Получен вызов 42",sub:"Подписка на канал"},
+en:{labNav:"Simulator",compareNav:"Comparison",eyebrow:"ReactHome · architecture lab",title:"One program. Many devices.",lead:"Glue describes global behavior. Pub/Sub distributes changes, RBUS carries messages, and local VMs execute program fragments on devices.",pipelineTitle:"From Glue to devices",pipelineDesc:"Two compilation stages connect automation logic to hardware functions.",pipelineNote:"Glue-Forth, bytecode format and distributed invocation are presented as proposed extensions. This demo runs in the browser.",stages:[["Glue","Global algorithm"],["Glue-Forth","Stack representation"],["Bytecode","Code, data, imports"],["Glue VM","Local bindings"]],labTitle:"Run the Evening scene",labDesc:"Adjust parameters and trace an invocation or publication. Step advances one simulated action.",scenario:"Scene 42",brightness:"Brightness",temp:"Temperature",run:"Run",step:"Step",reset:"Reset",light:"Light",curtain:"Curtains",thermostat:"Climate",open:"Open",closed:"Closed",events:"Message log",source:"Glue",deviceSelect:"Device",ready:"Ready to run",invokeDesc:"INVOKE sends index 42 and arguments. Each VM starts its local fragment.",pubDesc:"Publications update channel values. Subscribed devices apply changes.",sourceNote:"Illustrative syntax for distributed Glue bindings.",forthNote:"Pseudo-Forth for the selected device fragment.",byteNote:"Illustrative opcodes and operands. Binding numbers depend on the device ABI.",compareTitle:"KNX, Bus77 and Glue",compareDesc:"Automation models compared with the proposed ReactHome extension.",rows:[["Connections","Group Objects and group addresses","Global variables and device links","Pub/Sub topics and program dependencies"],["Logic","Application parameters, logic modules","Distributed links and device logic","Global code and local VM fragments"],["Scene","Scene number telegram, local assignments","Configured scenes and links","Program index and arguments"],["Deployment","ETS configuration","iRidi Studio configuration","Compile Glue for target devices (proposed)"],["Autonomy","Local logic can run without a server","Links operate without a gateway within network capabilities","Local execution when required data is available (proposed)"],["Constraints","Depends on device applications","Depends on devices and configuration","Requires VM, ABI, compiler and delivery rules"]],knxCard:"Standardized group objects and data types. Scenes can trigger predefined actions.",busCard:"A wired bus with distributed logic and global variables stored on devices.",glueCard:"The proposed model compiles a shared algorithm and connects it to hardware functions through bindings.",compareNote:"KNX and Bus77 also support distributed behavior. Glue requires implementation and hardware validation. No performance measurements are presented.",sources:"KNX and Bus77 sources",queued:"Invocation queued",published:"Published",executed:"Binding executed",finished:"Complete",idle:"idle",receive:"Invocation 42 received",sub:"Subscribed to channel"}};
+let lang=location.pathname.includes('.en.')?'en':'ru', mode='invoke',view='source',dev=0, queue=[], pos=0, timer=null, state=[0,false,20],snapshot=null, serial=0, channels={};
+const $=id=>document.getElementById(id), tr=k=>T[lang][k], names=()=>[tr('light'),tr('curtain'),tr('thermostat')];
+function localize(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));$('lang').textContent=lang==='ru'?'EN':'RU';$('pipeline').innerHTML=tr('stages').map((s,i)=>'<div class="stage"><small>0'+(i+1)+'</small><strong>'+s[0]+'</strong><span>'+s[1]+'</span></div>').join('');$('rows').innerHTML=tr('rows').map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');$('modeDesc').textContent=tr(mode+'Desc');render();code();if(!pos&&!queue.length){$('log').innerHTML='';log(tr('ready'))}}
+function log(s){let line=document.createElement('div'), t=document.createElement('time');t.textContent=String(++serial).padStart(3,'0');line.append(t,document.createTextNode(s));$('log').append(line);$('log').scrollTop=$('log').scrollHeight}
+function render(){$('bv').textContent=$('brightness').value+'%';$('tv').textContent=$('temp').value+' °C';$('v0').textContent=state[0]+'%';$('v1').textContent=tr(state[1]?'closed':'open');$('v2').textContent=state[2]+' °C'}
+const topics=['light/level','curtain/position','climate/target'], bindings=['light.set-level','curtain.close','climate.set-target'];
+// Instruction encoding for this browser model. Operands are unsigned bytes.
+const OP={PUSH:1,ARG:2,RECV:3,CALL:5,RET:6};
+function image(d,m=mode){return m==='invoke'?[[OP.ARG,0],[OP.PUSH,1],[OP.ARG,1]][d].concat([OP.CALL,d,OP.RET]):[OP.RECV,d,OP.CALL,d,OP.RET]}
+function execute(d){
+ const bytes=image(d), stack=[], trace=[], args=[snapshot[0],snapshot[2]];
+ let pc=0;
+ while(pc<bytes.length){
+  const at=pc, op=bytes[pc++], operand=op===OP.RET?null:bytes[pc++];
+  if(op===OP.PUSH)stack.push(operand);
+  else if(op===OP.ARG)stack.push(args[operand]);
+  else if(op===OP.RECV)stack.push(channels[topics[operand]]);
+  else if(op===OP.CALL){const value=stack.pop();if(value===undefined)throw Error('Missing input');state[operand]=operand===1?Boolean(value):value}
+  else if(op!==OP.RET)throw Error('Invalid opcode');
+  trace.push(String(at).padStart(2,'0')+'  '+Object.keys(OP).find(k=>OP[k]===op)+(operand===null?'':' '+operand)+'  → ['+stack.join(', ')+']');
+  if(op===OP.RET)break;
+ }
+ $('vmTrace').textContent='VM · '+names()[d]+'\n'+trace.join('\n');
+}
+function code(){let a=Number($('brightness').value),b=Number($('temp').value),s;
+if(view==='source')s=mode==='invoke'?'(def (evening level temperature)\n  (light.set-level level)\n  (curtain.close)\n  (climate.set-target temperature))\n\n(invoke 42 '+a+' '+b+')':'(publish "light/level" '+a+')\n(publish "curtain/position" 1)\n(publish "climate/target" '+b+')\n\n(subscribe "'+topics[dev]+'"\n  '+bindings[dev]+')';
+else if(view==='forth')s='\\ '+names()[dev]+' · '+(mode==='invoke'?'program 42':'subscription')+'\n'+(mode==='invoke'?['ARG 0','PUSH 1','ARG 1'][dev]:'RECV '+dev)+'\nCALL '+dev+' \ '+bindings[dev]+'\nRET';
+else {let bytes=image(dev), lines=[];for(let i=0;i<bytes.length;){let at=i,op=bytes[i++],arg=op===OP.RET?null:bytes[i++];lines.push(String(at).padStart(2,'0')+'  '+op.toString(16).padStart(2,'0')+(arg===null?'   ':' '+arg.toString(16).padStart(2,'0'))+'  '+Object.keys(OP).find(k=>OP[k]===op)+(arg===null?'':' '+arg))}s='; code segment · '+bytes.length+' bytes\n'+lines.join('\n')+'\n\n; program table: 42 → 0\n; binding '+dev+' → '+bindings[dev]+'\n; data: '+(mode==='invoke'?'args [level, temperature]':'channel IDs [0, 1, 2]')}
+$('code').textContent=s;$('codeNote').textContent=tr(view==='source'?'sourceNote':view==='forth'?'forthNote':'byteNote')}
+function stop(){if(timer!==null){clearInterval(timer);timer=null}}
+function prepare(){if(queue.length)return;pos=0;let a=+$('brightness').value,b=+$('temp').value;snapshot=[a,true,b];queue=mode==='invoke'?[{kind:'send'},... [0,1,2].map(d=>({kind:'apply',d})),{kind:'done'}]:[0,1,2].flatMap(d=>[{kind:'pub',d},{kind:'apply',d}]).concat({kind:'done'});$('log').innerHTML='';serial=0;log(tr('queued'))}
+function tick(){if(!queue.length)prepare();let e=queue.shift();if(!e)return;pos++;document.querySelectorAll('.device').forEach(x=>x.classList.remove('running'));$('bus').classList.remove('flash');
+if(e.kind==='send'){$('packet').textContent='INVOKE 42';$('bus').classList.add('flash');log(tr('receive')+' ['+snapshot[0]+', '+snapshot[2]+']')}
+if(e.kind==='pub'){channels[topics[e.d]]=e.d===1?1:snapshot[e.d];$('packet').textContent='PUBLISH';$('bus').classList.add('flash');log(tr('published')+' · '+['light/level','curtain/position','climate/target'][e.d])}
+if(e.kind==='apply'){execute(e.d);$('d'+e.d).classList.add('running');log(names()[e.d]+' · '+tr('executed')+' · '+[snapshot[e.d]===true?1:snapshot[e.d]][0]);render()}
+if(e.kind==='done'){stop();$('packet').textContent=tr('idle');log(tr('finished'));pos=0;document.querySelectorAll('.device').forEach(x=>x.classList.remove('running'))}}
+function reset(){stop();queue=[];pos=0;serial=0;channels={};$('vmTrace').textContent='VM · —';state=[0,false,20];$('packet').textContent=tr('idle');$('bus').classList.remove('flash');document.querySelectorAll('.device').forEach(x=>x.classList.remove('running'));$('log').innerHTML='';log(tr('ready'));render();code()}
+$('run').onclick=()=>{stop();if(!queue.length)prepare();tick();if(queue.length)timer=setInterval(tick,650)};
+$('step').onclick=()=>{stop();tick()};$('reset').onclick=reset;
+$('lang').onclick=()=>{lang=lang==='ru'?'en':'ru';localize();reset()};
+document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>{mode=el.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===el));$('modeDesc').textContent=tr(mode+'Desc');reset()});
+document.querySelectorAll('[data-view]').forEach(el=>el.onclick=()=>{view=el.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===el));code()});
+$('deviceSelect').onchange=e=>{dev=+e.target.value;code()};
+['brightness','temp'].forEach(id=>$(id).oninput=()=>{if(queue.length||timer!==null)reset();render();code()});
+localize();reset();
+</script>
+<script>
+const extra={
+ru:{
+ct:"Как компилятор распределяет программу",cd:"Пример «Поддерживать температуру». Датчик измеряет воздух, контроллер сравнивает его с уставкой, реле получает команду. Выберите устройство и представление его кода.",
+choose:"Целевое устройство",local:"Локальный образ",syntax:"Условная запись семантики Glue. Имена размещения и синтаксис здесь иллюстративны.",place:"1 · Размещение",placeD:"Компилятор сопоставляет аппаратные возможности с устройствами. Чтение температуры привязывается к датчику, сравнение — к контроллеру, переключение — к реле.",
+link:"2 · Связи",linkD:"Зависимости между выражениями становятся каналами. Передача включает тип значения и идентификатор вызова. Для чтения по подписке отдельно задаётся допустимый возраст данных.",
+image:"3 · Образ",imageD:"Локальные операции понижаются до стековых инструкций. Таблицы программ и bindings связывают индекс 73 и вызовы с реализациями прошивки.",
+forthNote:"Псевдоинструкции показывают порядок операций. Чтение канала в реальном рантайме требует политики ожидания.",
+bytesNote:"Условная кодировка для демонстрации. Операнды — индексы каналов или bindings.",
+abiNote:"Контракт включает типы, аргументы, результат, побочные эффекты и версию ABI.",
+rt:"Когда части зависят друг от друга",rd:"В этом примере контроллер ждёт измерение для текущего вызова. Попробуйте потерю пакета или устаревшее значение и проследите за стеком.",
+heat:"Управление нагревом",measured:"Температура воздуха, °C",targetTemp:"Уставка, °C",fault:"Состояние сети",normal:"Нормальная доставка",lost:"Пакет потерян",old:"Измерение устарело",run:"Запустить",step:"Шаг",reset:"Сбросить",sample:"Измерение",evaluate:"Сравнение",actuate:"Выход реле",wire:"Сообщения RBUS",stack:"Стек контроллера",policy:"Политика примера — при отсутствии свежего измерения выключить нагрев. Для реального объекта безопасное состояние выбирают по анализу рисков. Пример не моделирует инерцию, гистерезис и защитные блокировки.",
+dt:"Что нужно определить в спецификации",dd:"Эти решения влияют на совместимость прошивки, воспроизводимость и поведение при отказах.",
+d1:"Идентификаторы и версии",d1b:"Индекс программы имеет смысл внутри согласованного проекта. Версия образа и ABI должны совпадать у участников. При обновлении стоит проверять совместимость таблиц bindings и не запускать смешанные версии.",
+d2:"Доставка и повторные вызовы",d2b:"Подтверждение доставки пакета ещё не доказывает выполнение действия. Для повторов нужен идентификатор вызова и политика дедупликации. Команда «установить 30%» допускает повтор проще, чем «переключить».",
+d3:"Параллельность и ожидание",d3b:"Распределённый вызов может запускать несколько локальных фрагментов. Для зависимостей нужны сроки ожидания, отмена и правила сопоставления результатов с вызовом. Для независимых действий можно обойтись без общего барьера.",
+d4:"Ресурсы микроконтроллера",d4b:"Задайте пределы стека, памяти данных и числа активных вызовов. Проверьте байткод при загрузке, ограничьте число инструкций за квант и оставьте критические защитные функции в прошивке.",
+d5:"Обновление и безопасность",d5b:"Подписывайте образы и проверяйте права на вызов bindings. Планируйте поэтапную активацию и откат. RBUS и Pub/Sub сами по себе не определяют права доступа к физическим выходам.",
+waiting:"Ожидание",on:"ON",off:"OFF",timeout:"Тайм-аут",stale:"Устарело",done:"Завершено",sent:"Передано",blocked:"Вызов отклонён",valid:"Проверка свежести пройдена",empty:"Пустой стек",start:"Вызов 73",sampled:"Датчик измерил",lostMsg:"Пакет потерян; ожидание истекло",oldMsg:"Возраст 30 с превышает предел 5 с",safe:"Защитная политика → OFF"
+},
+en:{
+ct:"How the compiler distributes a program",cd:"The heating example places measurement on a sensor, comparison on a controller and switching on a relay. Select a device and inspect its code.",
+choose:"Target device",local:"Local image",syntax:"Illustrative Glue notation. Placement names and syntax are proposals.",place:"1 · Placement",placeD:"The compiler maps hardware capabilities to devices. Temperature reading belongs to the sensor, comparison to the controller and switching to the relay.",
+link:"2 · Connections",linkD:"Expression dependencies become channels. Messages carry a value type and invocation ID. Subscribed values need a freshness policy.",
+image:"3 · Image",imageD:"Local operations become stack instructions. Program and binding tables connect index 73 and calls to firmware implementations.",
+forthNote:"Pseudo-instructions show operation order. A runtime needs a policy for waiting on a channel.",
+bytesNote:"Illustrative encoding. Operands identify channels or bindings.",
+abiNote:"The contract includes types, arguments, result, effects and ABI version.",
+rt:"When local parts depend on each other",rd:"The controller waits for a measurement from this invocation. Try packet loss or stale data and inspect the stack.",
+heat:"Heating control",measured:"Air temperature, °C",targetTemp:"Setpoint, °C",fault:"Network condition",normal:"Normal delivery",lost:"Packet lost",old:"Stale measurement",run:"Run",step:"Step",reset:"Reset",sample:"Measurement",evaluate:"Comparison",actuate:"Relay output",wire:"RBUS messages",stack:"Controller stack",policy:"Example policy switches heating off without a fresh measurement. Real installations need a risk-based safe state. Thermal inertia, hysteresis and interlocks are outside this model.",
+dt:"What the specification must define",dd:"These decisions affect firmware compatibility, reproducibility and failure behavior.",
+d1:"Identifiers and versions",d1b:"A program index belongs to a coordinated project. Image and ABI versions must match across participants. Check binding table compatibility before activating an update.",
+d2:"Delivery and repeated calls",d2b:"A packet acknowledgement does not prove execution. Retries need invocation IDs and a deduplication policy. Setting a level to 30% is easier to repeat safely than toggling it.",
+d3:"Concurrency and waiting",d3b:"A distributed call can start several local fragments. Dependencies need deadlines, cancellation and result correlation. Independent actions can run without a shared barrier.",
+d4:"Microcontroller resources",d4b:"Bound stack size, data memory and active calls. Validate bytecode on load, limit instructions per scheduling quantum and keep critical protection in firmware.",
+d5:"Updates and security",d5b:"Authenticate images and authorize binding calls. Plan staged activation and rollback. RBUS and Pub/Sub alone do not define permissions for physical outputs.",
+waiting:"Waiting",on:"ON",off:"OFF",timeout:"Timeout",stale:"Stale",done:"Complete",sent:"Sent",blocked:"Invocation rejected",valid:"Freshness check passed",empty:"Empty stack",start:"Invocation 73",sampled:"Sensor measured",lostMsg:"Packet lost; deadline expired",oldMsg:"Age 30 s exceeds 5 s limit",safe:"Failure policy → OFF"
+}};
+let compilerView='forth';
+const fragments={
+sensor:{forth:'READ_TEMPERATURE\nSEND temperature\nRET',bytes:'10 00   READ_TEMPERATURE 0\n09 00   SEND channel 0\n06      RET',abi:'binding 0 : temperature.read\n() → float °C\n\nchannel 0 : temperature\nfloat °C + invocation ID'},
+logic:{forth:'RECV temperature\nCHECK_FRESH 5s\nARG setpoint\nLT\nSEND demand\nRET',bytes:'03 00   RECV channel 0\n07 05   CHECK_FRESH 5\n02 00   ARG 0\n08      LT\n09 01   SEND channel 1\n06      RET',abi:'channel 0 : temperature\nfloat °C + invocation ID\n\nchannel 1 : demand\nbool + invocation ID\n\narg 0 : setpoint, float °C'},
+relay:{forth:'RECV demand\nCALL relay.set\nRET',bytes:'03 01   RECV channel 1\n05 00   CALL binding 0\n06      RET',abi:'binding 0 : relay.set\n(bool) → void\n\nchannel 1 : demand\nbool + invocation ID'}
+};
+function compiler(){
+ let d=$('target').value, f=fragments[d];
+ $('globalCode').textContent='(def (heat setpoint)\n  (let ((t (temperature.read)))\n    (relay.set (< t setpoint))))\n\n(invoke 73 22)';
+ $('localCode').textContent=f[compilerView];$('localNote').textContent=extra[lang][compilerView+'Note']||extra[lang].abiNote;
+}
+function translateExtra(){
+ document.querySelectorAll('[data-x]').forEach(e=>e.textContent=extra[lang][e.dataset.x]);
+ const labels=lang==='ru'?['01 · Датчик','02 · Контроллер','03 · Реле']:['01 · Sensor','02 · Controller','03 · Relay'];
+ [...$('target').options].forEach((o,i)=>o.textContent=labels[i]);compiler();
+}
+$('target').onchange=compiler;
+document.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{compilerView=e.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('active',x===e));compiler()});
+let depIndex=0,depTimer=null, depEvents=[],depStack=[],depLog=[],depFailed=false;
+function ex(k){return extra[lang][k]}
+function depStop(){if(depTimer!==null){clearInterval(depTimer);depTimer=null}}
+function depReset(){depStop();depIndex=0;depEvents=[];depStack=[];depLog=[];depFailed=false;
+ $('reading').textContent='—';$('decision').textContent='—';$('relayState').textContent='OFF';
+ for(let i=0;i<3;i++)$('n'+i).classList.remove('running');
+ $('wireLog').textContent=ex('waiting');$('stackLog').textContent=ex('empty');
+ $('mv').textContent=$('measured').value+' °C';$('sv').textContent=$('targetTemp').value+' °C';
+}
+function depPrepare(){
+ const m=+$('measured').value, t=+$('targetTemp').value, fault=$('fault').value;
+ const ev=[
+ ()=>{depLog.push(ex('start')+' · setpoint '+t);$('n1').classList.add('running')},
+ ()=>{$('reading').textContent=m+' °C';$('n0').classList.add('running');depLog.push(ex('sampled')+' '+m+' °C')},
+ ()=>{if(fault==='loss'){depFailed=true;depLog.push(ex('lostMsg'))}else{depLog.push('PUBLISH temperature = '+m+' · call 73'+(fault==='stale'?' · age 30s':''))}},
+ ()=>{if(fault==='stale'){depFailed=true;depLog.push(ex('oldMsg'))}if(depFailed){$('decision').textContent=ex(fault==='loss'?'timeout':'stale');depLog.push(ex('blocked'))}else{depStack.push(m);depLog.push(ex('valid'))}},
+ ()=>{if(!depFailed){depStack.push(t);$('stackLog').textContent='RECV / ARG\n['+depStack.join(', ')+']'}},
+ ()=>{if(!depFailed){let b=depStack.pop(),a=depStack.pop();depStack.push(a<b?1:0);$('decision').textContent=ex(a<b?'on':'off')}},
+ ()=>{let value=depFailed?0:depStack.pop();$('relayState').textContent=ex(value?'on':'off');$('n2').classList.add('running');depLog.push(depFailed?ex('safe'):'PUBLISH demand = '+value+' · call 73');depLog.push('CALL relay.set('+value+')')}
+ ];
+ depEvents=ev;
+}
+function depTick(){if(!depEvents.length)depPrepare();if(depIndex>=depEvents.length){depStop();return}
+ depEvents[depIndex++]();
+ if(depStack.length||depIndex>=4)$('stackLog').textContent='stack = ['+depStack.join(', ')+']\n'+(depFailed?ex('blocked'):'PC · '+depIndex);
+ $('wireLog').textContent=depLog.join('\n');if(depIndex>=depEvents.length)depStop();
+}
+$('depRun').onclick=()=>{depReset();depTick();depTimer=setInterval(depTick,700)};
+$('depStep').onclick=()=>{depStop();if(depIndex>=7)depReset();depTick()};
+$('depReset').onclick=depReset;
+['measured','targetTemp','fault'].forEach(id=>$(id).addEventListener('input',depReset));
+$('lang').addEventListener('click',()=>{translateExtra();depReset()});
+translateExtra();depReset();
+
+Object.assign(extra.ru,{
+et:"Три задачи в каждой системе",ed:"Один и тот же объект автоматизации показывает, где хранится логика и что передаётся по сети. Конкретная конфигурация зависит от оборудования.",
+e1:"Сцена «Вечер»",e1k:"Групповая телеграмма вызывает номер сцены. Поддерживающие сцены актуаторы применяют заранее настроенные значения. Объекты можно связать в ETS.",e1b:"Событие кнопки запускает настроенную сцену или связанные действия устройств. Значения и связи задаются в проекте iRidi.",e1g:"Вызов 42 передаёт яркость и уставку. Компилятор размещает локальные фрагменты на диммере, приводе и контроллере климата.",
+e2:"Обогрев по температуре",e2k:"Датчик публикует значение через групповой объект. Термостат или логический модуль вычисляет запрос нагрева и передаёт его актуатору.",e2b:"Температурная переменная связывается с логикой контроллера или устройства. Результат через связи управляет выходом.",e2g:"Компилятор выделяет чтение датчика, сравнение и запись выхода. Pub/Sub может обновлять измерение, а вызов программы связывает результаты одного запуска.",
+e3:"Потеря связи с датчиком",e3k:"Поведение зависит от функций устройства, параметров контроля связи и аварийных режимов. Проверяйте поддержку у конкретного производителя.",e3b:"Распределённые связи могут продолжать работу локально. Реакцию на отсутствие обновлений нужно проверять для выбранных устройств и сценариев.",e3g:"Проектируемая VM проверяет срок ожидания и свежесть. Для примера выше выбран OFF. Реальная защита нагревателя остаётся задачей прошивки и проекта.",
+at:"Как это связано с ReactHome",ad:"Существующие компоненты дают основу для предлагаемого пути исполнения.",
+av:"Flutter-клиент исполняет Glue для интерфейса. listen подписывает представления на изменения, lookup получает ресурс, post отправляет выражение серверу.",
+as:"Сервер использует Glue и Pub/Sub с версиями ресурсов. Предметная логика и состояние доступны клиенту через сетевой обмен.",
+af:"Прошивки генерируются из Haskell и Ivory. Формулы описывают периферию, транспорт RBUS и аппаратные функции. VM и таблица bindings могут быть добавлены в этот слой.",
+an:"Предлагаемый компилятор и VM в этой демке моделируются в браузере. Страницы не подключаются к устройствам и не загружают прошивки."
+});
+Object.assign(extra.en,{
+et:"Three tasks across the systems",ed:"The same automation tasks reveal where logic lives and what travels over the network. Configuration depends on the equipment.",
+e1:"Evening scene",e1k:"A group telegram recalls a scene number. Scene-capable actuators apply their configured values. Objects are linked in ETS.",e1b:"A button event triggers a configured scene or linked device actions. Values and links are defined in the iRidi project.",e1g:"Invocation 42 carries brightness and setpoint. The compiler places local fragments on the dimmer, drive and climate controller.",
+e2:"Heating from temperature",e2k:"A sensor publishes a group object value. A thermostat or logic module computes heating demand and sends it to the actuator.",e2b:"A temperature variable is linked to controller or device logic. The resulting value drives an output through configured links.",e2g:"The compiler separates sensor reading, comparison and output. Pub/Sub can update measurements while a program invocation correlates results for one run.",
+e3:"Sensor connection lost",e3k:"Behavior depends on device features, supervision settings and emergency modes. Check support for the specific product.",e3b:"Distributed links can continue locally. Check missing-update behavior for the selected devices and scenarios.",e3g:"The proposed VM checks deadlines and freshness. The example chooses OFF. Real heater protection belongs in the firmware and installation design.",
+at:"How this connects to ReactHome",ad:"Existing components provide a foundation for the proposed execution path.",
+av:"The Flutter client evaluates Glue for the interface. listen subscribes views to changes, lookup obtains a resource, and post sends an expression to the server.",
+as:"The server uses Glue and Pub/Sub with resource revisions. Domain logic and state reach the client through network exchange.",
+af:"Haskell and Ivory generate firmware. Formulas describe peripherals, RBUS transport and hardware functions. A VM and binding table could be added at this layer.",
+an:"The proposed compiler and VM are modeled in the browser. These pages do not connect to devices or upload firmware."
+});
+translateExtra();
+
+</script></body></html>
