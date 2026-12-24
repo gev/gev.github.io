@@ -42,3 +42,4 @@ body{font-size:17px}
 section{margin-top:46px}
 pre{font-size:13px}
 }
+#intro{margin-top:0}#intro h2:not(:first-of-type){margin-top:48px}#intro+.trio{margin-top:36px}
