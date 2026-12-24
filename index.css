@@ -152,3 +152,4 @@ pre code { font: inherit; }
   border-radius: 14px;
 }
 #vision-3d .split + .split { margin-top: clamp(32px, 5vw, 64px); }
+#materials .resource:first-child{border-color:#51b99b;background:linear-gradient(120deg,#14332e,#0c1925)}

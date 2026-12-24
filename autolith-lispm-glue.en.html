@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autolith, LispM and Glue — three programmable environments</title>
+<meta name="description" content="What an agent changes, where logic lives and how to verify the result.">
+<link rel="alternate" hreflang="ru" href="autolith-lispm-glue.ru.html"><link rel="alternate" hreflang="en" href="autolith-lispm-glue.en.html">
+<link rel="stylesheet" href="autolith-lispm-glue.css"><link rel="stylesheet" href="site.css"></head>
+<body><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html#materials">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group" aria-label="Contents"><a href="#map">Comparison</a><a href="#memory">Memory</a><a href="#workspace">Editor</a><a href="#logic">Logic</a><a href="#geometry">Geometry</a><a href="#contract">Contracts</a><a href="#test">Verification</a></div></details><a class="glue-site-language" href="autolith-lispm-glue.ru.html" lang="ru" hreflang="ru">RU</a></nav></header><main>
+<div class="hero"><small>Architecture / Comparison</small>
+<h1>Autolith<span>,</span> LispM<br>and <span>Glue</span></h1>
+<p>What survives an agent session? In Autolith it might be a reusable procedure, in LispM an editor command, in Glue a program the application can run.</p></div>
+<div class="trio"><article><small>01 / Agent</small><h2>Autolith</h2><code>Common Lisp</code><p>Checks and saves a change to its own code.</p></article><article><small>02 / Workspace</small><h2>LispM</h2><code>Emacs Lisp</code><p>Uses the same documents and commands as the human operator.</p></article><article><small>03 / Application</small><h2>Glue</h2><code>Glue + host</code><p>Composes operations exposed by the host.</p></article></div>
+<section id="map"><small>01 / Comparison</small><h2>Where does the program end?</h2>
+<p>Consider a request to add a command that finds a suitable part and displays its shape. All three environments can express a solution in code. The difference comes on the next run. Who can find the command, where does the data come from and who checks the answer?</p>
+<div class="matrix"><div><div><b></b>Question</div><div><b>Autolith</b>Autolith</div><div><b>LispM</b>LispM</div><div><b>Glue</b>Glue</div></div><div><div><b></b>What changes?</div><div><b>Autolith</b>Agent procedures</div><div><b>LispM</b>Emacs buffers and commands</div><div><b>Glue</b>Application vocabulary</div></div><div><div><b></b>Where is state?</div><div><b>Autolith</b>Facts, evidence, channels</div><div><b>LispM</b>Org documents and files in Git</div><div><b>Glue</b>Glue environment and host objects</div></div><div><div><b></b>How to repeat?</div><div><b>Autolith</b>Call a parameterized procedure</div><div><b>LispM</b>Invoke an Elisp function</div><div><b>Glue</b>Evaluate a module with its bindings</div></div><div><div><b></b>What to check?</div><div><b>Autolith</b>Does the evidence still hold?</div><div><b>LispM</b>Which buffer and region will change?</div><div><b>Glue</b>Which operations are loaded and what do they mean?</div></div></div><p>This comparison uses project documentation and Glue examples. Each environment can be extended beyond its usual scope. The table describes the responsibilities each architecture already takes on. It makes no performance claims.</p>
+</section>
+<section id="memory"><small>02 / Memory</small><h2>Autolith tracks the evidence behind a conclusion</h2>
+<p>In <a href="https://autolith.org/">Autolith</a>, the agent, tools and configuration share a Common Lisp image. An agent can define a procedure, apply a patch and run checks. It can save a successful change and use the SBCL debugger when something fails.</p>
+<p>The project gives a useful example. A parser changed and the command-line client depends on it. A rule selects the client tests. Later the dependency disappears. The old conversation still sounds convincing, but one premise no longer holds.</p>
+<pre>touches(PR, Lib) ∧ depends(Pkg, Lib)
+                 ↓
+             test(PR, Pkg)</pre><p>A Datalog-like rule engine links facts to evidence. The <code>why</code> command exposes a derivation. When a checkpoint cites a fact that loses support, the agent gets a warning on resumption. This distinguishes a past decision from a current recommendation.</p>
+<p>For a part design, this could record which catalog revision supplied an allowed radius. Repeating the procedure and checking catalog freshness solve different problems. This is a proposed use of the mechanism, with no built-in parts catalog assumed.</p>
+</section>
+<section id="workspace"><small>03 / Editor</small><h2>In LispM, context is editable</h2>
+<p>In <a href="https://lispm.ai/agent/">LispM</a>, the conversation lives in an Org document that supplies model context. A file edit or shell command can appear as a TODO awaiting approval. Users review the action where they discussed it. Long-term memory lives in local Org files under Git.</p>
+<p>An Elisp command could read a selected specification row and insert the result next to it. There is a subtle failure mode. If the active buffer changes between selection and insertion, a command with an implicit target could write to the wrong document. Keep a buffer reference and check that the source text still matches.</p>
+<p>The closest parallel in Glue is the <a href="glue-live.en.html#lab">editor demo</a>. Change a command definition and invoke it again. The prototype shows how an added parameter propagates into controls, help and an MCP schema. It illustrates the idea in the browser.</p>
+</section>
+<section id="logic"><small>04 / Logic</small><h2>Glue supports two models and three search implementations</h2>
+<p>Reacthome’s logic package has three entry points — <code>PrologMain.hs</code>, <code>KanrenMain.hs</code> and <code>TypedKanrenMain.hs</code>. Programs use Glue. The loaded operations determine how to interpret the problem. Consider one clue from Einstein’s puzzle. The Brit lives in the red house.</p>
+<pre><small>einstein-prolog.glue</small>
+(member_r (house red brit) rows2)
+
+<small>einstein-kanren.glue</small>
+(equal brit red)</pre><p><strong>Prolog.</strong> The program enumerates orders of colors and nationalities and zips them into rows. The clue requires a house with fields red and brit to occur in those rows. If none matches, search backtracks. The order of checks affects the amount of work.</p>
+<p><strong>miniKanren.</strong> Here brit and red stand for positions. They can be unified before the house number is known. If red later becomes third, brit takes that position too. Other goals restrict positions to five houses and enforce distinctness within each category.</p>
+<p><strong>Kanren and TypedKanren.</strong> These are two implementations of relational search. The TypedKanren adapter takes a goal expression and a projection, allocates variables, compiles the goal into library operations and assembles the requested fields. The Haskell implementation carries types. Glue values still undergo runtime checks at the adapter boundary.</p>
+<p>It is easy to credit an engine for an advantage that came from a better representation. A fair experiment varies the encoding and the search implementation independently. Autolith raises a separate question. Can the system explain why a conclusion still holds after facts change? A list of substitutions alone does not carry that history.</p>
+<aside><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="prolog-glue.en.html">Prolog in Glue</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></aside></section>
+<section id="geometry"><small>05 / Geometry</small><h2>From a solution to a shape</h2>
+<p>Vision 3D already has an early geometry engine. In the Reacthome example, <code>model.glue</code> computes the centers of five circles. The <code>hull-2d</code> operation builds their convex hull and <code>extrude-3d</code> adds depth and a bevel. The <code>main.glue</code> module places the solid in a scene. Views can change independently of the model.</p>
+<pre><small>model.glue</small>
+(def (base side radius)
+  (circle-2d
+    :x (* side (- half-width radius))
+    :y (- radius half-height)
+    :radius radius))</pre><p>For the left corner, <code>side = −1</code>. The center is at <code>(−W/2 + r, −H/2 + r)</code>. Subtract the radius from each coordinate to recover the fixed bounds. Adjust the radius and follow the center in the diagram. Dashed lines mark the extents.</p>
+<figure><svg viewBox="0 0 360 200" role="img" aria-label="Lower left corner rounding">
+ <path d="M40 8V170H340" fill="none" stroke="#90a9bc" stroke-dasharray="4 4"/>
+ <path id="edge" d="M40 16V114A56 56 0 0 0 96 170H335" fill="none" stroke="#74edc3" stroke-width="4"/>
+ <circle id="disk" cx="96" cy="114" r="56" fill="#7fb5ff22" stroke="#86baff"/>
+ <path id="ray" d="M40 114H96V170" stroke="#86baff" fill="none"/>
+ <circle id="dot" cx="96" cy="114" r="4" fill="white"/>
+ <text x="225" y="65" fill="#74edc3">x − r = −W/2</text><text x="225" y="90" fill="#74edc3">y − r = −H/2</text></svg>
+ <label for="radius">Radius <output for="radius">0.35</output></label>
+ <input id="radius" type="range" min="10" max="50" value="35"></figure>
+<script>
+const byId = id => document.getElementById(id)
+const slider = byId('radius')
+function draw() {
+  const r = slider.value * 1.6, x = 40+r, y = 170-r
+  document.querySelector('output').value = (slider.value/100).toFixed(2)
+  for(const id of ['disk','dot']) {
+    byId(id).setAttribute('cx',x)
+    byId(id).setAttribute('cy',y)
+  }
+  byId('disk').setAttribute('r',r)
+  byId('ray').setAttribute('d',`M40 ${y}H${x}V170`)
+  byId('edge').setAttribute('d',`M40 16V${y}A${r} ${r} 0 0 0 ${x} 170H335`)
+}
+slider.oninput = draw
+draw()
+</script><p>The diagram illustrates one corner. Rotate the complete model in <a href="vision-3d.en.html">Vision 3D</a>. Preserving two extents tells us little about bevel validity or manufacturability. These properties need their own checks.</p>
+</section>
+<section id="contract"><small>06 / Contracts</small><h2>What does an agent need to know about a function?</h2>
+<p>A number-to-number signature cannot tell degrees from radians. Similarly, <code>radius</code> says nothing about length units. Moving a catalog answer into a model requires units, valid ranges and a coordinate system. Inferring these from names invites errors.</p>
+<p>The host already distinguishes ordinary functions, special forms that control evaluation and opaque native values. The proposed next step for Glue is a single binding declaration that drives argument handling, diagnostics, help and schemas for external agents. This is a design requirement. Coverage across runtimes remains an open question.</p>
+<p>A practical contract test changes the radius range in one place. The editor should expose the new bounds, the agent should receive a revised schema and an old out-of-range call should return an error naming the argument. MCP carries the description outward. The host still decides whether to accept the call.</p>
+</section>
+<section id="test"><small>07 / Verification</small><h2>One experiment for all three environments</h2>
+<p>This proposed integration connects the mechanisms above. Use a sample catalog with radii of 0.25, 0.35 and 0.50 in model units. Select the smallest available radius of at least 0.30.</p>
+<p><strong>Glue.</strong> Search returns 0.35 and 0.50. A separate function takes the minimum. Separating preference from eligibility makes it possible to change one independently. The model receives 0.35.</p>
+<p><strong>LispM.</strong> Record the catalog version and proposed model change beside the selected value in the specification. Before writing, verify that the user is still editing the same part.</p>
+<p><strong>Autolith.</strong> Link the decision to the availability of 0.35. Remove the entry and propagate that change to the fact base. The old justification should expire. A new search selects 0.50.</p>
+<p>If 0.50 disappears too, the correct answer is “no solution”. The previous model can remain visible with a stale-data warning. This case reveals whether the system distinguishes a saved result from a valid recommendation.</p>
+<blockquote>The next useful experiment for Glue is to pass a search result into a geometry function and preserve the conditions under which that choice holds alongside the model.</blockquote><aside><a href="https://autolith.org/">Autolith ↗</a><a href="https://lispm.ai/">LispM ↗</a><a href="automation-use-cases.en.html">Design automation</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a></aside></section></main><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="prolog-glue.en.html">Prolog in Glue</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer></body></html>

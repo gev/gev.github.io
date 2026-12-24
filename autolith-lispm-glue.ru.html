@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autolith, LispM и Glue — три программируемые среды</title>
+<meta name="description" content="Что меняет агент, где живёт логика и как проверить результат.">
+<link rel="alternate" hreflang="ru" href="autolith-lispm-glue.ru.html"><link rel="alternate" hreflang="en" href="autolith-lispm-glue.en.html">
+<link rel="stylesheet" href="autolith-lispm-glue.css"><link rel="stylesheet" href="site.css"></head>
+<body><header class="glue-site-header"><a class="glue-site-logo" href="index.ru.html" aria-label="Главная Glue">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Навигация по сайту"><a href="index.ru.html">Главная</a><a href="index.ru.html#materials">Материалы</a><details class="glue-site-sections"><summary>На странице</summary><div class="glue-site-section-list" role="group" aria-label="Contents"><a href="#map">Сравнение</a><a href="#memory">Память</a><a href="#workspace">Редактор</a><a href="#logic">Логика</a><a href="#geometry">Геометрия</a><a href="#contract">Контракты</a><a href="#test">Проверка</a></div></details><a class="glue-site-language" href="autolith-lispm-glue.en.html" lang="en" hreflang="en">EN</a></nav></header><main>
+<div class="hero"><small>Архитектура / Сравнение</small>
+<h1>Autolith<span>,</span> LispM<br>и <span>Glue</span></h1>
+<p>Что останется после работы агента? В Autolith это может быть новая процедура, в LispM — команда редактора, в Glue — программа, которую исполнит приложение.</p></div>
+<div class="trio"><article><small>01 / Агент</small><h2>Autolith</h2><code>Common Lisp</code><p>Проверяет и сохраняет изменение собственного кода.</p></article><article><small>02 / Рабочая среда</small><h2>LispM</h2><code>Emacs Lisp</code><p>Работает с теми же документами и командами, что и человек.</p></article><article><small>03 / Приложение</small><h2>Glue</h2><code>Glue + host</code><p>Связывает операции, которые хост открыл программе.</p></article></div>
+<section id="map"><small>01 / Сравнение</small><h2>Где проходит граница программы?</h2>
+<p>Возьмём запрос «добавь команду, которая находит подходящую деталь и показывает её форму». Во всех трёх средах можно записать решение кодом. Различие проявится при следующем запуске. Кто найдёт команду, откуда она получит данные и кто проверит ответ?</p>
+<div class="matrix"><div><div><b></b>Вопрос</div><div><b>Autolith</b>Autolith</div><div><b>LispM</b>LispM</div><div><b>Glue</b>Glue</div></div><div><div><b></b>Что расширяем?</div><div><b>Autolith</b>Набор процедур агента</div><div><b>LispM</b>Буферы и команды Emacs</div><div><b>Glue</b>Словарь операций приложения</div></div><div><div><b></b>Где искать состояние?</div><div><b>Autolith</b>Факты, свидетельства, каналы</div><div><b>LispM</b>Документы Org и файлы в Git</div><div><b>Glue</b>Окружение Glue и объекты хоста</div></div><div><div><b></b>Как повторить?</div><div><b>Autolith</b>Вызвать процедуру с параметрами</div><div><b>LispM</b>Выполнить функцию Elisp</div><div><b>Glue</b>Вычислить модуль с нужными биндингами</div></div><div><div><b></b>Что проверить?</div><div><b>Autolith</b>Сохранились ли основания вывода?</div><div><b>LispM</b>Какой буфер и какой фрагмент изменятся?</div><div><b>Glue</b>Какие операции загружены и что они означают?</div></div></div><p>Сравниваем устройство систем по документации проектов и примерам Glue. У каждой среды можно расширить область применения. Таблица показывает, какую работу уже берёт на себя её архитектура. Общего теста скорости здесь нет.</p>
+</section>
+<section id="memory"><small>02 / Память</small><h2>Autolith помнит основания вывода</h2>
+<p>В <a href="https://autolith.org/">Autolith</a> агент, инструменты и конфигурация работают в одном образе Common Lisp. Агент может определить процедуру, применить изменение и запустить проверки. Удачное изменение можно сохранить. При ошибке доступен отладчик SBCL.</p>
+<p>У проекта есть показательный пример. Изменился парсер, а клиент командной строки зависит от парсера. Правило выводит, что нужно запустить тесты клиента. Затем зависимость удаляют. В старой переписке решение по-прежнему выглядит убедительно, но одно из его оснований уже исчезло.</p>
+<pre>touches(PR, Lib) ∧ depends(Pkg, Lib)
+                 ↓
+             test(PR, Pkg)</pre><p>Движок правил в духе Datalog хранит связи фактов с источниками. Команда <code>why</code> раскрывает цепочку вывода. Если сохранённая сводка ссылается на факт, утративший опору, агент получает сигнал при продолжении работы. Так можно отличить историческое решение от актуальной рекомендации.</p>
+<p>Для проекта детали это означало бы сохранить, из какой редакции каталога взяли допустимый радиус. Повторный запуск процедуры и проверка актуальности каталога решают разные задачи. Это пример применения механизма, готового каталога деталей мы не предполагаем.</p>
+</section>
+<section id="workspace"><small>03 / Редактор</small><h2>В LispM контекст можно редактировать</h2>
+<p>В <a href="https://lispm.ai/agent/">LispM</a> разговор с агентом живёт в документе Org, который служит контекстом модели. Запрос на изменение файла или запуск команды может появиться как задача TODO. Пользователь видит действие там же, где обсуждал его. Долговременная память хранится в локальных Org-файлах под Git.</p>
+<p>Для нашего примера команда Elisp могла бы прочитать выделенную строку спецификации и вставить результат рядом с ней. Здесь есть тонкость. Если сменить активный буфер между выбором детали и вставкой ответа, команда с неявным адресатом может записать ответ в другой документ. Поэтому полезно сохранить ссылку на буфер и проверить, остался ли исходный текст тем же.</p>
+<p>Ближайшая параллель в Glue — <a href="glue-live.ru.html#lab">демонстрация редактора</a>. Измените определение команды и вызовите её снова. В прототипе можно проследить, как добавление параметра отражается в элементах управления, справке и схеме MCP. Это демонстрация идеи в браузере.</p>
+</section>
+<section id="logic"><small>04 / Логика</small><h2>Glue объединяет две модели и три реализации поиска</h2>
+<p>В пакете logic проекта Reacthome есть три точки входа — <code>PrologMain.hs</code>, <code>KanrenMain.hs</code> и <code>TypedKanrenMain.hs</code>. Программы пишутся на Glue. То, как интерпретировать задачу, определяют подключённые операции. Рассмотрим одно условие задачи Эйнштейна. Британец живёт в красном доме.</p>
+<pre><small>einstein-prolog.glue</small>
+(member_r (house red brit) rows2)
+
+<small>einstein-kanren.glue</small>
+(equal brit red)</pre><p><strong>Prolog.</strong> Программа перебирает порядки цветов и национальностей, затем объединяет списки попарно. Условие требует, чтобы среди полученных строк встретился дом с полями red и brit. Если такой строки нет, поиск возвращается к предыдущему выбору. Порядок проверок влияет на объём перебора.</p>
+<p><strong>miniKanren.</strong> В этой записи brit и red обозначают позиции. Их можно связать ещё до того, как станет известен номер дома. Если позже red получит значение third, ту же позицию получит brit. Отдельные цели ограничивают позиции пятью домами и запрещают повторы внутри категории.</p>
+<p><strong>Kanren и TypedKanren.</strong> Это две реализации реляционного поиска. Адаптер TypedKanren принимает выражение цели и проекцию, выделяет переменные, переводит цель в операции библиотеки и собирает ответы по выбранным полям. Типизация относится к реализации на Haskell. Программа на Glue по-прежнему передаёт значения, которые адаптер проверяет при выполнении.</p>
+<p>Сравнивая эти два фрагмента, легко приписать движку выигрыш от удачной модели данных. Для честного эксперимента стоит отдельно менять представление задачи и реализацию поиска. У Autolith другой критерий успеха — сможет ли система объяснить, почему вывод ещё верен после изменения фактов. Сам по себе список подстановок такой истории не содержит.</p>
+<aside><a href="logic-implementations.ru.html">Логические ядра</a><a href="prolog-vs-kanren.ru.html">Prolog vs miniKanren</a><a href="prolog-glue.ru.html">Prolog в Glue</a><a href="minikanren-glue.ru.html">miniKanren в Glue</a><a href="einstein-prolog-haskell.ru.html">Prolog на Haskell</a><a href="minikanren-haskell.ru.html">miniKanren на Haskell</a></aside></section>
+<section id="geometry"><small>05 / Геометрия</small><h2>От найденного значения к форме</h2>
+<p>У Vision 3D уже есть зачатки геометрического ядра. В примере Reacthome модуль <code>model.glue</code> вычисляет центры пяти кругов. Операция <code>hull-2d</code> строит их выпуклую оболочку, <code>extrude-3d</code> добавляет глубину и фаску. Модуль <code>main.glue</code> помещает тело в сцену. Так один профиль можно показывать с разных ракурсов без изменения модели.</p>
+<pre><small>model.glue</small>
+(def (base side radius)
+  (circle-2d
+    :x (* side (- half-width radius))
+    :y (- radius half-height)
+    :radius radius))</pre><p>Для левого угла <code>side = −1</code>. Центр находится в точке <code>(−W/2 + r, −H/2 + r)</code>. Вычтем радиус из каждой координаты и получим постоянные границы. Измените радиус на схеме и проследите за центром круга. Штриховые линии отмечают габариты.</p>
+<figure><svg viewBox="0 0 360 200" role="img" aria-label="Скругление левого нижнего угла">
+ <path d="M40 8V170H340" fill="none" stroke="#90a9bc" stroke-dasharray="4 4"/>
+ <path id="edge" d="M40 16V114A56 56 0 0 0 96 170H335" fill="none" stroke="#74edc3" stroke-width="4"/>
+ <circle id="disk" cx="96" cy="114" r="56" fill="#7fb5ff22" stroke="#86baff"/>
+ <path id="ray" d="M40 114H96V170" stroke="#86baff" fill="none"/>
+ <circle id="dot" cx="96" cy="114" r="4" fill="white"/>
+ <text x="225" y="65" fill="#74edc3">x − r = −W/2</text><text x="225" y="90" fill="#74edc3">y − r = −H/2</text></svg>
+ <label for="radius">Радиус <output for="radius">0.35</output></label>
+ <input id="radius" type="range" min="10" max="50" value="35"></figure>
+<script>
+const byId = id => document.getElementById(id)
+const slider = byId('radius')
+function draw() {
+  const r = slider.value * 1.6, x = 40+r, y = 170-r
+  document.querySelector('output').value = (slider.value/100).toFixed(2)
+  for(const id of ['disk','dot']) {
+    byId(id).setAttribute('cx',x)
+    byId(id).setAttribute('cy',y)
+  }
+  byId('disk').setAttribute('r',r)
+  byId('ray').setAttribute('d',`M40 ${y}H${x}V170`)
+  byId('edge').setAttribute('d',`M40 16V${y}A${r} ${r} 0 0 0 ${x} 170H335`)
+}
+slider.oninput = draw
+draw()
+</script><p>Схема иллюстрирует формулу одного угла. Полную модель можно покрутить в <a href="vision-3d.ru.html">Vision 3D</a>. Сохранение двух габаритов ещё ничего не говорит о допустимости фаски или технологичности детали. Эти свойства требуют отдельных проверок.</p>
+</section>
+<section id="contract"><small>06 / Контракты</small><h2>Что агенту нужно знать о функции?</h2>
+<p>Сигнатура «число → число» не объясняет, задан угол в градусах или радианах. Аналогично, имя <code>radius</code> не сообщает единицу длины. Для переноса решения из каталога в модель агенту нужны единицы, допустимый диапазон и система координат. Выводить их из имён рискованно.</p>
+<p>Сегодня хост уже различает обычные функции, специальные формы с собственным порядком вычисления и непрозрачные нативные значения. Следующий шаг в проекте Glue — единое описание биндинга, из которого среда сможет получать правила обработки аргументов, диагностику, справку и схему для внешнего агента. Это требование к архитектуре. Полного покрытия всех рантаймов оно пока не гарантирует.</p>
+<p>Практический тест контракта прост. Изменим допустимый диапазон радиуса в одном месте. Редактор должен предложить новые границы, агент получить обновлённую схему, а старый вызов за пределами диапазона — вернуть ошибку с именем аргумента. MCP доставляет описание наружу. Решение о допустимости вызова остаётся за хостом.</p>
+</section>
+<section id="test"><small>07 / Проверка</small><h2>Один эксперимент для трёх сред</h2>
+<p>Предлагаемый эксперимент соединяет уже показанные механизмы. Это проект интеграции. Для простоты возьмём учебный каталог с радиусами 0,25, 0,35 и 0,50 в единицах модели. Требуется выбрать наименьший доступный радиус не меньше 0,30.</p>
+<p><strong>Glue.</strong> Поиск возвращает допустимые варианты 0,35 и 0,50. Отдельная функция берёт минимум. Такое разделение позволяет менять предпочтение без переписывания условий поиска. Модель получает 0,35.</p>
+<p><strong>LispM.</strong> В документе спецификации рядом с выбранным значением показываем версию каталога и изменение модели. Перед записью проверяем, что пользователь всё ещё работает с той же деталью.</p>
+<p><strong>Autolith.</strong> Связываем решение с фактом доступности 0,35. Удаляем запись из каталога и передаём изменение в базу фактов. Старое обоснование должно потерять силу. Повторный поиск выбирает 0,50.</p>
+<p>Если исчезнет и 0,50, корректный ответ — «нет решения». Последняя построенная модель может остаться на экране с пометкой об устаревших данных. Именно этот случай показывает, умеет ли система различать сохранённый результат и действующую рекомендацию.</p>
+<blockquote>Для Glue следующий важный эксперимент — передать результат логического поиска геометрической функции и сохранить вместе с моделью условия, при которых этот выбор верен.</blockquote><aside><a href="https://autolith.org/">Autolith ↗</a><a href="https://lispm.ai/">LispM ↗</a><a href="automation-use-cases.ru.html">Автоматизация проектирования</a><a href="glue-the-hyper-app.ru.html">Гиперприложение</a><a href="catalyst-vs-glue.ru.html">Catalyst vs Glue</a></aside></section></main><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.ru.html">GLUE</a><span class="glue-site-footer-title">Все материалы</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.ru.html">Главная</a><a href="glue-live.ru.html">Glue Studio</a><a href="glue-the-hyper-app.ru.html">Гиперприложение</a><a href="catalyst-vs-glue.ru.html">Catalyst vs Glue</a><a href="vision-3d.ru.html">Vision 3D</a><a href="automation-use-cases.ru.html">Автоматизация проектирования</a><a href="logic-implementations.ru.html">Логические ядра</a><a href="prolog-vs-kanren.ru.html">Prolog vs miniKanren</a><a href="prolog-glue.ru.html">Prolog в Glue</a><a href="minikanren-glue.ru.html">miniKanren в Glue</a><a href="einstein-prolog-haskell.ru.html">Prolog на Haskell</a><a href="minikanren-haskell.ru.html">miniKanren на Haskell</a></nav></footer></body></html>
