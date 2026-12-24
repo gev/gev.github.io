@@ -43,3 +43,13 @@ section{margin-top:46px}
 pre{font-size:13px}
 }
 #intro{margin-top:0}#intro h2:not(:first-of-type){margin-top:48px}#intro+.trio{margin-top:36px}
+.comparison{margin:28px 0 38px;max-width:none}
+.comparison h3{font-size:20px;color:#74edc3}
+.comparison-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.comparison-grid article{padding:16px;border-top-width:2px}
+.comparison-grid h4{margin:0;color:var(--ink);font-size:19px}
+.comparison-grid p{font-size:15px;line-height:1.55;margin:8px 0 0}
+.comparison-grid article:first-child{--ink:#ffbc83}
+.comparison-grid article:nth-child(2){--ink:#9abfff}
+.comparison-grid article:last-child{--ink:#74edc3}
+@media(max-width:760px){.comparison-grid{grid-template-columns:1fr}}
