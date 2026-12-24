@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1220">
+<title>ReactHome · Glue и дедуктивный репозиторий</title>
+<meta name="description" content="Архитектурный брейншторм об инженерной модели ReactHome, Glue, Datalog, синтезе, проверках и сквозной документации.">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}body{margin:0;background:#0b1220;color:#e5edf8;font:16px/1.65 system-ui,-apple-system,sans-serif}a{color:#8ad6ff}a:hover{color:#c6edff}button,input,select{font:inherit}button,select{background:#19283c;color:#e5edf8;border:1px solid #354b65;border-radius:9px;padding:8px 13px}button{cursor:pointer}button:hover,select:hover{border-color:#7ddfc7}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #80e5cb;outline-offset:3px}button[aria-pressed=true],button.active{background:#174439;border-color:#76dfc0;color:#a6f6dd}input[type=range]{accent-color:#76dfc0;width:100%}input[type=checkbox]{accent-color:#76dfc0}header{position:sticky;top:0;z-index:5;background:#0c1625f2;backdrop-filter:blur(14px);border-bottom:1px solid #26384e}header .bar{max-width:1350px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:800;letter-spacing:.08em;color:#82e7ca}.bar a{text-decoration:none}.wrap{max-width:1350px;margin:auto;padding:0 24px}.hero{padding:70px 0 42px;background:radial-gradient(ellipse at 82% 15%,#16483e 0,transparent 52%),radial-gradient(ellipse at 12% 0%,#203858 0,transparent 48%)}.eyebrow{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.15em;text-transform:uppercase;color:#76dfc0;margin-bottom:12px}h1,h2,h3,h4,p{margin:0}h1{font-size:clamp(39px,6.6vw,86px);line-height:1.04;letter-spacing:-.06em;max-width:1050px}h1 em{font-style:normal;color:#81e7c9}h2{font-size:clamp(28px,3.8vw,46px);line-height:1.13;letter-spacing:-.045em;margin-bottom:18px}h3{font-size:21px;line-height:1.3;margin-bottom:10px}h4{font-size:17px;margin:12px 0 6px}p+p{margin-top:12px}.lead{font-size:clamp(18px,2.1vw,24px);max-width:910px;color:#b9c9de;margin-top:22px}.tags,.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.tags{margin-top:24px}.tag{border:1px solid #355069;border-radius:30px;padding:4px 12px;color:#b8cce1;font-size:13px}.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:38px;align-items:start}.toc{position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto;padding:23px 0}.toc strong{display:block;color:#86e5ce;font-size:12px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px}.toc a{display:block;color:#aebfd3;text-decoration:none;padding:6px 10px;border-left:2px solid #26384e;font-size:14px;line-height:1.4}.toc a:hover,.toc a.current{color:#96eed5;border-color:#76dfc0;background:#142b31}main{min-width:0}section{padding:36px 0;border-bottom:1px solid #26384e;scroll-margin-top:70px}section>p,section>ul,section>ol{max-width:940px}.muted,.note{color:#aabed4}.note{font-size:14px;margin-top:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card,.lab,.diagram{background:#111e30;border:1px solid #2c4059;border-radius:16px;padding:20px;min-width:0}.card p,.card li{font-size:15px;color:#bdcce0}.card .num{font:700 13px ui-monospace,monospace;color:#76dfc0;margin-bottom:10px}.callout{border-left:3px solid #76dfc0;background:#132a30;padding:15px 19px;border-radius:0 12px 12px 0;margin:18px 0}.warn{border-color:#e4b46c;background:#302719}.tablewrap{overflow:auto;border:1px solid #2c4059;border-radius:12px;margin:16px 0}table{border-collapse:collapse;width:100%;font-size:15px;min-width:540px}th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid #26384e}th{background:#192b40;color:#a5edd8;font-size:13px}tr:last-child td{border-bottom:0}pre{background:#091320;border:1px solid #293d54;border-radius:11px;padding:15px;overflow:auto;color:#c5def5;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;margin:12px 0;tab-size:2}code{font: .92em ui-monospace,SFMono-Regular,Consolas,monospace;color:#a9e6d5;overflow-wrap:anywhere}pre code{font:inherit;color:inherit}ul,ol{padding-left:23px}li{margin:5px 0}.flow{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap;margin:15px 0}.flow .node{flex:1;min-width:125px;background:#17283b;border:1px solid #39536d;border-radius:11px;padding:12px;text-align:center}.node b{display:block;color:#b4f1de}.node small{color:#b4c6dc}.arrow{align-self:center;color:#78d9bd;font-size:22px}.lab{margin:20px 0;background:linear-gradient(145deg,#132238,#101b2c)}.labhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:16px 0}.controls label{color:#bed0e4;font-size:14px}.controls output{color:#86e7c9;font-weight:700}.controls select{display:block;width:100%;margin-top:5px}.status{border:1px solid #34516a;border-radius:10px;padding:11px 14px;background:#0b1725}.ok{color:#8ee9bd}.bad{color:#ffac9f}.pending{color:#f3ca86}.factlist{display:grid;gap:7px}.fact{background:#0b1725;border:1px solid #2b4057;border-radius:8px;padding:9px 11px;font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}.fact small{display:block;font:12px/1.5 system-ui;color:#a8bbd2}.pill{display:inline-block;font-size:12px;color:#89e1c4;border:1px solid #365a53;border-radius:20px;padding:2px 9px}.step{padding:14px 0;border-bottom:1px solid #26384e}.step:last-child{border:0}.step b{color:#a2e8d2}details{border:1px solid #2b4058;border-radius:11px;background:#101c2c;margin:10px 0;padding:13px 15px}summary{cursor:pointer;color:#cce8f8;font-weight:650}details[open] summary{margin-bottom:10px}.graph{width:100%;height:auto;display:block}.graph text{font-family:system-ui;fill:#dceaf8;font-size:14px}.graph .sub{font-size:11px;fill:#aabed4}.graph rect{fill:#17283b;stroke:#46617d}.graph path{fill:none;stroke:#75d9bd;stroke-width:2}.foot{padding:25px 0 45px;color:#aabed4;font-size:14px}.kbd{font:12px ui-monospace,monospace;color:#8ee9bd}.mobiletoc{display:none}
+@media(max-width:850px){.layout{display:block}.toc{display:none}.mobiletoc{display:block;margin:12px 0}.three{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:42px 0 24px}.wrap,header .bar{padding-left:16px;padding-right:16px}}
+@media(max-width:560px){.grid,.three,.controls{grid-template-columns:1fr}.card,.lab,.diagram{padding:14px}.arrow{font-size:16px}.flow .node{min-width:105px}header .bar span.hide{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,.toc,.mobiletoc,.toolbar{display:none}body{background:white;color:#111}.layout{display:block}.card,.lab,.diagram,pre,details,.callout{background:white;color:#111;border-color:#aaa}p,td,li,.muted,.note{color:#222}section{break-inside:avoid}a{color:#222}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="#top">REACTHOME / LAB</a><span class="hide muted">Архитектурный брейншторм</span><a href="#experiment">Интерактивный пример ↓</a></div></header>
+<div class="hero" id="top"><div class="wrap">
+<div class="eyebrow">Glue · Datalog · инженерное проектирование</div>
+<h1>Дедуктивный репозиторий <em>ReactHome</em></h1>
+<p class="lead">Как описать здание, вывести инженерные требования, выбрать реализацию и получить согласованные схемы, щиты, программы и документацию из одной модели.</p>
+<div class="tags"><span class="tag">Архитектурная гипотеза</span><span class="tag">Glue как язык домена</span><span class="tag">Haskell как хост</span><span class="tag">RBUS · Firmware · Vision</span></div>
+</div></div>
+<div class="wrap layout">
+<aside class="toc"><nav aria-label="Содержание"><strong>Содержание</strong>
+<a href="#thesis">01 · Основная идея</a><a href="#model">02 · Домен в Glue</a><a href="#boundary">03 · Граница Glue и Haskell</a><a href="#datalog">04 · Дедуктивный вывод</a><a href="#constraints">05 · Ограничения</a><a href="#synthesis">06 · Синтез проекта</a><a href="#experiment">07 · Интерактивный пример</a><a href="#incremental">08 · Изменения и основания</a><a href="#cabinet">09 · Проектирование щита</a><a href="#documents">10 · Документация</a><a href="#runtime">11 · Логика и RBUS</a><a href="#vision">12 · Vision</a><a href="#lifecycle">13 · Жизненный цикл</a><a href="#implementation">14 · Реализация</a><a href="#alternatives">15 · Альтернативы</a><a href="#tests">16 · Проверки и метрики</a><a href="#roadmap">17 · План экспериментов</a><a href="#questions">18 · Открытые вопросы</a><a href="#semantics">20 · Семантика</a><a href="#fixedpoint">21 · Замыкание</a><a href="#glueexamples">22 · Bindings</a><a href="#examplefull">23 · Сквозной пример</a><a href="#incrementlab">24 · Основания</a><a href="#engineering">25 · Схемы</a><a href="#performance">26 · Метрики</a><a href="#failure">27 · Надёжность</a><a href="#i18n">28 · Интернационализация</a><a href="#sources">29 · Допущения</a>
+</nav></aside>
+<main>
+<details class="mobiletoc"><summary>Навигация по странице</summary><p><a href="#model">Модель</a> · <a href="#datalog">Вывод</a> · <a href="#experiment">Пример</a> · <a href="#cabinet">Щиты</a> · <a href="#implementation">Реализация</a> · <a href="#roadmap">План</a></p></details>
+<section id="thesis">
+<div class="eyebrow">01 / Основная идея</div><h2>Проект как вычисляемая модель</h2>
+<p>Инженерный проект содержит исходные требования, описания оборудования, связи и принятые решения. Из них можно выводить новые факты, проверять ограничения и строить представления для разных участников проекта.</p>
+<div class="diagram">
+<svg class="graph" viewBox="0 0 760 340" role="img" aria-label="Поток от исходных фактов через вывод и синтез к модели и представлениям">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" style="fill:#75d9bd;stroke:none"/></marker></defs>
+<g><rect x="18" y="18" width="205" height="66" rx="12"/><text x="120" y="44" text-anchor="middle">Исходные факты</text><text class="sub" x="120" y="64" text-anchor="middle">Требования и каталог</text></g>
+<g><rect x="277" y="18" width="205" height="66" rx="12"/><text x="379" y="44" text-anchor="middle">Вывод Glue</text><text class="sub" x="379" y="64" text-anchor="middle">Правила и проверки</text></g>
+<g><rect x="536" y="18" width="205" height="66" rx="12"/><text x="638" y="44" text-anchor="middle">Синтез</text><text class="sub" x="638" y="64" text-anchor="middle">Выбор решения</text></g>
+<path d="M223 51 H276 M482 51 H535" marker-end="url(#arrow)"/>
+<path d="M638 84 V117 H380 V142" marker-end="url(#arrow)"/>
+<g><rect x="213" y="143" width="334" height="66" rx="12" style="fill:#173b35;stroke:#75d9bd"/><text x="380" y="170" text-anchor="middle">Версия модели проекта</text><text class="sub" x="380" y="190" text-anchor="middle">Факты, решения, основания</text></g>
+<path d="M380 209 V239 H105 V260 M380 239 H288 V260 M380 239 H472 V260 M380 239 H655 V260" marker-end="url(#arrow)"/>
+<g><rect x="18" y="260" width="174" height="58" rx="10"/><text x="105" y="294" text-anchor="middle">Схемы</text><rect x="201" y="260" width="174" height="58" rx="10"/><text x="288" y="294" text-anchor="middle">Щиты</text><rect x="385" y="260" width="174" height="58" rx="10"/><text x="472" y="294" text-anchor="middle">Документы</text><rect x="568" y="260" width="174" height="58" rx="10"/><text x="655" y="294" text-anchor="middle">Конфигурации</text></g>
+</svg></div>
+<div class="callout"><b>Рабочая гипотеза.</b> Glue описывает домен и правила. Универсальные bindings обеспечивают эффективный поиск, вычисления и хранение. ReactHome связывает результаты с проектированием и исполнением.</div>
+<p>Репозиторий здесь означает универсальное хранилище отношений с запросами и выводом. Доменные объекты интерпретируются средствами Glue. Версии определений Glue и проектных фактов можно учитывать независимо.</p>
+</section>
+<section id="model">
+<div class="eyebrow">02 / Пример домена в Glue</div><h2>Какие понятия определяет программа Glue</h2>
+<p>Ниже приведена возможная модель ReactHome, определяемая в Glue. Движок Haskell хранит значения и отношения согласно переданным определениям. Перечень понятий не является схемой встроенных типов репозитория.</p>
+<div class="grid">
+<div class="card"><div class="num">01</div><h3>Пространство</h3><p>Здание, этаж, помещение, зона, стена, щит, DIN-рейка. Пространственная вложенность и принадлежность к зоне задаются отдельными отношениями.</p></div>
+<div class="card"><div class="num">02</div><h3>Логические устройства</h3><p>Светильник, штора, насос, датчик, клапан. Имеют функциональные возможности, команды и состояния.</p></div>
+<div class="card"><div class="num">03</div><h3>Физические экземпляры</h3><p>Модуль DIM12, MIX H, блок питания, автомат, клемма, кабель. Привязаны к типу из каталога и месту монтажа.</p></div>
+<div class="card"><div class="num">04</div><h3>Порты и соединения</h3><p>Электрические клеммы, каналы, сетевые порты, гидравлические патрубки, логические входы и выходы.</p></div>
+<div class="card"><div class="num">05</div><h3>Логические блоки</h3><p>Сцена, регулятор, группа, защита от протечек. Описывают поведение, входы, выходы, параметры и место исполнения.</p></div>
+<div class="card"><div class="num">06</div><h3>Требования и решения</h3><p>Потребность в канале, ограничение мощности, выбранный модуль, утверждённая привязка. Решение имеет статус и основания.</p></div>
+</div>
+<h3>Пример доменных отношений Glue</h3>
+<div class="tablewrap"><table><thead><tr><th>Отношение</th><th>Пример</th><th>Смысл</th></tr></thead><tbody>
+<tr><td><code>located-in</code></td><td>L17 → кухня</td><td>Пространственное размещение</td></tr>
+<tr><td><code>instance-of</code></td><td>DIM12-3 → DIM12</td><td>Экземпляр каталожного типа</td></tr>
+<tr><td><code>electrical</code></td><td>Клемма → жила кабеля</td><td>Физическое электрическое соединение</td></tr>
+<tr><td><code>binding</code></td><td>L17.DIM → DIM12-3.CH4</td><td>Связь логической команды с физическим каналом</td></tr>
+<tr><td><code>logical</code></td><td>PIR1 → SC1</td><td>Передача сигнала между блоками</td></tr>
+<tr><td><code>runs-on</code></td><td>SC1 → HUB4-1</td><td>Размещение программы</td></tr>
+<tr><td><code>network</code></td><td>HUB4-1 → сегмент</td><td>Сетевая топология</td></tr>
+</tbody></table></div>
+<h3>Три уровня описания в примере ReactHome</h3>
+<pre><code>Метамодель   → понятия «тип», «порт», «отношение», «правило»
+Каталог      → DIM12, MIX H, кабель, автомат
+Проект       → DIM12-3, MIX-H-2, L17, Cable42</code></pre>
+<p>Глубокая иерархия наследования необязательна. Возможности устройства можно собирать композиционно. Например, устройство одновременно диммируемое, наблюдаемое и пригодное для монтажа на DIN-рейку.</p>
+<h3>Факты или объекты?</h3>
+<p>Один факт может быть отношением с аргументами. Если соединению нужны собственный идентификатор, длина, маркировка и история, его удобно представить отдельной сущностью с отношениями к концам. Оба способа можно поддерживать одновременно.</p>
+<pre><code>cable(C42)
+from(C42, DIM12_3_CH4)
+to(C42, L17_L)
+length(C42, 18m)
+mark(C42, W042)</code></pre>
+<p class="note">Здесь и далее логическая запись служит для обсуждения модели. Она не заявлена как готовый синтаксис существующего Glue.</p>
+</section>
+<section id="boundary">
+<div class="eyebrow">03 / Граница реализации</div><h2>Где живут знания</h2>
+<div class="grid"><div class="card"><h3>Glue</h3><ul><li>Типы и свойства предметной области.</li><li>Каталог и проектные факты.</li><li>Правила вывода и ограничения.</li><li>Политики выбора и размещения.</li><li>Запросы для схем и документов.</li></ul></div>
+<div class="card"><h3>Haskell и bindings</h3><ul><li>Вычисление выражений Glue.</li><li>Унификация и поиск решений.</li><li>Хранение, индексы, транзакции.</li><li>Численные и геометрические алгоритмы.</li><li>Сетевые и файловые операции.</li></ul></div></div>
+<p>У хоста могут быть типы значений и структур данных, необходимые для эффективности. Для новой предметной области достаточно определить модель в Glue, если универсальных примитивов хватает. Специальные типы светильников и щитов в Haskell для этого не нужны.</p>
+<div class="callout"><b>Граница модели.</b> Отношение <code>installed_in</code> и понятие щита определяет программа Glue. Для ядра это именованное отношение и значения его аргументов. Аналогично SQL-движок исполняет операции над таблицами, а схема конкретной предметной области задаётся отдельно.</div>
+<h3>Что универсально в репозитории</h3>
+<p>Кандидаты на примитивы ядра — значения, идентификаторы отношений, кортежи, переменные, подстановки, правила, запросы и операции над ними. Индексы и планирование могут учитывать структуру данных и статистику без знания электротехники. Конкретный набор примитивов остаётся проектным решением.</p>
+<pre><code>Haskell: RelationId × Tuple → хранение фактов
+Glue:    installed_in(DIM12_3, Cabinet7)
+Glue:    device(DIM12_3, DIM12)
+Glue:    rule mounted_device(D) :- installed_in(D, C)</code></pre>
+<p class="note">Условная запись API. Имена отношений и смысл аргументов задаёт Glue. Сигнатуры, единицы измерения и ограничения могут быть описаны библиотеками Glue и проверяться универсальными механизмами.</p>
+<h3>Типизированный граф как библиотека Glue</h3>
+<p>Граф с узлами, портами и связями можно выразить отношениями. Если другой проект использует события или потоки данных, он может задать собственные отношения. Ядру не требуется универсальная сущность «устройство» или обязательная структура графа. Полезность отдельного графового индекса следует оценивать по запросам.</p>
+<h3>Что действительно означает типизация</h3>
+<p>В существующем <code>Glue.IR</code> есть значения <code>Integer</code>, <code>Float</code>, <code>Object</code>, <code>NativeValue</code>, функции и замыкания. <code>NativeValue</code> может оборачивать значение хоста, а <code>extractValue</code> проверяет тип при извлечении через <code>Maybe</code>.</p>
+<p>Типизация числа как <code>Double</code> сама по себе не доказывает, что оно обозначает ток в амперах. Единицы, диапазоны и инженерные условия можно выразить доменными описаниями и проверками.</p>
+<div class="callout"><b>Корректность ссылок.</b> Идентификатор <code>L17</code> в проекте обозначает сущность. Ссылка на него требует разрешения в выбранной версии репозитория. Это доменная связь. Ссылки на значения Haskell и указатели памяти относятся к другому уровню.</div>
+<h3>Какие версии нужно согласовывать</h3>
+<p>У проекта, каталога, правил, прошивки и опубликованных документов могут быть независимые версии. Для воспроизводимости результат выпуска должен фиксировать использованные ревизии. Политика совместимости определяется конкретным процессом выпуска.</p>
+<pre><code>release
+  project-revision  = 184
+  catalog-revision  = 27
+  rules-revision    = 9
+  firmware-profile  = mix-h / 4.9
+  document-set      = R184</code></pre>
+<p class="note">Номера условные. Формат манифеста выпуска предлагается для обсуждения.</p>
+</section>
+<section id="datalog">
+<div class="eyebrow">04 / Вывод</div><h2>Что даёт Datalog</h2>
+<p>Datalog задаёт отношения через факты и правила. Для положительных правил без создания бесконечного числа новых значений можно вычислять замыкание до неподвижной точки. Результат объясняется через применённые правила и исходные факты.</p>
+<pre><code>light(L17).
+requires(L17, dimming).
+located_in(L17, kitchen).
+
+needs_dimming(L) :-
+    light(L),
+    requires(L, dimming).
+
+needs_channel(L) :-
+    needs_dimming(L).</code></pre>
+<p>Первое правило выводит потребность в диммировании. Второе использует результат первого. При повторном выводе одинаковый факт хранится один раз, хотя оснований может быть несколько.</p>
+<h3>Три операции репозитория</h3>
+<div class="grid three">
+<div class="card"><div class="num">A</div><h3>Assert</h3><p>Добавить исходный факт в транзакции с указанием источника.</p></div>
+<div class="card"><div class="num">B</div><h3>Derive</h3><p>Получить следствия из фактов и правил выбранной версии.</p></div>
+<div class="card"><div class="num">C</div><h3>Query</h3><p>Запросить факты, проекцию или объяснение результата.</p></div>
+</div>
+<h3>Как это выглядит в Glue</h3>
+<p>Поиск можно организовать с помощью механизмов Prolog и miniKanren. Haskell предоставляет универсальные термы, унификацию и поиск. Отношения задачи Эйнштейна задаются в Glue. Это полезный образец разделения ответственности.</p>
+<p>Однако существующий поиск по целям сам по себе ещё не означает наличие Datalog-репозитория с материализацией, индексами и инкрементальным обновлением. Эти механизмы нужно оценить отдельно.</p>
+<h3>Выбор стратегии</h3>
+<div class="tablewrap"><table><thead><tr><th>Стратегия</th><th>Когда полезна</th><th>Цена</th></tr></thead><tbody>
+<tr><td>По запросу</td><td>Редкие запросы, большие объёмы редко используемых данных</td><td>Повторные вычисления и риск дорогого поиска</td></tr>
+<tr><td>Материализация</td><td>Часто используемые отношения, много чтений</td><td>Память и стоимость обновления</td></tr>
+<tr><td>Смешанная</td><td>Частые базовые выводы и редкие сложные запросы</td><td>Нужно управлять кэшем и зависимостями</td></tr>
+</tbody></table></div>
+<p>Начальная гипотеза — материализовать устойчивые инженерные отношения, а дорогие представления вычислять по запросу. Проверить это следует на реальных проектах.</p>
+</section>
+<section id="constraints">
+<div class="eyebrow">05 / Ограничения</div><h2>Инварианты как запросы</h2>
+<p>Инвариант описывает условие допустимости проекта. Часто удобнее формулировать запрос, который находит нарушения и возвращает сущности с объяснением.</p>
+<pre><code>overloaded_rail(Rail) :-
+    used_width(Rail, Used),
+    usable_width(Rail, Limit),
+    Used &gt; Limit.</code></pre>
+<p>Суммарная ширина требует агрегирования. Классический положительный Datalog не задаёт универсальную семантику агрегатов, поэтому нужно определить, как вычисляется сумма и что происходит при изменении состава.</p>
+<div class="tablewrap"><table><thead><tr><th>Результат</th><th>Пример</th><th>Действие</th></tr></thead><tbody>
+<tr><td class="ok">Выполнено</td><td>Известная ширина укладывается в доступную</td><td>Проверка пройдена</td></tr>
+<tr><td class="bad">Нарушено</td><td>Оборудование не помещается</td><td>Показать конфликтующие элементы</td></tr>
+<tr><td class="pending">Недостаточно данных</td><td>У модуля не указана ширина</td><td>Запросить характеристику</td></tr>
+<tr><td>Неприменимо</td><td>Устройство устанавливается вне щита</td><td>Не применять проверку</td></tr>
+</tbody></table></div>
+<div class="callout warn"><b>Инженерные расчёты требуют контекста.</b> Допустимый ток кабеля зависит от материала, способа прокладки, температуры и группировки. Проверка защиты учитывает также условия отключения и другие применимые требования. Простая проверка мощности не заменяет электрический расчёт и утверждение специалистом.</div>
+<h3>Контекст жизненного цикла</h3>
+<p>На этапе эскиза отсутствие физического канала допустимо. Для выпуска рабочей документации оно становится нарушением. При вводе в эксплуатацию дополнительно требуется подтверждение фактического подключения.</p>
+<pre><code>missing_binding(L) :-
+    required_for_release(L),
+    light(L),
+    not bound(L, _).</code></pre>
+<p>Отрицание здесь требует определённой области полноты данных. Если сведения ещё не загружены, отсутствие факта нельзя автоматически считать доказательством его ложности. Для рекурсивных правил с отрицанием потребуется выбранная семантика, например стратификация.</p>
+</section>
+<section id="synthesis">
+<div class="eyebrow">06 / Синтез</div><h2>Как получить новое решение</h2>
+<p>Вывод показывает, что следует из известных фактов. Синтез предлагает изменения проекта, способные удовлетворить требования. Если вариантов несколько, нужен поиск и критерии выбора.</p>
+<div class="flow"><div class="node"><b>Требование</b><small>Диммируемый свет</small></div><span class="arrow">→</span><div class="node"><b>Кандидаты</b><small>Совместимые каналы</small></div><span class="arrow">→</span><div class="node"><b>Решатель</b><small>Ограничения и стоимость</small></div><span class="arrow">→</span><div class="node"><b>Решение</b><small>Привязка канала</small></div></div>
+<p>Правило может вывести потребность в канале и список совместимых вариантов. Выбор канала затрагивает другие нагрузки, резерв, размер щита и стоимость. Жадный выбор первого подходящего канала может ухудшить итоговый проект.</p>
+<h3>Что оптимизировать</h3>
+<ul><li>Стоимость оборудования и монтажа.</li><li>Длину кабелей и число соединений.</li><li>Число модулей и размеры корпусов.</li><li>Резерв каналов и места.</li><li>Доступность обслуживания и локальную автономность.</li></ul>
+<p>Жёсткие ограничения определяют допустимость. Критерии предпочтения ранжируют допустимые варианты. При конфликте критериев можно показывать несколько вариантов с объяснением компромиссов.</p>
+<h3>Граница изменения проекта</h3>
+<p>Результат решателя лучше сначала сохранять как предложение. Принятие создаёт факты в транзакции. Зафиксированные вручную решения становятся ограничениями следующего поиска. Если они несовместимы, система сообщает о конфликте.</p>
+</section>
+<section id="experiment">
+<div class="eyebrow">07 / Интерактивный пример</div><h2>От светильника до выбора канала</h2>
+<p>Изменяйте нагрузку и параметры канала. Пример показывает исходные факты, кандидатов и проверки. Выбор выполняется в браузере по упрощённой модели.</p>
+<div class="lab">
+<div class="labhead"><h3>Светильник L17</h3><span class="pill">Локальная демонстрация</span></div>
+<div class="controls">
+<label>Мощность L17 <output id="powerOut">50 Вт</output><input id="power" type="range" min="10" max="200" step="5" value="50"></label>
+<label>Уже занято на канале A <output id="usedOut">30 Вт</output><input id="used" type="range" min="0" max="150" step="5" value="30"></label>
+<label>Метод диммирования L17<select id="method"><option value="phase">Фазовый</option><option value="digital">Цифровой</option></select></label>
+<label>Политика выбора<select id="policy"><option value="auto">Первый допустимый канал</option><option value="A">Зафиксировать A</option><option value="B">Зафиксировать B</option></select></label>
+</div>
+<div class="toolbar"><button id="reset">Сбросить</button><button id="overload">Показать перегрузку</button><button id="unknown">Убрать паспортный предел B</button></div>
+<div id="demoStatus" class="status" aria-live="polite"></div>
+<div class="grid"><div><h4>Факты</h4><div id="facts" class="factlist"></div></div><div><h4>Проверки кандидатов</h4><div id="checks" class="factlist"></div></div></div>
+<h4>Основание решения</h4><pre id="proof" aria-live="polite"></pre>
+<p class="note">Канал A условно поддерживает фазовое диммирование до 150 Вт, канал B — цифровое до 100 Вт и свободен. Для наглядности сравнивается только сумма мощностей. Реальная совместимость требует дополнительных паспортных параметров, включая пусковые токи и характер нагрузки. Пример не предназначен для электрического расчёта.</p>
+</div>
+<h3>Что демонстрирует изменение</h3>
+<p>При смене метода диммирования меняется множество кандидатов. При превышении условного предела зафиксированный канал становится недопустимым. При отсутствии предела проверка возвращает неопределённость. Уже принятое решение в реальном проекте потребовало бы отдельного пересмотра.</p>
+</section>
+<section id="incremental">
+<div class="eyebrow">08 / Изменения</div><h2>Инкрементальный вывод</h2>
+<p>Проект изменяется постоянно. После изменения одного факта желательно пересчитать зависимые результаты и сохранить остальные. Для этого нужны зависимости между исходными фактами, выводами и представлениями.</p>
+<div class="flow"><div class="node"><b>L17.power</b><small>Изменение</small></div><span class="arrow">→</span><div class="node"><b>Нагрузка канала</b><small>Пересчёт</small></div><span class="arrow">→</span><div class="node"><b>Проверки</b><small>Ограничения</small></div><span class="arrow">→</span><div class="node"><b>Представления</b><small>Схема и журнал</small></div></div>
+<h3>Удаление и несколько оснований</h3>
+<p>Если факт выведен двумя независимыми способами, удаление одного основания не должно удалять результат, пока остаётся другое. Для рекурсивных правил простого счётчика поддержек может быть недостаточно из-за циклических зависимостей.</p>
+<details><summary>Пример двух оснований</summary>
+<pre><code>needs_review(L17) :- power_changed(L17).
+needs_review(L17) :- driver_changed(L17).</code></pre>
+<p>После удаления факта <code>power_changed(L17)</code> вывод сохраняется, если существует <code>driver_changed(L17)</code>. При исчезновении обоих оснований результат отзывается.</p></details>
+<h3>Объяснение вывода</h3>
+<p>Для диагностики полезно хранить идентификатор правила, его версию, подстановку переменных и исходные факты. Для больших проектов можно хранить компактные зависимости и восстанавливать подробное объяснение по запросу.</p>
+<pre><code>Факт: needs_channel(L17)
+Правило: lighting.needs-channel / v2
+Основания:
+  light(L17)
+  requires(L17, dimming)</code></pre>
+<p>Pub/Sub доставляет изменения подписчикам после фиксации согласованной версии. Сам механизм публикации не вычисляет логическое замыкание и не заменяет транзакцию.</p>
+</section>
+<section id="cabinet">
+<div class="eyebrow">09 / Щиты</div><h2>Компоновка и сборка</h2>
+<p>Щит можно описать как набор корпуса, реек, аппаратов, клемм, кабельных каналов и соединений. Пространственные и электрические отношения дополняют друг друга.</p>
+<div class="diagram">
+<svg class="graph" viewBox="0 0 680 270" role="img" aria-label="Условная компоновка щита с двумя DIN рейками">
+<rect x="15" y="12" width="650" height="244" rx="12"/><text x="32" y="37">Щит ЩА1</text>
+<path d="M40 104 H640 M40 200 H640" style="stroke:#536d88;stroke-width:8"/>
+<g><rect x="52" y="55" width="95" height="78" rx="5"/><text x="99" y="86" text-anchor="middle">QF1</text><text class="sub" x="99" y="106" text-anchor="middle">Защита</text>
+<rect x="157" y="55" width="125" height="78" rx="5"/><text x="219" y="86" text-anchor="middle">PS1</text><text class="sub" x="219" y="106" text-anchor="middle">Питание</text>
+<rect x="292" y="55" width="160" height="78" rx="5"/><text x="372" y="86" text-anchor="middle">DIM12-3</text><text class="sub" x="372" y="106" text-anchor="middle">Каналы</text>
+<rect x="465" y="55" width="162" height="78" rx="5" style="stroke-dasharray:5 4"/><text x="546" y="96" text-anchor="middle">Резерв</text>
+<rect x="52" y="157" width="145" height="78" rx="5"/><text x="124" y="187" text-anchor="middle">HUB4</text><text class="sub" x="124" y="208" text-anchor="middle">RBUS</text>
+<rect x="208" y="157" width="240" height="78" rx="5"/><text x="328" y="187" text-anchor="middle">Клеммы</text><text class="sub" x="328" y="208" text-anchor="middle">Подключения полевых цепей</text></g>
+</svg></div>
+<p class="note">Условная схема размещения без масштаба. Монтажные расстояния, тепловой режим и разделение цепей определяются паспортами и применимыми требованиями.</p>
+<h3>Что должен учитывать синтез</h3>
+<ul><li>Габариты аппаратов и полезное пространство.</li><li>Допустимые позиции установки и ориентацию.</li><li>Тепловыделение и условия охлаждения.</li><li>Разделение силовых и сигнальных цепей.</li><li>Доступность клемм и обслуживание.</li><li>Маршруты проводов, запас и маркировку.</li></ul>
+<p>Первый этап может размещать модули по рейкам как интервалы. Полная компоновка требует геометрии, ограничений на соседство и маршрутизации. Доступность свободного места сама по себе не гарантирует корректный монтаж.</p>
+<h3>Инструкция по сборке</h3>
+<p>Из утверждённой модели можно сформировать последовательность операций. Каждая операция имеет входные материалы, объект, условия выполнения и критерий проверки.</p>
+<pre><code>01  Установить DIN-рейку R1
+02  Закрепить QF1 на R1
+03  Закрепить PS1 на R1
+04  Установить клеммы XT1
+05  Выполнить соединения по ведомости
+06  Проверить маркировку и соединения</code></pre>
+<p>Порядок должен учитывать зависимости операций и безопасные методы работ. Электромонтаж и испытания выполняются квалифицированным специалистом по утверждённой документации.</p>
+</section>
+<section id="documents">
+<div class="eyebrow">10 / Представления</div><h2>Документы из общей модели</h2>
+<div class="tablewrap"><table><thead><tr><th>Результат</th><th>Исходные отношения</th><th>Особенности</th></tr></thead><tbody>
+<tr><td>Кабельный журнал</td><td>Кабели, концы, трассы, жилы</td><td>Длина, сечение, маркировка</td></tr>
+<tr><td>Однолинейная схема</td><td>Питание, защита, нагрузки</td><td>Графическое представление цепей</td></tr>
+<tr><td>Схема щита</td><td>Аппараты, клеммы, соединения</td><td>Подробные электрические связи</td></tr>
+<tr><td>Компоновка</td><td>Геометрия, рейки, позиции</td><td>Монтажные размеры</td></tr>
+<tr><td>Технологическая схема</td><td>Насосы, клапаны, трубопроводы, воздуховоды</td><td>Направления потоков</td></tr>
+<tr><td>Спецификация</td><td>Экземпляры и каталожные типы</td><td>Количество, артикул, стоимость</td></tr>
+<tr><td>Маркировка</td><td>Устойчивые идентификаторы и связи</td><td>Этикетки аппаратов, клемм и проводов</td></tr>
+<tr><td>Инструкция сборки</td><td>Монтажные операции и зависимости</td><td>Порядок, контрольные точки</td></tr>
+</tbody></table></div>
+<h3>Запрос и отрисовка</h3>
+<p>Запрос выбирает данные для кабельного журнала. Рендерер определяет формат, сортировку, подписи и расположение. Для схемы требуется ещё алгоритм размещения графических элементов и линий.</p>
+<pre><code>cable_row(C, From, To, Section) :-
+    cable(C),
+    from(C, From),
+    to(C, To),
+    section(C, Section).</code></pre>
+<p>Один кабель можно выделить в журнале, на схеме и в компоновке по общему идентификатору. Изменение маркировки должно сохранять идентичность самого кабеля.</p>
+<h3>Выпуск документа</h3>
+<p>Документ в редакторе может обновляться вместе с моделью. Выпущенный комплект фиксирует ревизию проекта, версии шаблонов и правил, автора утверждения и дату. При изменении проекта система показывает, какие документы требуют перевыпуска.</p>
+</section>
+<section id="runtime">
+<div class="eyebrow">11 / Исполнение</div><h2>Glue, Firmware и RBUS</h2>
+<p>Модель проектирования описывает ожидаемое поведение. Для исполнения нужно связать логические блоки с аппаратными возможностями контроллеров и сформировать конфигурацию.</p>
+<div class="flow"><div class="node"><b>Логический блок</b><small>Входы, выходы, алгоритм</small></div><span class="arrow">→</span><div class="node"><b>Размещение</b><small>SRV, HUB, MIX</small></div><span class="arrow">→</span><div class="node"><b>Конфигурация</b><small>Привязки и группы</small></div><span class="arrow">→</span><div class="node"><b>Firmware</b><small>Аппаратное исполнение</small></div></div>
+<p>В документах ReactHome логические блоки могут размещаться на разных устройствах. RBUS связывает сегменты сети и передаёт команды и статусы. В архитектуре сервера присутствуют Pub/Sub и обмен через WebSocket.</p>
+<h3>Вариант с распределённым Glue</h3>
+<p>Дополнительная гипотеза предполагает компиляцию глобальной программы в локальные фрагменты для контроллеров. Возможны промежуточный стековый язык и VM с таблицей аппаратных bindings. Для реализации потребуются ABI, управление памятью, правила доставки и обработки отказов.</p>
+<div class="callout">RBUS связывает проектную конфигурацию с обменом данными устройств. Полноценный распределённый компилятор и Glue VM для микроконтроллеров рассматриваются здесь как направление разработки.</div>
+<h3>Что проверять перед размещением</h3>
+<ul><li>Доступность входных сигналов и выходных команд.</li><li>Оперативную память, объём кода и время исполнения.</li><li>Задержки сети и допустимый возраст данных.</li><li>Поведение при отключении сервера или сегмента.</li><li>Совместимость версии программы и аппаратных bindings.</li></ul>
+<p>Проектный вывод и физическое исполнение имеют разные последствия. Правило, вычисляющее требование, не должно само включать реле. Исполнение команд проходит через отдельные разрешённые операции.</p>
+</section>
+<section id="vision">
+<div class="eyebrow">12 / Vision</div><h2>Интерфейс как проекция модели</h2>
+<p>Vision и Flow могут отображать проект в разных формах. Проектировщику нужны связи и проверки, сборщику — монтажные операции, владельцу — управление помещениями, обслуживающему персоналу — диагностика.</p>
+<div class="grid"><div class="card"><h3>Проектирование</h3><p>План помещения, библиотека оборудования, логическая схема, конструктор щита, список конфликтов.</p></div><div class="card"><h3>Эксплуатация</h3><p>Состояния устройств, журналы событий, диагностика сети, сравнение проекта и фактической конфигурации.</p></div></div>
+<p>В архитектурном документе Vision описаны <code>lookup</code>, <code>listen</code>, <code>post</code> и двусторонний обмен Glue по WebSocket. Это естественная основа для подписок на результаты запросов и отправки команд серверу.</p>
+<h3>Пример пользовательского действия</h3>
+<ol><li>Пользователь выбирает светильник на плане.</li><li>Vision запрашивает его связи, канал и проверки.</li><li>Пользователь меняет мощность.</li><li>Сервер проверяет изменение и пересчитывает зависимости.</li><li>Интерфейс получает обновлённые результаты и подсвечивает затронутые элементы.</li></ol>
+<p>Подписка на результат запроса должна иметь понятную версию и учитывать права доступа. Команда изменения проходит серверную проверку и может быть отклонена при конфликте ревизий.</p>
+</section>
+<section id="lifecycle">
+<div class="eyebrow">13 / Жизненный цикл</div><h2>От эскиза до эксплуатации</h2>
+<div class="tablewrap"><table><thead><tr><th>Этап</th><th>Модель</th><th>Проверки</th></tr></thead><tbody>
+<tr><td>Эскиз</td><td>Помещения, потребности, оборудование</td><td>Типы и базовая полнота</td></tr>
+<tr><td>Проектирование</td><td>Цепи, драйверы, логика, щиты</td><td>Совместимость и ограничения</td></tr>
+<tr><td>Верификация</td><td>Согласованная проектная ревизия</td><td>Связность, расчёты, конфликты</td></tr>
+<tr><td>Выпуск</td><td>Комплект схем и ведомостей</td><td>Полнота и утверждение</td></tr>
+<tr><td>Ввод</td><td>Физические устройства и привязки</td><td>Соответствие фактической сети</td></tr>
+<tr><td>Эксплуатация</td><td>Состояния, события, изменения</td><td>Диагностика и отклонения</td></tr>
+</tbody></table></div>
+<p>Проектное, фактическое и текущее состояние полезно различать. Запланированный канал может ещё не быть подключён, а подключённое устройство может временно не отвечать. Эти ситуации требуют разных сообщений и действий.</p>
+</section>
+<section id="implementation">
+<div class="eyebrow">14 / Реализация</div><h2>Минимальный универсальный репозиторий</h2>
+<p>Начать можно с небольшого набора универсальных операций. Конкретный API следует проверить на существующих возможностях Glue и текущем коде ReactHome.</p>
+<div class="tablewrap"><table><thead><tr><th>Операция</th><th>Назначение</th><th>Что требует решения</th></tr></thead><tbody>
+<tr><td><code>assert</code> / <code>retract</code></td><td>Добавление и удаление фактов</td><td>Идентичность, дубликаты, источники</td></tr>
+<tr><td><code>query</code></td><td>Запрос отношений</td><td>Параметры, порядок, предел результата</td></tr>
+<tr><td><code>derive</code></td><td>Применение правил</td><td>Завершение, рекурсия, отрицание</td></tr>
+<tr><td><code>explain</code></td><td>Объяснение факта</td><td>Хранение оснований и глубина объяснения</td></tr>
+<tr><td><code>transaction</code></td><td>Атомарная группа изменений</td><td>Конфликты и изоляция</td></tr>
+<tr><td><code>subscribe</code></td><td>Изменения результата запроса</td><td>Снимок, дельты и переподключение</td></tr>
+</tbody></table></div>
+<p class="note">Названия обозначают предполагаемые операции. Часть функций может быть реализована средствами самого Glue или существующих модулей.</p>
+<h3>Порядок обработки изменения</h3>
+<pre><code>1. Получить команду редактирования
+2. Проверить права и исходную ревизию
+3. Применить изменения к рабочему снимку
+4. Пересчитать затронутые выводы
+5. Проверить ограничения выбранного этапа
+6. Зафиксировать допустимую ревизию
+7. Опубликовать изменения представлений</code></pre>
+<p>Черновик может содержать незавершённые связи. Правила фиксации черновика и правила выпуска документации различаются. При конкурентных изменениях нужно выбрать стратегию конфликтов и повторной проверки.</p>
+<h3>Граница native binding</h3>
+<p>Хороший binding имеет небольшую, стабильную семантику. Например, поиск решений по термам можно использовать для оборудования, расписания и задач компоновки. Специфические правила выбора диммера остаются в Glue.</p>
+<p>Если операция требует специализированного алгоритма, Glue передаёт входные данные решателю и получает структурированный результат. Результат должен включать статус поиска и, по возможности, объяснение несовместимости.</p>
+<h3>Безопасность выполнения</h3>
+<p>Исполняемые правила могут потреблять ресурсы и вызывать хостовые функции. Для проектного вывода полезно ограничить доступные операции, время и объём памяти. Правила без побочных эффектов проще повторять, кэшировать и проверять.</p>
+</section>
+<section id="alternatives">
+<div class="eyebrow">15 / Альтернативы</div><h2>Какой механизм вывода выбрать</h2>
+<div class="tablewrap"><table><thead><tr><th>Подход</th><th>Сильная сторона</th><th>Ограничение</th></tr></thead><tbody>
+<tr><td>Datalog</td><td>Отношения, рекурсия, замыкание</td><td>Синтез новых объектов и оптимизация требуют расширений</td></tr>
+<tr><td>Prolog</td><td>Обратимые отношения и поиск по целям</td><td>Порядок поиска влияет на завершение и скорость</td></tr>
+<tr><td>miniKanren</td><td>Композиция отношений и альтернатив</td><td>Большой поиск требует контроля и подходящих ограничений</td></tr>
+<tr><td>Правила с действиями</td><td>Удобное управление последовательностью изменений</td><td>Порядок действий и побочные эффекты требуют явной семантики</td></tr>
+<tr><td>Решатель ограничений</td><td>Выбор комбинации при множестве условий</td><td>Нужна формализация переменных, областей и критериев</td></tr>
+</tbody></table></div>
+<p>Практичный вариант — общий язык Glue и несколько механизмов исполнения. Выбор зависит от задачи, объёма данных, требований к объяснению и поведения при изменениях.</p>
+</section>
+<section id="tests">
+<div class="eyebrow">16 / Проверка гипотез</div><h2>Что измерять</h2>
+<div class="grid">
+<div class="card"><h3>Корректность</h3><ul><li>Одинаковые факты дают одинаковый вывод.</li><li>Удаление основания отзывает лишние следствия.</li><li>Циклы не создают ложную поддержку.</li><li>Неизвестные данные обозначаются явно.</li></ul></div>
+<div class="card"><h3>Производительность</h3><ul><li>Время первичного вывода.</li><li>Время изменения одного объекта.</li><li>Память на факты и индексы.</li><li>Задержка доставки изменений в Vision.</li></ul></div>
+<div class="card"><h3>Удобство Glue</h3><ul><li>Размер и читаемость правил.</li><li>Повторное использование доменных описаний.</li><li>Число изменений Haskell для новой модели устройства.</li><li>Качество сообщений об ошибках.</li></ul></div>
+<div class="card"><h3>Инженерная проверка</h3><ul><li>Сопоставление с утверждёнными примерами.</li><li>Проверка паспортных характеристик.</li><li>Проверка границ и отсутствующих данных.</li><li>Воспроизводимость выпуска.</li></ul></div>
+</div>
+<p>Для сравнения реализаций полезно брать одинаковые наборы фактов и запросов. Измерять отдельно холодный запуск, повторный запрос, добавление, удаление и массовое изменение.</p>
+</section>
+<section id="roadmap">
+<div class="eyebrow">17 / Эксперименты</div><h2>Путь к прототипу</h2>
+<div class="step"><b>1 · Светильник и канал</b><p>Описать типы, факты, совместимость и привязку в Glue. Проверить, насколько естественно выражаются отношения.</p></div>
+<div class="step"><b>2 · Кабельный журнал</b><p>Добавить электрические порты, кабели и маркировку. Получить журнал одним запросом и проверить идентичность объектов.</p></div>
+<div class="step"><b>3 · Щит</b><p>Ввести рейки, размеры и ограничения размещения. Сравнить ручной выбор с автоматическим подбором.</p></div>
+<div class="step"><b>4 · Изменения</b><p>Добавить удаление фактов, зависимости и объяснения. Проверить результаты полным пересчётом.</p></div>
+<div class="step"><b>5 · Vision</b><p>Подписать интерфейс на результат запроса, добавить редактирование и показ конфликтов.</p></div>
+<div class="step"><b>6 · Исполнение</b><p>Сформировать привязки и конфигурацию контроллера. Проверить размещение логики и поведение при отказах.</p></div>
+</section>
+<section id="questions">
+<div class="eyebrow">18 / Открытые вопросы</div><h2>Что решить до реализации</h2>
+<details><summary>Что является идентичностью объекта?</summary><p>Нужно различать стабильный внутренний ID, проектный код вроде L17 и маркировку на объекте. Переименование не должно разрывать связи. Область уникальности кодов задаётся явно.</p></details>
+<details><summary>Где хранить правила?</summary><p>Возможны версионируемые Glue-пакеты с зависимостями. Каталог оборудования может иметь отдельный цикл обновления. Проект фиксирует версии, необходимые для воспроизводимости.</p></details>
+<details><summary>Как трактовать отсутствие факта?</summary><p>Для замкнутого набора данных отсутствие может означать ложность. Для незавершённого проекта оно часто означает неизвестность. Выбор должен быть явным для каждой проверки.</p></details>
+<details><summary>Как откатывать вывод?</summary><p>Производные факты следует пересматривать при изменении оснований. Ручные решения имеют собственный статус и могут требовать пересмотра. Нужно определить поведение при нескольких основаниях и рекурсии.</p></details>
+<details><summary>Когда создавать новые сущности?</summary><p>Неограниченное создание объектов правилами может нарушить завершение вывода. Генерацию кандидатов и принятие решений стоит выполнять с определёнными границами и стабильной идентичностью создаваемых объектов.</p></details>
+<details><summary>Как связать модель и физическую сеть?</summary><p>Нужны правила обнаружения, сопоставления по идентификаторам и проверки возможностей. Фактическое устройство может отсутствовать, быть заменено или иметь другую конфигурацию.</p></details>
+<details><summary>Какая часть должна работать без сервера?</summary><p>Для каждой функции определяются требования доступности и допустимого отказа. Локальные защитные функции и управляющая логика требуют отдельного анализа размещения и испытаний.</p></details>
+</section>
+<section id="semantics">
+<div class="eyebrow">20 / Семантика</div><h2>Что именно хранит дедуктивный репозиторий</h2>
+<p>Для проектирования полезно различать утверждение, его происхождение и состояние решения. Один и тот же факт может поступить из каталога, ручного ввода или вывода. Репозиторий должен сохранять эти различия, даже если запрос возвращает один логический факт.</p>
+<div class="tablewrap"><table><thead><tr><th>Категория</th><th>Пример</th><th>Жизненный цикл</th></tr></thead><tbody>
+<tr><td>Каталожный факт</td><td>У модели модуля 12 каналов</td><td>Версия каталога и источник характеристики</td></tr>
+<tr><td>Проектный факт</td><td>L17 находится в кухне</td><td>Изменяется проектировщиком</td></tr>
+<tr><td>Выведенный факт</td><td>L17 требует диммирования</td><td>Существует, пока есть основания вывода</td></tr>
+<tr><td>Предложение</td><td>Подключить L17 к CH4</td><td>Результат поиска, можно отклонить</td></tr>
+<tr><td>Принятое решение</td><td>L17 привязан к CH4</td><td>Утверждено в проекте, имеет автора и статус</td></tr>
+<tr><td>Наблюдение</td><td>В сети обнаружен модуль с данным серийным номером</td><td>Имеет время и источник наблюдения</td></tr>
+</tbody></table></div>
+<p>Идентификаторы проекта удобно делать непрозрачными и стабильными. Маркировка L17 может меняться при перенумерации. Внутренний идентификатор сохраняет связи между редактором, журналом и физическим экземпляром.</p>
+<h3>Предикаты как контракт</h3>
+<p>Каждый предикат имеет имя, число аргументов и смысл аргументов. Для <code>located_in(Device, Site)</code> важно определить, допускается ли несколько мест и является ли вложенность транзитивной. Для <code>binding(Command, Channel)</code> важно определить направление и допустимую кратность.</p>
+<pre><code>located_in(L17, Kitchen).
+instance_of(DIM3, DimmerType).
+has_channel(DIM3, CH4).
+binding(L17_dim, CH4).
+
+% Запрос: какие каналы принадлежат модулю?
+has_channel(DIM3, ?channel)</code></pre>
+<p class="note">Здесь <code>?channel</code> обозначает переменную в условной записи запроса. Конкретный синтаксис зависит от выбранного frontend Glue.</p>
+<p>Сигнатуры можно описывать в Glue и проверять при загрузке фактов. Имена и типы аргументов помогают выдавать ошибки на границе записи. Идентификатор устройства остаётся обычным значением, пока доменная проверка не установит его допустимость.</p>
+<h3>Области данных</h3>
+<p>Каталог, проект, фактическое состояние и журнал наблюдений могут иметь разные источники и сроки хранения. Запрос должен явно задавать проект и ревизию. Это исключает случайное объединение двух одинаково маркированных устройств из разных объектов.</p>
+</section>
+<section id="fixedpoint">
+<div class="eyebrow">21 / Алгоритм вывода</div><h2>Как вычисляется замыкание</h2>
+<p>Рассмотрим положительные правила без создания новых значений. Множество возможных фактов конечно, а применение правил только добавляет факты. После конечного числа добавлений достигается неподвижная точка.</p>
+<pre><code>part_of(Kitchen, Floor1).
+part_of(Floor1, House).
+located_in(L17, Kitchen).
+
+inside(X, Y) :- located_in(X, Y).
+inside(X, Z) :- inside(X, Y), part_of(Y, Z).</code></pre>
+<div class="lab">
+<div class="labhead"><h3>Пошаговое замыкание</h3><span class="pill">Положительная рекурсия</span></div>
+<div class="toolbar"><button id="fpStep">Следующая итерация</button><button id="fpReset">Сбросить</button></div>
+<div class="status" id="fpStatus" aria-live="polite"></div><pre id="fpFacts"></pre>
+<p class="note">На каждом шаге новые факты вычисляются из предыдущего снимка. Повторные факты исключаются. Это учебная модель двух правил.</p>
+</div>
+<h3>Полный и частичный пересчёт</h3>
+<p>Простой алгоритм применяет все правила до прекращения изменений. Полунаивный вывод использует новые факты предыдущей итерации, чтобы не повторять все старые сочетания. Индексы по аргументам сокращают стоимость соединений отношений.</p>
+<p>Для первого прототипа полный пересчёт полезен как эталон. Оптимизированная реализация должна давать тот же результат на одинаковом снимке. При больших проектах сравнивают время, память и число обработанных сочетаний.</p>
+<h3>Границы завершения</h3>
+<p>Если правило создаёт новый идентификатор при каждом применении или строит неограниченно вложенные термы, конечность теряется. Поэтому генерацию кандидатов ограничивают конечными областями и отделяют от обычного вывода фактов. Для отрицания и агрегатов требуется отдельно определить семантику.</p>
+</section>
+<section id="glueexamples">
+<div class="eyebrow">22 / Glue и bindings</div><h2>Как связать язык и механизм поиска</h2>
+<p>Термы и цели могут быть представлены как непрозрачные значения хоста. Glue составляет из них отношения и запросы. Ниже показан пример построения терма и цели.</p>
+<pre><code>(def red (atom 'red))
+(def house (struct 'house))
+(def (goal name arguments)
+    (call (predicate name arguments)))</code></pre>
+<p class="note">Условный пример интерфейса Prolog. Для запуска нужны соответствующие bindings. Имена будущего API репозитория ещё предстоит выбрать.</p>
+<h3>Предлагаемая граница API</h3>
+<div class="tablewrap"><table><thead><tr><th>Возможность</th><th>Что делает хост</th><th>Что определяет Glue</th></tr></thead><tbody>
+<tr><td>Терм и отношение</td><td>Хранение значений, унификация</td><td>Имена предикатов и аргументы</td></tr>
+<tr><td>Правило</td><td>Представление и применение правила</td><td>Условия и вывод</td></tr>
+<tr><td>Запрос</td><td>Планирование поиска, индексы</td><td>Цели и нужная проекция</td></tr>
+<tr><td>Объяснение</td><td>Связь результата с основаниями</td><td>Инженерный текст и контекст ошибки</td></tr>
+<tr><td>Решатель</td><td>Поиск по ограничениям</td><td>Переменные, допустимые варианты, критерии</td></tr>
+</tbody></table></div>
+<p>Можно начать с обычных Glue-структур и существующих операций поиска. Специальный binding появляется, когда замеры показывают стоимость повторных обходов или когда требуется семантика, которую трудно выразить обычной функцией.</p>
+<h3>Окружение как граница возможностей</h3>
+<p>Один набор правил может исполняться над снимком проекта в режиме чтения. Отдельное окружение получает право предложить изменение. Запись проходит через проверяемую команду сервера. Это позволяет повторять вывод без непредвиденных изменений проекта.</p>
+</section>
+<section id="examplefull">
+<div class="eyebrow">23 / Сквозной пример</div><h2>От требования до комплекта проекта</h2>
+<p>Рассмотрим кухню с двумя светильниками и датчиком присутствия. Нужно управлять яркостью, учитывать ночной режим и получить документацию для монтажа. Все значения ниже условные.</p>
+<div class="step"><b>1 · Исходная модель</b><p>Проектировщик размещает L17 и L18 в кухне. Для каждого указывает тип нагрузки, питание, требуемые команды и состояние. Датчик PIR1 и сценарий SC1 получают собственные идентификаторы.</p></div>
+<div class="step"><b>2 · Вывод требований</b><p>Из требования диммирования следует потребность в совместимом канале. Из требований к автономности следует необходимость выбрать место исполнения сценария при заданных условиях доступности.</p></div>
+<div class="step"><b>3 · Поиск вариантов</b><p>Каталог даёт возможные драйверы. Поиск учитывает методы управления, ограничения каналов, занятость, питание и монтаж. Если данных о нагрузке нет, кандидат остаётся непроверенным.</p></div>
+<div class="step"><b>4 · Принятие решения</b><p>После выбора система фиксирует привязки и создаёт проектные экземпляры модулей. Для каждого подключения формируется электрическая цепь с нужными портами. Реальные параметры защиты и кабелей проверяются по применимым правилам.</p></div>
+<div class="step"><b>5 · Компоновка</b><p>Модули размещаются в щите. Проверяются размеры, монтажные условия, тепловой режим и доступность соединений. При конфликте решатель возвращает варианты изменения корпуса или размещения.</p></div>
+<div class="step"><b>6 · Логика</b><p>Сценарий получает сигнал PIR1 и режим ночи. Выходы направляются к логическим командам светильников. Компилятор связывает команды с аппаратными каналами и выбирает допустимое размещение логики.</p></div>
+<div class="step"><b>7 · Выпуск</b><p>Запросы формируют спецификацию, однолинейную схему, кабельный журнал, схему клемм и маркировку. Рендереры строят чертежи. Комплект привязывается к утверждённой ревизии.</p></div>
+<div class="step"><b>8 · Ввод</b><p>Обнаруженные устройства сопоставляются с проектными экземплярами. Подтверждённые подключения и результаты испытаний записываются отдельно. Несовпадения требуют проверки.</p></div>
+<h3>Что происходит при замене светильника</h3>
+<p>Изменение мощности затрагивает расчёт нагрузки и связанные проверки. Если прежний канал остаётся допустимым, решение можно сохранить. Если он больше не подходит, система показывает конфликт и предлагает варианты. Уже выпущенные документы получают статус требующих пересмотра.</p>
+</section>
+<section id="incrementlab">
+<div class="eyebrow">24 / Интерактивный пример</div><h2>Факт с несколькими основаниями</h2>
+<p>Запрос на проверку L17 возникает при изменении мощности или драйвера. Отключайте основания и наблюдайте, когда производный факт исчезает.</p>
+<div class="lab">
+<div class="controls"><label><input id="reasonPower" type="checkbox" checked> Изменена мощность</label><label><input id="reasonDriver" type="checkbox" checked> Изменён драйвер</label></div>
+<div class="status" id="supportStatus" aria-live="polite"></div><pre id="supportFacts"></pre>
+<p class="note">Это нерекурсивный пример. Для рекурсивных правил алгоритм удаления должен учитывать циклы и повторный вывод.</p>
+</div>
+<h3>Транзакции и согласованные снимки</h3>
+<p>Пусть два проектировщика одновременно выбирают один свободный канал. Оба могут увидеть старый снимок. При фиксации необходимо проверить конфликт и повторно оценить ограничение занятости на актуальной версии. Возможны оптимистические проверки ревизий или сериализация конфликтующих операций.</p>
+<p>Подписчик получает идентификатор зафиксированной ревизии и изменения результата. При пропуске событий он запрашивает новый снимок. Для опубликованной документации сохраняется возможность восстановить данные на момент выпуска.</p>
+</section>
+<section id="engineering">
+<div class="eyebrow">25 / Инженерные представления</div><h2>Одна модель, разные схемы</h2>
+<p>Электрическая схема, технологическая схема и логический граф используют разные виды связей. Один насос может участвовать в гидравлической цепи, получать питание из щита и принимать команды регулятора. Общий идентификатор связывает эти представления.</p>
+<div class="grid three"><div class="card"><h3>Электрика</h3><p>Проводники, клеммы, питание и защита. Однолинейная схема показывает выбранный уровень детализации цепей.</p></div>
+<div class="card"><h3>Технология</h3><p>Потоки воды или воздуха, направления, насосы, клапаны и измерительные точки. Топология отражает технологический процесс.</p></div>
+<div class="card"><h3>Логика</h3><p>Сигналы, команды, состояния и алгоритмы. Связи могут проходить через сетевые сегменты и контроллеры.</p></div></div>
+<h3>Генерация документа</h3>
+<p>Сначала запрос выбирает состав и отношения. Затем алгоритм представления определяет масштаб, условные обозначения, положение элементов и трассы линий. Рендерер выпускает SVG, PDF или другой формат. Ручные поправки компоновки полезно хранить отдельно от инженерных связей.</p>
+<h3>Кабельный журнал</h3>
+<pre><code>Кабель | От          | До       | Жилы | Длина
+W042   | ЩА1.XT1:1   | L17.L    | 3    | 18 м
+W043   | ЩА1.XT1:4   | L18.L    | 3    | 21 м</code></pre>
+<p>Длина берётся из трассы или утверждённого измерения с указанием источника. Жилы и сечение требуют характеристик выбранного кабеля. Маркировка должна ссылаться на конкретные концы и жилы. Пример таблицы иллюстрирует форму вывода.</p>
+<h3>Инструкция сборки</h3>
+<p>Операции имеют зависимости. Установка рейки предшествует монтажу аппаратов на ней. Соединения проверяются после выполнения монтажа и маркировки. Порядок операций строится по графу зависимостей с учётом утверждённых технологических процедур.</p>
+</section>
+<section id="performance">
+<div class="eyebrow">26 / Производительность</div><h2>Как проверить эффективность</h2>
+<p>Удобство языка и скорость выполнения следует измерять раздельно. Один и тот же набор правил можно исполнять через интерпретатор Glue, специализированный binding или скомпилированный план запроса.</p>
+<div class="tablewrap"><table><thead><tr><th>Нагрузка</th><th>Метрика</th><th>Что выявляет</th></tr></thead><tbody>
+<tr><td>Загрузка каталога</td><td>Время и память</td><td>Стоимость парсинга, проверки и индексации</td></tr>
+<tr><td>Первичный вывод</td><td>Время до замыкания</td><td>Стоимость соединений и рекурсии</td></tr>
+<tr><td>Запрос схемы</td><td>Медиана и p95</td><td>Качество индексов и кэша</td></tr>
+<tr><td>Изменение мощности</td><td>Время до обновления</td><td>Размер затронутого подграфа</td></tr>
+<tr><td>Удаление устройства</td><td>Время отзыва следствий</td><td>Корректность зависимостей</td></tr>
+<tr><td>Компоновка щита</td><td>Время и качество решения</td><td>Сложность поиска и ограничения</td></tr>
+</tbody></table></div>
+<p>Для тестов нужны небольшие проверяемые примеры и реальные проекты разных размеров. Измеряйте холодный и тёплый запуск, отдельно фиксируйте время вывода и отрисовки. Числа производительности здесь не заявлены до проведения эксперимента.</p>
+<h3>Порядок оптимизации</h3>
+<ol><li>Проверить семантику простым эталонным вычислением.</li><li>Добавить индексы по часто используемым аргументам.</li><li>Измерить повторные вычисления и стоимость обновлений.</li><li>Материализовать только полезные отношения.</li><li>При необходимости внедрить инкрементальный вывод.</li><li>Проверить результаты сравнением с полным пересчётом.</li></ol>
+</section>
+<section id="failure">
+<div class="eyebrow">27 / Надёжность</div><h2>Ошибки, неполнота и объяснения</h2>
+<p>Репозиторий должен различать отсутствие решения, недостаток данных, остановленный поиск и доказанное нарушение. Эти состояния требуют разных действий пользователя.</p>
+<pre><code>Проверка: совместимость канала
+Объект: L17
+Кандидат: DIM3.CH4
+Результат: недостаточно данных
+Причина: отсутствует характеристика пускового тока
+Источник правила: electrical.compatibility / v3</code></pre>
+<p>Если поиск прерван по лимиту времени, нельзя утверждать, что решения не существует. Если каталог неполон, отсутствие кандидата в нём не доказывает физическую невозможность реализации.</p>
+<h3>Версионирование знаний</h3>
+<p>Изменение правила может изменить результат при неизменных фактах проекта. Версии правил и каталога входят в контекст вычисления. Выпущенный проект сохраняет ссылки на использованные версии, а миграция на новые правила показывает различия.</p>
+<h3>Проверки до публикации</h3>
+<ul><li>Типы и арность предикатов соответствуют объявлениям.</li><li>Все переменные результата связаны допустимыми условиями.</li><li>Рекурсия и отрицание соответствуют выбранной семантике.</li><li>Правила имеют тесты на положительные и отрицательные случаи.</li><li>Инженерные нормы имеют источник и область применимости.</li></ul>
+</section>
+
+<section id="i18n">
+<div class="eyebrow">28 / Интернационализация</div><h2>Локализация терминов отношений</h2>
+<p>Имена понятий и отношений должны сохранять смысл при смене языка. Переводы используются для отображения, поиска и документации. Правила вывода опираются на устойчивые идентификаторы.</p>
+<h3>Значения переводов в Glue</h3>
+<pre><code>(def i18n-temperature (
+    :en "Temperature"
+    :ru "Температура"
+))</code></pre>
+<p>Это значение с переводами одного термина. Его можно связать с идентификатором понятия или отношения. Языковые варианты не определяют структуру доменной модели.</p>
+<h3>Связь с отношениями</h3>
+<pre><code>term(temperature, i18n-temperature).
+
+measures(sensor_17, temperature).</code></pre>
+<p>Это условная реляционная запись. Второй аргумент <code>term</code> связывает понятие со значением <code>i18n-temperature</code>, определённым выше. Переводы хранятся в этом значении один раз. Для отображения из него выбирается нужный язык. Отношение <code>measures</code> сохраняет тот же смысл при любом выборе языка.</p>
+<p>Связь с переводом можно использовать в запросах к терминам. Несколько отношений могут ссылаться на одно значение перевода.</p>
+<h3>Термины в проверках и документах</h3>
+<p>Результат проверки может содержать код нарушения и аргументы. Текст сообщения выбирается при отображении. Для инструкций и спецификаций нужны переводы подписей и шаблонов сообщений с параметрами. Единицы расчёта, технические маркировки и идентификаторы сохраняются независимо от языка.</p>
+<p>При выпуске документа фиксируются язык, версия словаря и версия шаблонов. Универсальный репозиторий может хранить и запрашивать отношения переводов без знания конкретного языка или предметной области.</p>
+</section>
+<section id="sources">
+<div class="eyebrow">29 / Допущения</div><h2>Область применения и допущения</h2>
+<p>Предложенная архитектура связывает проектирование, проверку, выпуск документации и исполнение конфигураций ReactHome. Дедуктивный репозиторий, его API и механизмы синтеза рассматриваются как проектные гипотезы.</p>
+<p>Примеры правил и численные пределы иллюстрируют работу модели. Для инженерного применения требуются проверенные каталожные данные, применимые нормы и независимая проверка расчётов.</p>
+</section>
+</main></div>
+<footer class="wrap foot">ReactHome · Архитектурный брейншторм · <a href="#top">Наверх ↑</a></footer>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const ids=['power','used','method','policy'];
+let knownB=true;
+const fact=(parent,title,detail,cls='')=>{
+ const el=document.createElement('div');el.className='fact '+cls;
+ const head=document.createElement('div');head.textContent=title;el.append(head);
+ if(detail){const small=document.createElement('small');small.textContent=detail;el.append(small)}
+ $(parent).append(el);
+};
+function render(){
+ const p=+$('power').value,u=+$('used').value,m=$('method').value,policy=$('policy').value;
+ $('powerOut').textContent=p+' Вт';$('usedOut').textContent=u+' Вт';
+ $('facts').replaceChildren();$('checks').replaceChildren();
+ fact('facts','light(L17)','Логический светильник');
+ fact('facts','power(L17, '+p+' W)','Исходное значение');
+ fact('facts','method(L17, '+m+')','Требуемый метод');
+ fact('facts','used(A, '+u+' W)','Другие нагрузки канала A');
+ const channels=[{id:'A',method:'phase',limit:150,used:u},{id:'B',method:'digital',limit:knownB?100:null,used:0}];
+ let chosen=null;let unknown=false;
+ const details=[];
+ for(const c of channels){
+  const compatible=c.method===m;
+  const total=c.used+p;
+  const state=!compatible?'bad':c.limit===null?'pending':total<=c.limit?'ok':'bad';
+  const reason=!compatible?'Метод не совпадает':c.limit===null?'Нет паспортного предела':total<=c.limit?'Условный предел соблюдён':'Условный предел превышен';
+  fact('checks',c.id+' · '+(c.limit===null?'?':c.limit+' W'),reason+(compatible?' · '+total+' W':''),state);
+  details.push({c,state,reason});
+  if(state==='ok'&&!chosen&&(policy==='auto'||policy===c.id)) chosen=c.id;
+  if(state==='pending'&&(policy==='auto'||policy===c.id))unknown=true;
+ }
+ const status=$('demoStatus');
+ status.className='status '+(chosen?'ok':unknown?'pending':'bad');
+ status.textContent=chosen?'Предложение · L17 → канал '+chosen:unknown?'Недостаточно данных для выбора':'Допустимый канал по выбранной политике не найден';
+ const lines=chosen?['Выведено: needs_dimming(L17)','Выведено: needs_channel(L17)','Проверено: method('+chosen+') = '+m,'Проверено: условная нагрузка в пределах лимита','Предложение: bind(L17, '+chosen+')']:['Выведено: needs_channel(L17)',unknown?'Требуется паспортный предел':'Проверьте совместимость и занятость', 'Привязка не создана'];
+ $('proof').textContent=lines.join('\n');
+ $('unknown').textContent=knownB?'Убрать паспортный предел B':'Восстановить предел B';
+}
+ids.forEach(id=>$(id).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{$('power').value=50;$('used').value=30;$('method').value='phase';$('policy').value='auto';knownB=true;render()});
+$('overload').addEventListener('click',()=>{$('power').value=120;$('used').value=80;$('method').value='phase';$('policy').value='A';render()});
+$('unknown').addEventListener('click',()=>{knownB=!knownB;$('method').value='digital';$('policy').value='auto';render()});
+render();
+if('IntersectionObserver' in window){
+ const links=[...document.querySelectorAll('.toc a')];
+ const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   links.forEach(a=>a.classList.toggle('current',a.hash==='#'+entry.target.id));
+  }
+ },{rootMargin:'-15% 0px -65% 0px'});
+ document.querySelectorAll('main section').forEach(s=>observer.observe(s));
+}
+})();
+
+(function(){
+ const el=id=>document.getElementById(id);
+ let facts=new Set(), round=0;
+ const edges=[['Kitchen','Floor1'],['Floor1','House']];
+ function show(done){
+  el('fpStatus').textContent=done?'Неподвижная точка достигнута. Итераций: '+round:'Итерация '+round+' · производных фактов: '+facts.size;
+  el('fpFacts').textContent=[...facts].map(x=>'inside('+x.replace('|',', ')+').').join('\n')||'Производных фактов пока нет.';
+  el('fpStep').disabled=done;
+ }
+ function reset(){facts=new Set();round=0;show(false)}
+ el('fpStep').addEventListener('click',()=>{
+  const next=new Set(facts);next.add('L17|Kitchen');
+  for(const f of facts){const [x,y]=f.split('|');for(const [a,b] of edges)if(y===a)next.add(x+'|'+b)}
+  round++;const done=next.size===facts.size;facts=next;show(done);
+ });
+ el('fpReset').addEventListener('click',reset);reset();
+ function support(){
+  const p=el('reasonPower').checked,d=el('reasonDriver').checked;
+  el('supportStatus').textContent=p||d?'Проверка L17 требуется':'Оснований для проверки нет';
+  el('supportFacts').textContent=[p?'power_changed(L17) → needs_check(L17)':'',d?'driver_changed(L17) → needs_check(L17)':''].filter(Boolean).join('\n')||'Нет активных оснований.';
+ }
+ for(const id of ['reasonPower','reasonDriver'])el(id).addEventListener('change',support);
+ support();
+})();
+</script>
+</body>
+</html>
