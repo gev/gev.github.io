@@ -4,22 +4,20 @@
 <body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group"><a href="#left-walkthrough">A complete left_of walkthrough</a><a href="#variable-scope">Variable scope</a><a href="#glossary">Term reference</a><a href="#problem">The puzzle</a><a href="#values">Terms</a><a href="#rules">Rules</a><a href="#puzzle">Solution</a><a href="#program">Queries</a><a href="#source">Source</a><a href="#scope">Scope</a></div></details><a class="glue-site-language" href="prolog-glue.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
 <div class="hero"><div class="eyebrow">GLUE · LOGIC</div><h1>Facts and rules in Glue</h1><p>A guide to the current Prolog bindings and the Einstein example.</p></div>
 <div class="layout"><aside class="toc"><a href="#left-walkthrough">A complete left_of walkthrough</a><a href="#variable-scope">Variable scope</a><a href="#glossary">Term reference</a><b>ON THIS PAGE</b><a href="#problem">The five houses</a><a href="#values">Terms in Glue</a><a href="#rules">Facts and rules</a><a href="#puzzle">Build the solution</a><a href="#rows">Row shape</a><a href="#permutations">Permutations</a><a href="#clues">All clues</a><a href="#trace">Search trace</a><a href="#answers">Answers</a><a href="#program">Program and query</a><a href="#source">Complete example</a><a href="#scope">Implementation boundaries</a></aside><main><section id="problem"><div class="num">01</div><h2>The five houses</h2><p>The Einstein puzzle places five colors, nationalities, drinks, cigarette brands and pets in five houses. Each category uses every value once. Find the complete arrangement, the water drinker and the zebra owner.</p></section>
-<section id="values"><div class="num">02</div><h2>Terms in Glue</h2><p>Inside Prolog forms, <code>?name</code> denotes a logic variable, <code>_</code> is fresh on each occurrence, and other symbols denote atoms. A parenthesized term is a list. A final <code>|</code> introduces its tail.</p><div class="codebox"><pre><code>(fact first_position ?element (?element | _))
-(fact third_position ?element (_ _ ?element | _))
-(equal ?houses ((?c1 ?n1) (?c2 ?n2)))</code></pre></div><p>The decoder reads these forms as logic syntax. Use <code>(struct name ...)</code> for a compound term. The solver represents lists with cons and nil internally.</p></section>
-<section id="rules"><div class="num">03</div><h2>Facts and rules</h2><div class="codebox"><pre><code>(fact left_of ?left ?right (?left ?right | _))
-
-(rule
-    (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))</code></pre></div><p>The fact matches adjacent elements. The rule skips one element and searches the tail. Repeated variable names share an identity within the clause. Each use of a clause receives fresh variables. <code>goal</code> calls a relation; <code>equal</code> unifies two terms.</p></section>
+<section id="values"><div class="num">02</div><h2>Terms in Glue</h2><div class="codebox"><pre><code>(def green &#x27;green)</code></pre></div>
+<p>The quote keeps the symbol green as a value. When solve returns a green house, Glue looks up this name. Inside a clue, green already means the fixed color.</p><div class="codebox"><pre><code>(equal (?first | ?tail) (red green white))</code></pre></div>
+<p>Read the bar as “and the rest”. The first item gives ?first = red. The remaining list gives ?tail = (green white). Even a one-item tail is a list.</p></section>
+<section id="rules"><div class="num">03</div><h2>Facts and rules</h2><div class="codebox"><pre><code>(fact first_position ?element (?element | _))</code></pre></div>
+<p>The repeated ?element ties the requested value to the first item. The underscore accepts the entire remainder.</p><div class="codebox"><pre><code>(fact third_position ?element (_ _ ?element | _))</code></pre></div>
+<p>The first two underscores each consume one item. The third slot must match ?element. A two-item list fails here.</p><div class="codebox"><pre><code>(fact left_of ?left ?right (?left ?right | _))</code></pre></div>
+<p>Only the first two positions are checked. On (red green white) they are red and green. How can we reach green and white?</p><div class="codebox"><pre><code>(rule (left_of ?left ?right (_ | ?tail))
+    (goal left_of ?left ?right ?tail))</code></pre></div>
+<p>Here _ takes red. The new call receives (green white), so the fact now sees the desired pair. <a href="#left-walkthrough">Follow each match</a>.</p></section>
 <section id="puzzle"><div class="num">04</div><h2>Build the solution</h2><p>The rule constructs five rows of color, nationality, drink, brand and pet. The Haskell goals <code>permute</code> and <code>member</code> handle permutation and membership. The Glue rules describe positions and adjacency.</p><div class="codebox"><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
 (member (red brit _ _ _) ?houses)</code></pre></div></section>
-<section id="rows"><div class="num">04a</div><h2>The shape of a candidate</h2><p>The variable <code>?houses</code> is a list of five rows. Each row has exactly five positions in this order: color, nationality, drink, brand, pet. The names <code>?c1</code> through <code>?p5</code> are logic variables. Their indices refer to positions in the street.</p><div class="codebox"><pre><code>(equal ?houses
-    ((?c1 ?n1 ?d1 ?s1 ?p1)
-     (?c2 ?n2 ?d2 ?s2 ?p2)
-     (?c3 ?n3 ?d3 ?s3 ?p3)
-     (?c4 ?n4 ?d4 ?s4 ?p4)
-     (?c5 ?n5 ?d5 ?s5 ?p5)))</code></pre></div><p>Unification gives the result its shape before any category is chosen. A pattern such as <code>(red brit _ _ _)</code> can match any row whose first two fields are red and brit. Each underscore is independent.</p></section>
+<section id="rows"><div class="num">04a</div><h2>The shape of a candidate</h2><div class="codebox"><pre><code>(?c3 ?n3 ?d3 ?s3 ?p3)</code></pre></div>
+<p>The digit 3 identifies the middle house. Read the letters as color, nationality, drink, smoking brand and pet. The same ?d3 appears in the drink permutation.</p><div class="codebox"><pre><code>(goal third_position (_ _ milk _ _) ?houses)</code></pre></div>
+<p>The outer third position chooses house 3. Inside that house, the third field is the drink. Matching fixes ?d3 to milk.</p></section>
 <section id="permutations"><div class="num">04b</div><h2>Why permutations are enough</h2><p>Each category contains five distinct values. Permuting those values into five variables makes every value appear once. The same row index connects the columns. For example, if <code>?c3</code> is red and <code>?n3</code> is brit, the first clue holds at row 3.</p><div class="codebox"><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
 (permute (brit swede dane norwegian german) (?n1 ?n2 ?n3 ?n4 ?n5))
 (member (red brit _ _ _) ?houses)</code></pre></div><p>Five distinct values have 5! = 120 permutations. Five independent categories would give 120⁵ combinations before clues. The program interleaves category choices and checks, so a failed early clue avoids exploring later categories for that branch. The solver uses Haskell list permutations.</p></section>
@@ -33,127 +31,111 @@
     (?water_drinker ?zebra_owner)
     (goal solution ?houses)
     (member (_ ?water_drinker water _ _) ?houses)
-    (member (_ ?zebra_owner _ _ zebra) ?houses))
-
-(:water_drinker norwegian :zebra_owner german)</code></pre></div><p>The Glue adapter reifies each variable, converts logical lists to Glue lists and evaluates answer expressions in the current environment. The example binds the atom names to themselves. A binding such as <code>(def green "Some green")</code> changes the corresponding returned value. A single answer is returned as an object, zero or multiple answers as a list.</p></section>
-<section id="program"><div class="num">05</div><h2>Program and query</h2><p><code>program</code> collects clauses. <code>solve</code> takes the program, the variables to return, and the goals to prove.</p><div class="codebox"><pre><code>(solve einstein_program
-    (?water_drinker ?zebra_owner)
-    (goal solution ?houses)
-    (member (_ ?water_drinker water _ _) ?houses)
-    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><p>The answer is an object keyed by the requested names. A single answer is returned directly, multiple answers as a list, and no answers as an empty list. Glue evaluates the answer values in the current environment. Bind atoms such as <code>green</code> before solving, for example <code>(def green "Some green")</code>.</p></section>
-<section id="source"><div class="num">06</div><h2>Complete example</h2><p>This is the current <code>haskell/logic/einstein-prolog.glue</code> from the Glue repository. The example binds the output atoms so Glue can evaluate them. Run <code>cabal run logic</code> from the Glue root. The program also runs the two Kanren backends.</p><details><summary>Show full source</summary><div class="codebox"><pre><code>(do
+    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><p>Read the second field of houses 1 and 4. Removing the question marks gives the two field names in the returned object.</p><div class="codebox"><pre><code>(:water_drinker norwegian :zebra_owner german)</code></pre></div><p>The Glue adapter reifies each variable, converts logical lists to Glue lists and evaluates answer expressions in the current environment. The example binds the atom names to themselves. A binding such as <code>(def green "Some green")</code> changes the corresponding returned value. A single answer is returned as an object, zero or multiple answers as a list.</p></section>
+<section id="program"><div class="num">05</div><h2>Program and query</h2><div class="codebox"><pre><code>(solve einstein_program
+    (?houses)
+    (goal solution ?houses))</code></pre></div>
+<p>This query returns the entire street in the houses field. The next query asks for two nationalities and keeps the street local to its search.</p></section>
+<section id="source"><div class="num">06</div><h2>Complete example</h2><p>Run <code>cabal run logic</code> from the Glue repository root. The first output is the Prolog result. The blocks below follow <code>haskell/logic/einstein-prolog.glue</code> in order. Parentheses can span blocks.</p><details id="full-example"><summary>Complete program in reading order</summary><p><strong>Begin the sequence</strong></p><div class="codebox"><pre><code>(do
     ; Terms in predicate, goal, and term are read as logic syntax.
     ; Each clause shares its ?names. Each _ is an independent variable.
 
-    ; Glue values for the atoms returned by solve.
-    (def red &#x27;red)
+    ; Glue values for the atoms returned by solve.</code></pre></div>
+<p><strong>Colors</strong></p><div class="codebox"><pre><code>    (def red &#x27;red)
     (def green &#x27;green)
     (def white &#x27;white)
     (def yellow &#x27;yellow)
-    (def blue &#x27;blue)
-    (def brit &#x27;brit)
+    (def blue &#x27;blue)</code></pre></div>
+<p><strong>Nationalities</strong></p><div class="codebox"><pre><code>    (def brit &#x27;brit)
     (def swede &#x27;swede)
     (def dane &#x27;dane)
     (def norwegian &#x27;norwegian)
-    (def german &#x27;german)
-    (def tea &#x27;tea)
+    (def german &#x27;german)</code></pre></div>
+<p><strong>Drinks</strong></p><div class="codebox"><pre><code>    (def tea &#x27;tea)
     (def coffee &#x27;coffee)
     (def milk &#x27;milk)
     (def beer &#x27;beer)
-    (def water &#x27;water)
-    (def pall_mall &#x27;pall_mall)
+    (def water &#x27;water)</code></pre></div>
+<p><strong>Brands</strong></p><div class="codebox"><pre><code>    (def pall_mall &#x27;pall_mall)
     (def dunhill &#x27;dunhill)
     (def blends &#x27;blends)
     (def blue_master &#x27;blue_master)
-    (def prince &#x27;prince)
-    (def birds &#x27;birds)
+    (def prince &#x27;prince)</code></pre></div>
+<p><strong>Pets</strong></p><div class="codebox"><pre><code>    (def birds &#x27;birds)
     (def cats &#x27;cats)
     (def horses &#x27;horses)
     (def dogs &#x27;dogs)
-    (def zebra &#x27;zebra)
-
-    (def first_position
+    (def zebra &#x27;zebra)</code></pre></div>
+<p><strong>First and third positions</strong></p><div class="codebox"><pre><code>    (def first_position
         (fact first_position ?element (?element | _)))
 
     (def third_position
-        (fact third_position ?element (_ _ ?element | _)))
-
-    (def left_of_adjacent
-        (fact left_of ?left ?right (?left ?right | _)))
-
-    (def left_of_later
+        (fact third_position ?element (_ _ ?element | _)))</code></pre></div>
+<p><strong>First pair</strong></p><div class="codebox"><pre><code>    (def left_of_adjacent
+        (fact left_of ?left ?right (?left ?right | _)))</code></pre></div>
+<p><strong>Remaining pairs</strong></p><div class="codebox"><pre><code>    (def left_of_later
         (rule
             (left_of ?left ?right (_ | ?tail))
-            (goal left_of ?left ?right ?tail)))
-
-    (def next_to_left_right
+            (goal left_of ?left ?right ?tail)))</code></pre></div>
+<p><strong>Neighbors in either order</strong></p><div class="codebox"><pre><code>    (def next_to_left_right
         (fact next_to ?left ?right (?left ?right | _)))
 
     (def next_to_right_left
-        (fact next_to ?left ?right (?right ?left | _)))
-
-    (def next_to_later
+        (fact next_to ?left ?right (?right ?left | _)))</code></pre></div>
+<p><strong>Continue along the street</strong></p><div class="codebox"><pre><code>    (def next_to_later
         (rule
             (next_to ?left ?right (_ | ?tail))
-            (goal next_to ?left ?right ?tail)))
-
-    (def einstein_rule
+            (goal next_to ?left ?right ?tail)))</code></pre></div>
+<p><strong>Open the solution rule</strong></p><div class="codebox"><pre><code>    (def einstein_rule
         (rule
             (solution ?houses)
             (equal ?houses
-                (
-                    (?c1 ?n1 ?d1 ?s1 ?p1)
+                (</code></pre></div>
+<p><strong>First four houses</strong></p><div class="codebox"><pre><code>                    (?c1 ?n1 ?d1 ?s1 ?p1)
                     (?c2 ?n2 ?d2 ?s2 ?p2)
                     (?c3 ?n3 ?d3 ?s3 ?p3)
-                    (?c4 ?n4 ?d4 ?s4 ?p4)
-                    (?c5 ?n5 ?d5 ?s5 ?p5)
-                ))
-
-            (permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
+                    (?c4 ?n4 ?d4 ?s4 ?p4)</code></pre></div>
+<p><strong>Last house and end of equality</strong></p><div class="codebox"><pre><code>                    (?c5 ?n5 ?d5 ?s5 ?p5)
+                ))</code></pre></div>
+<p><strong>Assign colors and nationalities</strong></p><div class="codebox"><pre><code>            (permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
             (permute (brit swede dane norwegian german) (?n1 ?n2 ?n3 ?n4 ?n5))
-            (member (red brit _ _ _) ?houses)
-
+            (member (red brit _ _ _) ?houses)</code></pre></div>
+<p><strong>Check positions</strong></p><div class="codebox"><pre><code>
             (goal first_position (_ norwegian _ _ _) ?houses)
             (goal next_to (_ norwegian _ _ _) (blue _ _ _ _) ?houses)
-            (goal left_of (green _ _ _ _) (white _ _ _ _) ?houses)
-
-            (permute (tea coffee milk beer water) (?d1 ?d2 ?d3 ?d4 ?d5))
+            (goal left_of (green _ _ _ _) (white _ _ _ _) ?houses)</code></pre></div>
+<p><strong>Assign drinks</strong></p><div class="codebox"><pre><code>            (permute (tea coffee milk beer water) (?d1 ?d2 ?d3 ?d4 ?d5))
             (member (green _ coffee _ _) ?houses)
             (member (_ dane tea _ _) ?houses)
-            (goal third_position (_ _ milk _ _) ?houses)
-
-            (permute (pall_mall dunhill blends blue_master prince) (?s1 ?s2 ?s3 ?s4 ?s5))
+            (goal third_position (_ _ milk _ _) ?houses)</code></pre></div>
+<p><strong>Assign brands</strong></p><div class="codebox"><pre><code>            (permute (pall_mall dunhill blends blue_master prince) (?s1 ?s2 ?s3 ?s4 ?s5))
             (member (yellow _ _ dunhill _) ?houses)
             (member (_ _ beer blue_master _) ?houses)
-            (member (_ german _ prince _) ?houses)
-
-            (permute (birds cats horses dogs zebra) (?p1 ?p2 ?p3 ?p4 ?p5))
+            (member (_ german _ prince _) ?houses)</code></pre></div>
+<p><strong>Assign pets</strong></p><div class="codebox"><pre><code>            (permute (birds cats horses dogs zebra) (?p1 ?p2 ?p3 ?p4 ?p5))
             (member (_ _ _ pall_mall birds) ?houses)
-            (member (_ swede _ _ dogs) ?houses)
-            (goal next_to (_ _ _ blends _) (_ _ _ _ cats) ?houses)
+            (member (_ swede _ _ dogs) ?houses)</code></pre></div>
+<p><strong>Check the final neighbors</strong></p><div class="codebox"><pre><code>            (goal next_to (_ _ _ blends _) (_ _ _ _ cats) ?houses)
             (goal next_to (_ _ _ _ horses) (_ _ _ dunhill _) ?houses)
-            (goal next_to (_ _ water _ _) (_ _ _ blends _) ?houses)))
-
-    (def einstein_program
+            (goal next_to (_ _ water _ _) (_ _ _ blends _) ?houses)))</code></pre></div>
+<p><strong>Collect position and direction clauses</strong></p><div class="codebox"><pre><code>    (def einstein_program
         (program
             first_position third_position
-            left_of_adjacent left_of_later
-            next_to_left_right next_to_right_left next_to_later
-            einstein_rule))
-
-    (
+            left_of_adjacent left_of_later</code></pre></div>
+<p><strong>Add neighbors and solution</strong></p><div class="codebox"><pre><code>            next_to_left_right next_to_right_left next_to_later
+            einstein_rule))</code></pre></div>
+<p><strong>Ask for all houses</strong></p><div class="codebox"><pre><code>    (
         (solve einstein_program
             (?houses)
-            (goal solution ?houses))
-
-        (solve einstein_program
+            (goal solution ?houses))</code></pre></div>
+<p><strong>Ask for two residents</strong></p><div class="codebox"><pre><code>        (solve einstein_program
             (?water_drinker ?zebra_owner)
             (goal solution ?houses)
             (member (_ ?water_drinker water _ _) ?houses)
-            (member (_ ?zebra_owner _ _ zebra) ?houses))
-    )
-)
-</code></pre></div></details></section>
+            (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div>
+<p><strong>Close the result list and do</strong></p><div class="codebox"><pre><code>    )
+)</code></pre></div>
+</details></section>
 <section id="scope"><div class="num">07</div><h2>Implementation boundaries</h2><p>The Haskell solver uses SLD resolution, unification with an occurs check, and depth first search. <code>member</code> visits the known list spine. <code>permute</code> requires a complete finite list on at least one side. Neither operation implements general constraint propagation.</p><p><a href="logic-implementations.en.html">Compare the engines</a></p></section>
 <section id="variable-scope"><div class="num">REF</div><h2>Variable scope</h2><h3>Query scope</h3><p>All goals in one solve share named variables. In the example, both member goals use the same ?houses. The projection lists only the variables to return. A separate solve starts a separate search with a new substitution.</p><div class="codebox"><pre><code>(solve einstein_program (?water_drinker ?zebra_owner)
     (goal solution ?houses)
@@ -164,19 +146,14 @@
     (fact first_position ?element (?element | _)))</code></pre></div><h3>Bindings and answers</h3><p>A substitution belongs to a search branch. Failed branches discard their bindings. The solver follows bindings to produce the answer fields requested in the projection. Unrequested variables can still constrain the answer.</p><div class="codebox"><pre><code>(equal ?channel CH4)
 (equal ?channel CH5) ; fails</code></pre></div></section><section id="left-walkthrough"><div class="num">REF</div><h2>A complete left_of walkthrough</h2><h3>Read the code first</h3><div class="codebox"><pre><code>(fact left_of ?left ?right (?left ?right | _))
 (rule (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))
-
-; Request
-(goal left_of green white (red green white))</code></pre></div><ol><li><p>Start with the request to find green immediately before white in (red green white). The two requested values are green and white.</p></li><li><p>Try the adjacent-pair fact. Its list pattern is (?left ?right | _). The first two elements are red and green. Matching ?left with green would require red = green, which fails.</p></li><li><p>Try the recursive rule. Its list pattern is (_ | ?tail). The first element red matches _. The remaining list (green white) binds ?tail. The requested values remain green and white.</p></li><li><p>The rule body asks (goal left_of green white (green white)). This is the same relation with a shorter list.</p></li><li><p>Try the fact again. The first element green matches green. The second element white matches white. The remaining empty list matches _. The fact succeeds.</p></li><li><p>The rule body has no goals left. Therefore the original request succeeds. If the list were (green red white), the request would fail because green and white are not adjacent.</p></li></ol></section><section id="glossary"><div class="num">REF</div><h2>Detailed beginner reference</h2><p>Read each example as a small request or definition. The explanations use the exact form names from the Glue Einstein program.</p><nav aria-label="Reference"><ul><li><a href="#ref-0">fact</a></li><li><a href="#ref-1">rule</a></li><li><a href="#ref-2">goal</a></li><li><a href="#ref-3">left_of / next_to</a></li><li><a href="#ref-4">permute</a></li><li><a href="#ref-5">member</a></li><li><a href="#ref-6">program</a></li><li><a href="#ref-7">solve</a></li><li><a href="#ref-8">?name</a></li><li><a href="#ref-9">_</a></li><li><a href="#ref-10">equal</a></li><li><a href="#ref-11">predicate</a></li><li><a href="#ref-12">term</a></li><li><a href="#ref-13">|</a></li><li><a href="#ref-14">substitution / backtracking</a></li></ul></nav><article id="ref-0"><h3>fact</h3><p>A fact is a statement the program accepts whenever its arguments match. Think of a fact as a pattern and a name for that pattern. A fact has no body goals to prove.</p><p>In this example first_position has two arguments. The first is an element to find. The second is a list to inspect. The pattern (?element | _) means a list whose first element is ?element and whose remaining part can be anything.</p><p>Suppose the call asks whether norwegian is first in (norwegian dane brit). Match ?element with norwegian. Match the first list element with the same norwegian. The remaining list (dane brit) matches _. The fact succeeds.</p><p>With (dane norwegian brit), the first element is dane. It cannot match the requested norwegian. This fact fails. It never searches the second position. A fact can contain variables and still be a fact.</p><div class="codebox"><pre><code>(fact first_position ?element (?element | _))
+    (goal left_of ?left ?right ?tail))</code></pre></div><p>Now ask for green immediately before white.</p><div class="codebox"><pre><code>(goal left_of green white (red green white))</code></pre></div><ol><li><p>Start with the request to find green immediately before white in (red green white). The two requested values are green and white.</p></li><li><p>Try the adjacent-pair fact. Its list pattern is (?left ?right | _). The first two elements are red and green. Matching ?left with green would require red = green, which fails.</p></li><li><p>Try the recursive rule. Its list pattern is (_ | ?tail). The first element red matches _. The remaining list (green white) binds ?tail. The requested values remain green and white.</p></li><li><p>The rule body asks (goal left_of green white (green white)). This is the same relation with a shorter list.</p></li><li><p>Try the fact again. The first element green matches green. The second element white matches white. The remaining empty list matches _. The fact succeeds.</p></li><li><p>The rule body has no goals left. Therefore the original request succeeds. If the list were (green red white), the request would fail because green and white are not adjacent.</p></li></ol></section><section id="glossary"><div class="num">REF</div><h2>Detailed beginner reference</h2><p>Read each example as a small request or definition. The explanations use the exact form names from the Glue Einstein program.</p><nav aria-label="Reference"><ul><li><a href="#ref-0">fact</a></li><li><a href="#ref-1">rule</a></li><li><a href="#ref-2">goal</a></li><li><a href="#ref-3">left_of / next_to</a></li><li><a href="#ref-4">permute</a></li><li><a href="#ref-5">member</a></li><li><a href="#ref-6">program</a></li><li><a href="#ref-7">solve</a></li><li><a href="#ref-8">?name</a></li><li><a href="#ref-9">_</a></li><li><a href="#ref-10">equal</a></li><li><a href="#ref-11">predicate</a></li><li><a href="#ref-12">term</a></li><li><a href="#ref-13">|</a></li><li><a href="#ref-14">substitution / backtracking</a></li></ul></nav><article id="ref-0"><h3>fact</h3><p>A fact is a statement the program accepts whenever its arguments match. Think of a fact as a pattern and a name for that pattern. A fact has no body goals to prove.</p><p>In this example first_position has two arguments. The first is an element to find. The second is a list to inspect. The pattern (?element | _) means a list whose first element is ?element and whose remaining part can be anything.</p><p>Suppose the call asks whether norwegian is first in (norwegian dane brit). Match ?element with norwegian. Match the first list element with the same norwegian. The remaining list (dane brit) matches _. The fact succeeds.</p><p>With (dane norwegian brit), the first element is dane. It cannot match the requested norwegian. This fact fails. It never searches the second position. A fact can contain variables and still be a fact.</p><div class="codebox"><pre><code>(fact first_position ?element (?element | _))
 
 (goal first_position norwegian (norwegian dane brit))
 (goal first_position norwegian (dane norwegian brit))</code></pre></div></article><article id="ref-1"><h3>rule</h3><p>A rule has a head and a body. The head names the relation we want to establish. The body lists the goals that must all succeed for the head to succeed.</p><p>Read left_of_later as follows. To find ?left immediately before ?right in a list, split the list into one first element and ?tail. Ignore that first element with _. Then ask for left_of on ?tail. The same ?left and ?right are passed to the smaller search.</p><p>For (red green white), searching for green immediately before white can skip red. The tail becomes (green white). The adjacent-pair fact can now match green and white. The recursive rule itself does not directly prove the pair.</p><p>If the list becomes empty, the head pattern (_ | ?tail) cannot match. This branch ends. If a pair matches earlier, the solver can also try later positions when more answers are requested.</p><div class="codebox"><pre><code>(rule
     (left_of ?left ?right (_ | ?tail))
     (goal left_of ?left ?right ?tail))</code></pre></div></article><article id="ref-2"><h3>goal</h3><p>A goal is a request that the solver must satisfy. The form goal builds a request to call a named relation. The first item after goal is the relation name. The remaining items are its arguments in order.</p><p>For first_position the first argument is the desired element and the second is the list. The solver looks through the program for heads named first_position with two arguments. It tries to match their arguments with the request.</p><p>A goal is not a Boolean value computed when the form is written. During solve it can succeed with bindings, fail, or produce several alternatives. Goals in a rule body and a query are processed from left to right.</p><div class="codebox"><pre><code>(goal first_position (_ norwegian _ _ _) ?houses)</code></pre></div></article><article id="ref-3"><h3>left_of / next_to</h3><p>left_of means immediately to the left in the ordered list. It does not mean anywhere earlier. The fact matches the first two elements in the given order. The recursive rule skips one element and tries again on the tail.</p><p>next_to means adjacent in either order. Its first fact matches (?left ?right | _). Its second matches (?right ?left | _). Its recursive rule searches the tail. These are three alternative clauses for the same relation.</p><p>For (yellow blue red green white), next_to red blue succeeds using the reversed-order fact on the tail (blue red green white). left_of red blue fails because red is not immediately before blue. left_of green white succeeds after skipping the earlier elements.</p><p>The names left_of_adjacent and left_of_later in the example are Glue bindings holding clauses. The relation called by goal is left_of in both clauses. A Glue binding name does not change the relation name inside its clause.</p><div class="codebox"><pre><code>(fact left_of ?left ?right (?left ?right | _))
 (rule (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))
-
-(fact next_to ?left ?right (?left ?right | _))
+    (goal left_of ?left ?right ?tail))</code></pre></div><p>Allow both directions by adding two facts.</p><div class="codebox"><pre><code>(fact next_to ?left ?right (?left ?right | _))
 (fact next_to ?left ?right (?right ?left | _))</code></pre></div></article><article id="ref-4"><h3>permute</h3><p>A permutation is a rearrangement of the same elements. For (red blue), the permutations are (red blue) and (blue red). The elements are kept, but their positions can change.</p><p>permute takes two list terms. In the puzzle the first is a complete list of five colors. The second contains five variables for the five house positions. The solver tries each rearrangement and unifies it with the second list.</p><p>For one candidate, ?c1 may become red and ?c2 blue. Later goals can reject that candidate. The solver then tries another arrangement. With five distinct colors there are 120 permutations before other clues are considered.</p><p>The actual form is permute. The implementation needs at least one complete finite list. Repeated input values can yield duplicate arrangements. It does not automatically impose the other puzzle clues.</p><div class="codebox"><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))</code></pre></div></article><article id="ref-5"><h3>member</h3><p>member asks whether an element matches an item in a list. The first argument is the element or pattern. The second is the list. The solver tries each known list element in turn.</p><p>In the puzzle a house is a five-element list in the order color, nationality, drink, brand, pet. The pattern (red brit _ _ _) requires red in position one and brit in position two. The other three positions can contain anything.</p><p>Imagine ?houses is ((blue dane tea blends horses) (red brit milk pall_mall birds)). The first row fails because blue differs from red. The second row matches. Each _ can match its corresponding value independently.</p><p>A named variable in the pattern receives the matching value. If several rows match, each can produce an answer. This implementation walks the known list portion and stops at an empty or unknown tail.</p><div class="codebox"><pre><code>(member (red brit _ _ _) ?houses)
 (member (_ ?water_drinker water _ _) ?houses)</code></pre></div></article><article id="ref-6"><h3>program</h3><p>A program is the collection of clauses the solver may use. A clause is a fact or a rule. The program stores them in order so the solver can try matching heads.</p><p>In the example, def gives Glue names to individual clauses. program evaluates those names and collects their clause values. The name einstein_program then refers to the resulting program value.</p><p>Creating a program does not solve the puzzle. It makes the definitions available to solve. If a relation has several clauses, their order affects the order in which the solver explores them.</p><p>A rule may call another relation only by its relation name and arguments. Include the helper clauses in the program so those calls can be resolved.</p><div class="codebox"><pre><code>(def einstein_program
     (program first_position third_position

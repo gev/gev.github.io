@@ -1,454 +1,210 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Prolog in Haskell</title><link rel="alternate" hreflang="ru" href="einstein-prolog-haskell.ru.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"></head><body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group"><a href="#left-walkthrough">A complete left_of walkthrough</a><a href="#variable-scope">Variable scope</a><a href="#glossary">Term reference</a><a href="#overview">Overview</a><a href="#terms">Terms</a><a href="#clauses">Clauses</a><a href="#unify">Unification</a><a href="#search">Search</a><a href="#unify-trace">Unification trace</a><a href="#backtrack">Backtracking</a><a href="#builtins">Built in goals</a><a href="#example">Example</a><a href="#projection">Projection</a><a href="#run">Run</a></div></details><a class="glue-site-language" href="einstein-prolog-haskell.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
-<div class="hero"><div class="eyebrow">PROLOG · HASKELL</div><h1>Prolog in Haskell</h1><p>Follow the current solver from terms to answers.</p></div><div class="layout"><aside class="toc"><a href="#left-walkthrough">A complete left_of walkthrough</a><a href="#variable-scope">Variable scope</a><a href="#glossary">Term reference</a><b>ON THIS PAGE</b><a href="#overview">The engine behind the query</a><a href="#terms">Terms and variables</a><a href="#clauses">Predicates and clauses</a><a href="#unify">Unification and substitutions</a><a href="#search">Resolution and built in goals</a><a href="#example">The Einstein program</a><a href="#run">Run from Glue</a></aside><main><section id="overview"><div class="num">01</div><h2>The engine behind the query</h2><p>The current implementation lives in <code>glue/haskell/logic</code>. The Einstein program is authored in Glue. Haskell implements terms, clauses, substitutions, unification and search.</p></section>
-<section id="terms"><div class="num">02</div><h2>Terms and variables</h2><p>A term is a variable, an atom or a structure. Names identify variables in a clause; fresh identities separate successive uses of the same clause. Lists use cons and nil internally.</p><div class="codebox"><pre><code>{- | First-order terms: the expressions that denote objects in a logical domain.
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Prolog in Haskell</title><link rel="alternate" hreflang="ru" href="einstein-prolog-haskell.ru.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"></head><body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group"><a href="#overview">A question with two answers to find</a><a href="#terms">What can fill a blank?</a><a href="#lists">How a list comes apart</a><a href="#clauses">Facts, rules and calls</a><a href="#left-walkthrough">Trace the recursive call</a><a href="#freshening">Why the two tails differ</a><a href="#unify">How matching records a value</a><a href="#search">How the solver chooses a branch</a><a href="#backtrack">Why a failed guess disappears</a><a href="#example">Five rows, five columns</a><a href="#builtins">Trying arrangements</a><a href="#unify-trace">Reading a clue field by field</a><a href="#projection">Extracting the two names</a><a href="#run">Run the complete example</a></div></details><a class="glue-site-language" href="einstein-prolog-haskell.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
+<div class="hero"><div class="eyebrow">PROLOG · HASKELL</div><h1>Prolog in Haskell</h1><p>Solve the Einstein puzzle one goal at a time.</p></div><div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#overview">A question with two answers to find</a><a href="#terms">What can fill a blank?</a><a href="#lists">How a list comes apart</a><a href="#clauses">Facts, rules and calls</a><a href="#left-walkthrough">Trace the recursive call</a><a href="#freshening">Why the two tails differ</a><a href="#unify">How matching records a value</a><a href="#search">How the solver chooses a branch</a><a href="#backtrack">Why a failed guess disappears</a><a href="#example">Five rows, five columns</a><a href="#builtins">Trying arrangements</a><a href="#unify-trace">Reading a clue field by field</a><a href="#projection">Extracting the two names</a><a href="#run">Run the complete example</a></aside><main><section id="overview"><div class="num">01</div><h2>A question with two answers to find</h2>
+<p>Five houses stand in a row. Each has a different color. Each resident has a nationality, a drink, a cigarette brand and a pet. Each value occurs once in its category. Who drinks water? Who owns the zebra?</p>
+<p>The Haskell program builds a description of the puzzle. The solver tries arrangements. We will first ask about two colors, then use the same operations on whole houses. The short excerpts below illustrate individual steps. The full program appears at the end.</p>
+</section>
+<section id="terms"><div class="num">02</div><h2>What can fill a blank?</h2>
+<p>A term represents a piece of data. Here String is the type of the labels. An atom names a fixed value. A variable names a blank that can be filled during search. A structure groups terms under a label.</p>
+<div class="codebox"><pre><code>type T = Term String
+red = atom &quot;red&quot;
+color = var &quot;color&quot;
+pair = struct &quot;pair&quot; [color, red]</code></pre></div>
+<p>The Haskell name color always refers to the same term. A solution records separately what the logical variable inside it stands for. Two different solutions can therefore give it different colors.</p>
+</section>
+<section id="lists"><div class="num">03</div><h2>How a list comes apart</h2>
+<div class="codebox"><pre><code>cons x xs = struct &quot;cons&quot; [x,xs]
+list = foldr cons (atom &quot;nil&quot;)</code></pre></div>
+<p>Think of cons as a pair. Its first part is one item, its second part is the rest of the list. The atom nil marks the end. Starting at the right, foldr attaches each item to the front of the result.</p>
+<div class="codebox"><pre><code>list [atom &quot;red&quot;, atom &quot;blue&quot;]
+-- = cons (atom &quot;red&quot;)
+--     (cons (atom &quot;blue&quot;) (atom &quot;nil&quot;))</code></pre></div>
+<p>The square brackets hold a Haskell list. The helper list builds a logical term. Splitting it once gives red and a one-item list containing blue. Splitting again gives blue and nil.</p>
+</section>
+<section id="clauses"><div class="num">04</div><h2>Facts, rules and calls</h2>
+<p>A predicate has a name and ordered arguments. Here left takes three arguments. Does x come immediately before y in the given list? The fact below covers the case where the pair starts at the first position.</p>
+<div class="codebox"><pre><code>fact (predicate &quot;left&quot; [x,y,cons x (cons y rest)])</code></pre></div>
+<p>Reading from the outside in, the first item must match x. The next must match y. The rest can be empty or contain more items. A fact succeeds as soon as its head matches. A rule adds conditions.</p>
+<div class="codebox"><pre><code>rule (predicate &quot;left&quot; [x,y,cons skip rest])
+     [call &quot;left&quot; [x,y,rest]]</code></pre></div>
+<p>The first argument of rule is its head. The second is the list of goals in its body. Here skip takes the first item. The body asks the same question about rest. The two clauses offer alternatives. Within one body every goal must succeed.</p>
+</section>
+<section id="left-walkthrough"><div class="num">05</div><h2>Trace the recursive call</h2>
+<div class="codebox"><pre><code>call &quot;left&quot;
+  [ atom &quot;green&quot;, atom &quot;white&quot;
+  , list (map atom [&quot;red&quot;,&quot;green&quot;,&quot;white&quot;])
+  ]</code></pre></div>
+<p>1. The fact tries the first pair, red and green. Its first item must be green, so this attempt fails. The solver tries the rule on the original list.</p>
+<p>2. The rule binds skip to red and rest to the list containing green and white. It calls left again with those two items. The original list stays intact.</p>
+<p>3. The fact now matches green followed by white. Its own rest is empty. The inner call succeeds, completing the outer rule. With green, red, white the only pairs would be green–red and red–white. Neither works.</p>
+</section>
+<section id="freshening"><div class="num">06</div><h2>Why the two tails differ</h2>
+<p>The outer rest contains two items. The inner rest contains zero. If both used the same variable, the solver would have to equate lists of different lengths. Before trying a clause, freshenClause gives each variable a new identity.</p>
+<div class="codebox"><pre><code>var &quot;rest&quot;
+Var (FreshVariable 7)</code></pre></div>
+<p>These illustrate a source name and one possible internal identity. A renaming table covers both head and body. Repeated x inside one invocation still means the same value. The next invocation gets a separate table.</p>
+</section>
+<section id="unify"><div class="num">07</div><h2>How matching records a value</h2>
+<div class="codebox"><pre><code>equal (var &quot;x&quot;) (var &quot;y&quot;)
+equal (var &quot;y&quot;) (atom &quot;green&quot;)</code></pre></div>
+<p>These two goals together first link x and y. The second fixes y to green. The substitution is a list of variable–term pairs. Following x leads to y and then green. The function reify follows these links even inside nested structures.</p>
+<div class="codebox"><pre><code>equal (var &quot;x&quot;) (list [var &quot;x&quot;])</code></pre></div>
+<p>This separate example fails the occurs check. Replacing x by a list containing x would require another copy inside it forever. The solver only accepts finite terms. A failed match returns Nothing. Success returns Just with the updated substitution.</p>
+</section>
+<section id="search"><div class="num">08</div><h2>How the solver chooses a branch</h2>
+<div class="codebox"><pre><code>solve programValue goals =
+  resolve programValue goals [] 0</code></pre></div>
+<p>The empty list starts the search with no bindings. Zero is the first fresh variable number. In SLD resolution the solver selects the first goal. For a call it tries clauses in order, checking name, argument count and each pair of arguments.</p>
+<div class="codebox"><pre><code>clauseBody freshClause &lt;&gt; rest</code></pre></div>
+<p>The operator joins two Haskell lists. The goals of the chosen rule come before the remaining query goals. A fact contributes an empty list. When no goals remain, the current substitution is one answer.</p>
+</section>
+<section id="backtrack"><div class="num">09</div><h2>Why a failed guess disappears</h2>
+<div class="codebox"><pre><code>let x = var &quot;x&quot;
+in solve (program [])
+     [ Member &quot;cons&quot; &quot;nil&quot; x (list [red,blue])
+     , equal x blue
+     ]</code></pre></div>
+<p>Here red and blue stand for the corresponding atoms. Member first binds x to red. The equality fails. The solver goes back to the substitution from before that choice and tries blue. Equality now succeeds. This return to a previous choice is backtracking.</p>
+<p>The solver explores each branch in depth before moving on. Haskell can produce the first answer before computing the rest. An infinite first branch can prevent later answers from appearing.</p>
+</section>
+<section id="example"><div class="num">10</div><h2>Five rows, five columns</h2>
+<div class="codebox"><pre><code>rows = [list [var [c,i] | c &lt;- &quot;cndsp&quot;]
+       | i &lt;- &quot;12345&quot;]</code></pre></div>
+<p>Read the outer loop first. Each digit chooses a house from left to right. The inner loop names its color, nationality, drink, smoking brand and pet. House three contains c3, n3, d3, s3 and p3. Each is a separate unknown.</p>
+<div class="codebox"><pre><code>column c = [var [c,i] | i &lt;- &quot;12345&quot;]</code></pre></div>
+<p>The color column contains c1 through c5. Its third entry and the first field of house three have exactly the same variable name, c3. This is how filling a column updates the information available about each row.</p>
+</section>
+<section id="builtins"><div class="num">11</div><h2>Trying arrangements</h2>
+<div class="codebox"><pre><code>shuffle c values = Permute &quot;cons&quot; &quot;nil&quot;
+  (list (map atom (words values))) (list (column c))</code></pre></div>
+<p>words splits a string at spaces. map atom turns each word into a constant. Permute tries every ordering of a complete finite list and matches it against the other side. Five distinct colors give 5 × 4 × 3 × 2 × 1 = 120 orders.</p>
+<div class="codebox"><pre><code>shuffle &#x27;c&#x27; &quot;red green white yellow blue&quot;
+shuffle &#x27;n&#x27; &quot;brit swede dane norwegian german&quot;</code></pre></div>
+<p>If neither side has a known end, Permute gives no answers. Member can still inspect the known prefix of a list. The puzzle checks the first two columns before generating drinks, so a failed nationality clue saves all the work on later columns.</p>
+</section>
+<section id="unify-trace"><div class="num">12</div><h2>Reading a clue field by field</h2>
+<div class="codebox"><pre><code>member (patternRow &quot;1&quot;
+  [(0,atom &quot;red&quot;), (1,atom &quot;brit&quot;)])</code></pre></div>
+<p>Field numbers start at zero. This clue fixes color and nationality in one row. The tag 1 distinguishes the unused variables of this pattern from those of other clues. It says nothing about the house number.</p>
+<div class="codebox"><pre><code>field i = case lookup i fields of
+  Just value -&gt; value
+  Nothing -&gt; var (tag ++ &quot;_&quot; ++ show i)</code></pre></div>
+<p>For field 2 the lookup finds no drink. The helper creates the variable 1_2. In the red house that variable matches milk. Fields 3 and 4 independently match pall_mall and birds. A blue house fails immediately at field 0.</p>
+<div class="codebox"><pre><code>equal (column &#x27;d&#x27; !! 2) (atom &quot;milk&quot;)</code></pre></div>
+<p>Here the index selects a house within the drink column. Index 2 picks d3. The clue puts milk in the middle house. Together with the coffee clue this excludes green from position three.</p>
+</section>
+<section id="projection"><div class="num">13</div><h2>Extracting the two names</h2>
+<div class="codebox"><pre><code>who = var &quot;drinker&quot;
+owner = var &quot;owner&quot;</code></pre></div>
+<p>The solution goal binds the street to five rows. Both searches below inspect that same street. They put a variable in field 1, the nationality, and a known value in the field for drink or pet.</p>
+<div class="codebox"><pre><code>query =
+  [ call &quot;solution&quot; [street]
+  , member (patternRow &quot;w&quot; [(1,who),(2,atom &quot;water&quot;)])
+  , member (patternRow &quot;z&quot; [(1,owner),(4,atom &quot;zebra&quot;)])
+  ]</code></pre></div>
+<p>Water appears in the first house, so who becomes norwegian. The fourth house has the zebra, so owner becomes german. We select these two bindings from each successful substitution s. This selection is called projection.</p>
+<div class="codebox"><pre><code>[(reify who s, reify owner s) | s &lt;- solve db query]</code></pre></div>
+</section>
+<section id="run"><div class="num">14</div><h2>Run the complete example</h2>
+<p>The blocks below form one file. Keep their order and indentation. To run it locally, save them as Einstein.hs beside src in haskell/logic and run the commands below.</p><details id="full-example"><summary>Complete program in reading order</summary><p><strong>Module and terms</strong></p><div class="codebox"><pre><code>module Main where
 
-An atom is a constant. A structure is a function symbol applied to an
-ordered list of argument terms. A variable is a placeholder that may be
-bound by unification. Terms are finite syntax trees, not evaluated host
-values. For instance, @sensor(room1)@ is a term if @sensor@ is a function
-symbol and @room1@ is an atom. Terms are the arguments inside predicates; by
-themselves, they are not statements that can be true or false.
--}
-module Logic.Prolog.Term (
-    Variable,
-    Term (..),
-    var,
-    atom,
-    struct,
-)
-where
+import Logic.Prolog.Term
+import Logic.Prolog.Predicate
+import Logic.Prolog.Clause</code></pre></div>
+<p><strong>Search and answers</strong></p><div class="codebox"><pre><code>import Logic.Prolog.Goal
+import Logic.Prolog.Program
+import Logic.Prolog.Solver
+import Logic.Prolog.Substitution</code></pre></div>
+<p><strong>One list cell</strong></p><div class="codebox"><pre><code>type T = Term String
 
-import Logic.Prolog.Variable (Variable (..))
-
-data Term symbol
-    = -- | An unknown term that unification may bind to another term.
-      Var Variable
-    | -- | A domain constant with no arguments, such as @room1@ or @red@.
-      Atom symbol
-    | -- | A function symbol applied to ordered argument terms, such as @sensor(room1)@.
-      Struct symbol [Term symbol]
-    deriving stock (Eq, Show)
-
-{- | Represent a logical variable by a readable name. Equal names identify
-the same unknown within a clause or query; the spelling does not constrain
-what value the variable may take.
--}
-var :: String -&gt; Term symbol
-var = Var . NamedVariable
-
--- | Represent a constant: a term naming one particular domain object.
-atom :: symbol -&gt; Term symbol
-atom = Atom
-
-{- | Represent a structured term. The symbol identifies the constructor and
-the list gives its ordered arguments; unification requires matching symbols
-and argument counts before comparing those arguments.
--}
-struct :: symbol -&gt; [Term symbol] -&gt; Term symbol
-struct = Struct
-</code></pre></div><div class="codebox"><pre><code>{- | Identities for variables in first-order formulas.
-
-A variable is a logical placeholder, not a value from the domain. Its name
-is only a convenient way to say that several occurrences refer to the same
-unknown. Variable names are scoped by a clause or query.
--}
-module Logic.Prolog.Variable (Variable (..)) where
-
-data Variable
-    = -- | A source-level name, shared by matching occurrences in one clause or query.
-      NamedVariable String
-    | -- | A solver-generated identity used to standardize a clause apart at each invocation.
-      FreshVariable Int
-    deriving stock (Eq, Ord, Show)
-</code></pre></div></section>
-<section id="clauses"><div class="num">03</div><h2>Predicates and clauses</h2><p>A predicate has a name and ordered arguments. A clause has a head and a list of goals. An empty body makes it a fact.</p><div class="codebox"><pre><code>{- | Definite Horn clauses: the rule format that gives this kernel its
-Prolog-like inference model.
-
-A clause @head :- body1, ..., bodyN@ states that its head follows whenever
-every body goal holds. Variables are implicitly universally quantified over
-the entire clause. Operationally, a resolver may use the clause to replace a
-call matching the head with the body goals. An empty body denotes a fact: a
-head asserted without premises.
--}
-module Logic.Prolog.Clause (
-    Clause (..),
-    fact,
-    rule,
-)
-where
-
-import Logic.Prolog.Goal (Goal)
-import Logic.Prolog.Predicate (Predicate)
-
-data Clause symbol
-    = -- | A logical implication with one conclusion and zero or more premises.
-      Clause
-      { clauseHead :: Predicate symbol
-    -- ^ The conclusion that this rule can establish.
-      , clauseBody :: [Goal symbol]
-    -- ^ The premises that must all be established before the head follows.
-      }
-    deriving stock (Eq, Show)
-
--- | Assert a predicate as a fact by constructing a clause with no premises.
-fact :: Predicate symbol -&gt; Clause symbol
-fact headPredicate = Clause headPredicate []
-
--- | State an inference rule: the head follows when every body goal succeeds.
-rule :: Predicate symbol -&gt; [Goal symbol] -&gt; Clause symbol
-rule = Clause
-</code></pre></div></section>
-<section id="unify"><div class="num">04</div><h2>Unification and substitutions</h2><p>Unification extends a substitution when terms match. The occurs check rejects a variable bound to a term containing itself. Reification follows bindings recursively.</p><details><summary>Unification source</summary><div class="codebox"><pre><code>{- | First-order unification over finite terms.
-
-Unification is the central matching operation in logic programming. Given
-two terms and existing knowledge, it either finds a substitution that makes
-them structurally identical or reports failure. For example, unifying
-@pair(X, a)@ with @pair(b, Y)@ yields bindings for both variables. Symbols and
-structure shape must agree; variables can be bound to terms.
-
-This implementation uses the occurs check, so a variable cannot be bound to
-a structure containing itself. The term model is finite trees, not rational
-trees.
--}
-module Logic.Prolog.Unification (unify) where
-
-import Logic.Prolog.Substitution (Substitution)
-import Logic.Prolog.Term (Term (..), Variable)
-
-{- | Extend the current substitution, if possible, so that the two terms
-become identical. &#x27;Nothing&#x27; means no finite-tree unifier exists.
--}
-unify :: (Eq symbol) =&gt; Substitution symbol -&gt; Term symbol -&gt; Term symbol -&gt; Maybe (Substitution symbol)
-unify substitution left right =
-    case (walk substitution left, walk substitution right) of
-        -- The same variable is already equal to itself. Two different
-        -- variables can be made equal by linking one to the other.
-        (Var leftVariable, Var rightVariable)
-            | leftVariable == rightVariable -&gt; Just substitution
-            | otherwise -&gt; Just ((leftVariable, Var rightVariable) : substitution)
-        -- A variable can stand for any term, provided the occurs check allows
-        -- that binding.
-        (Var variable, term) -&gt; bind variable term
-        (term, Var variable) -&gt; bind variable term
-        -- Constants have no internal structure to solve: their symbols must
-        -- be equal.
-        (Atom leftAtom, Atom rightAtom)
-            | leftAtom == rightAtom -&gt; Just substitution
-            | otherwise -&gt; Nothing
-        -- Equal function symbols and arities reduce the problem to unifying
-        -- each pair of corresponding arguments.
-        (Struct leftName leftArgs, Struct rightName rightArgs)
-            | leftName == rightName &amp;&amp; length leftArgs == length rightArgs -&gt;
-                unifyPairs substitution (zip leftArgs rightArgs)
-            | otherwise -&gt; Nothing
-        -- Different term constructors (for example, an atom and a structure)
-        -- cannot denote the same syntactic term in this model.
-        _ -&gt; Nothing
+cons :: T -&gt; T -&gt; T
+cons x xs = struct &quot;cons&quot; [x,xs]</code></pre></div>
+<p><strong>Build a list</strong></p><div class="codebox"><pre><code>list :: [T] -&gt; T
+list = foldr cons (atom &quot;nil&quot;)</code></pre></div>
+<p><strong>Immediate left neighbor</strong></p><div class="codebox"><pre><code>adjacency :: [Clause String]
+adjacency =
+  [ fact (predicate &quot;left&quot; [x,y,cons x (cons y rest)])
+  , rule (predicate &quot;left&quot; [x,y,cons skip rest])
+         [call &quot;left&quot; [x,y,rest]]</code></pre></div>
+<p><strong>Both directions</strong></p><div class="codebox"><pre><code>  , rule (predicate &quot;near&quot; [x,y,z]) [call &quot;left&quot; [x,y,z]]
+  , rule (predicate &quot;near&quot; [x,y,z]) [call &quot;left&quot; [y,x,z]]
+  ]
   where
-    bind variable term
-        -- Reject X = f(X): satisfying it would require an infinite term
-        -- f(f(f(...))).
-        | occursIn substitution variable term = Nothing
-        | otherwise = Just ((variable, term) : substitution)
-
-{- | Unify corresponding arguments of two structures. Each equation is solved
-under bindings from all earlier equations, because one binding can affect
-later arguments.
--}
-unifyPairs :: (Eq symbol) =&gt; Substitution symbol -&gt; [(Term symbol, Term symbol)] -&gt; Maybe (Substitution symbol)
-unifyPairs = foldl step . Just
+    [x,y,z,skip,rest] = map var [&quot;x&quot;,&quot;y&quot;,&quot;z&quot;,&quot;skip&quot;,&quot;rest&quot;]</code></pre></div>
+<p><strong>Five positions</strong></p><div class="codebox"><pre><code>column :: Char -&gt; [T]
+column c = [var [c,i] | i &lt;- &quot;12345&quot;]</code></pre></div>
+<p><strong>Permutations</strong></p><div class="codebox"><pre><code>shuffle :: Char -&gt; String -&gt; Goal String
+shuffle c values = Permute &quot;cons&quot; &quot;nil&quot;
+  (list (map atom (words values))) (list (column c))</code></pre></div>
+<p><strong>Street variable</strong></p><div class="codebox"><pre><code>street :: T
+street = var &quot;houses&quot;</code></pre></div>
+<p><strong>Start the solution rule</strong></p><div class="codebox"><pre><code>solution :: Clause String
+solution = rule (predicate &quot;solution&quot; [street])
+  [ equal street (list rows)
+  , shuffle &#x27;c&#x27; &quot;red green white yellow blue&quot;
+  , shuffle &#x27;n&#x27; &quot;brit swede dane norwegian german&quot;</code></pre></div>
+<p><strong>The Brit and the Norwegian</strong></p><div class="codebox"><pre><code>  , member (patternRow &quot;1&quot; [(0,atom &quot;red&quot;), (1,atom &quot;brit&quot;)])
+  , equal (column &#x27;n&#x27; !! 0) (atom &quot;norwegian&quot;)</code></pre></div>
+<p><strong>The blue house</strong></p><div class="codebox"><pre><code>  , call &quot;near&quot;
+      [ patternRow &quot;2&quot; [(1,atom &quot;norwegian&quot;)]
+      , patternRow &quot;3&quot; [(0,atom &quot;blue&quot;)]
+      , street
+      ]</code></pre></div>
+<p><strong>Green before white</strong></p><div class="codebox"><pre><code>  , call &quot;left&quot;
+      [ patternRow &quot;17&quot; [(0,atom &quot;green&quot;)]
+      , patternRow &quot;18&quot; [(0,atom &quot;white&quot;)]
+      , street
+      ]</code></pre></div>
+<p><strong>Drinks</strong></p><div class="codebox"><pre><code>  , shuffle &#x27;d&#x27; &quot;tea coffee milk beer water&quot;
+  , member (patternRow &quot;4&quot; [(0,atom &quot;green&quot;), (2,atom &quot;coffee&quot;)])
+  , member (patternRow &quot;5&quot; [(1,atom &quot;dane&quot;), (2,atom &quot;tea&quot;)])
+  , equal (column &#x27;d&#x27; !! 2) (atom &quot;milk&quot;)</code></pre></div>
+<p><strong>Brands</strong></p><div class="codebox"><pre><code>  , shuffle &#x27;s&#x27; &quot;pall_mall dunhill blends blue_master prince&quot;
+  , member (patternRow &quot;6&quot; [(0,atom &quot;yellow&quot;), (3,atom &quot;dunhill&quot;)])
+  , member (patternRow &quot;7&quot; [(2,atom &quot;beer&quot;), (3,atom &quot;blue_master&quot;)])
+  , member (patternRow &quot;8&quot; [(1,atom &quot;german&quot;), (3,atom &quot;prince&quot;)])</code></pre></div>
+<p><strong>Pets</strong></p><div class="codebox"><pre><code>  , shuffle &#x27;p&#x27; &quot;birds cats horses dogs zebra&quot;
+  , member (patternRow &quot;9&quot; [(3,atom &quot;pall_mall&quot;), (4,atom &quot;birds&quot;)])
+  , member (patternRow &quot;10&quot; [(1,atom &quot;swede&quot;), (4,atom &quot;dogs&quot;)])</code></pre></div>
+<p><strong>Blends and cats</strong></p><div class="codebox"><pre><code>  , call &quot;near&quot;
+      [ patternRow &quot;11&quot; [(3,atom &quot;blends&quot;)]
+      , patternRow &quot;12&quot; [(4,atom &quot;cats&quot;)]
+      , street
+      ]</code></pre></div>
+<p><strong>Horses and Dunhill</strong></p><div class="codebox"><pre><code>  , call &quot;near&quot;
+      [ patternRow &quot;13&quot; [(4,atom &quot;horses&quot;)]
+      , patternRow &quot;14&quot; [(3,atom &quot;dunhill&quot;)]
+      , street
+      ]</code></pre></div>
+<p><strong>Water and Blends</strong></p><div class="codebox"><pre><code>  , call &quot;near&quot;
+      [ patternRow &quot;15&quot; [(2,atom &quot;water&quot;)]
+      , patternRow &quot;16&quot; [(3,atom &quot;blends&quot;)]
+      , street
+      ]</code></pre></div>
+<p><strong>Finish the rule and build rows</strong></p><div class="codebox"><pre><code>  ]
   where
-    step Nothing _ = Nothing
-    step (Just substitution) (left, right) = unify substitution left right
-
-{- | Resolve a variable at the outermost position by following its current
-binding, if any. Compound children are handled when their parent structure
-is decomposed into argument equations.
--}
-walk :: Substitution symbol -&gt; Term symbol -&gt; Term symbol
-walk substitution term =
-    case term of
-        Var variable -&gt;
-            case lookup variable substitution of
-                Nothing -&gt; term
-                Just replacement -&gt; walk substitution replacement
-        _ -&gt; term
-
-{- | Check whether a variable occurs anywhere inside a term after current
-bindings are followed. This is the finite-tree occurs check.
--}
-occursIn :: Substitution symbol -&gt; Variable -&gt; Term symbol -&gt; Bool
-occursIn substitution variable term =
-    case walk substitution term of
-        Var other -&gt; variable == other
-        Atom _ -&gt; False
-        Struct _ arguments -&gt; any (occursIn substitution variable) arguments
-</code></pre></div></details></section>
-<section id="search"><div class="num">05</div><h2>Resolution and built in goals</h2><p>The resolver tries clauses in order, freshens their variables and searches the body. The search is depth first. The additional member and permute goals operate on the known list spine and finite complete lists respectively.</p><details><summary>Solver source</summary><div class="codebox"><pre><code>{- | SLD resolution for definite Horn programs.
-
-SLD resolution constructs a proof by repeatedly reducing a selected goal.
-The selected atomic goal is matched against a clause head; if they unify,
-that goal is replaced by the clause body. The process succeeds when no goals
-remain and fails when the selected goal has no usable clause.
-
-This implementation selects goals left to right, tries clauses in program
-order, and searches depth first with backtracking. The answer stream is lazy
-but not fair: an infinite branch can prevent later answers from being
-observed. It returns substitutions, not explicit proof trees.
--}
-module Logic.Prolog.Solver (solve) where
-
-import Data.List (permutations)
-import Logic.Prolog.Clause (Clause (..))
-import Logic.Prolog.Goal (Goal (..))
-import Logic.Prolog.Predicate (Predicate (..))
-import Logic.Prolog.Program (Program (..))
-import Logic.Prolog.Substitution (Substitution, reify)
-import Logic.Prolog.Term (Term (..))
-import Logic.Prolog.Unification (unify)
-import Logic.Prolog.Variable (Variable (..))
-
-{- | Ask whether the conjunction follows from the program, returning one
-answer substitution for each successful derivation found by the search.
--}
-solve :: (Eq symbol) =&gt; Program symbol -&gt; [Goal symbol] -&gt; [Substitution symbol]
-solve programValue goals = resolve programValue goals [] 0
-
-{- | Execute one SLD step. The first goal is selected; an equality goal
-extends the current substitution directly, while a relation call creates
-one search branch per clause in the program.
--}
-resolve :: (Eq symbol) =&gt; Program symbol -&gt; [Goal symbol] -&gt; Substitution symbol -&gt; Int -&gt; [Substitution symbol]
-resolve _ [] substitution _ = [substitution]
-resolve programValue (goal : rest) substitution nextVariable =
-    case goal of
-        -- Equality does not consult the rule database; it refines the current
-        -- candidate substitution before the remaining proof obligations.
-        Unify left right -&gt;
-            case unify substitution left right of
-                Nothing -&gt; []
-                Just substitution&#x27; -&gt; resolve programValue rest substitution&#x27; nextVariable
-        Member cons _ element values -&gt;
-            let candidates term = case reify term substitution of
-                    Struct name [headTerm, tailTerm] | name == cons -&gt;
-                        headTerm : candidates tailTerm
-                    _ -&gt; []
-             in concatMap
-                    (\candidate -&gt; case unify substitution element candidate of
-                        Nothing -&gt; []
-                        Just substitution&#x27; -&gt; resolve programValue rest substitution&#x27; nextVariable)
-                    (candidates values)
-        Permute cons nil input output -&gt;
-            let unpack term = case reify term substitution of
-                    Atom name | name == nil -&gt; Just []
-                    Struct name [headTerm, tailTerm] | name == cons -&gt;
-                        (headTerm :) &lt;$&gt; unpack tailTerm
-                    _ -&gt; Nothing
-                pack = foldr (\headTerm tailTerm -&gt; Struct cons [headTerm, tailTerm]) (Atom nil)
-                enumerate values target =
-                    concatMap
-                        (\values&#x27; -&gt; case unify substitution target (pack values&#x27;) of
-                            Nothing -&gt; []
-                            Just substitution&#x27; -&gt; resolve programValue rest substitution&#x27; nextVariable)
-                        (permutations values)
-             in case unpack input of
-                    Just values -&gt; enumerate values output
-                    Nothing -&gt; case unpack output of
-                        Just values -&gt; enumerate values input
-                        Nothing -&gt; []
-        -- A relation call is a choice point: each clause is a possible proof
-        -- branch. concatMap enumerates those branches in clause order.
-        Call requested -&gt; concatMap tryClause (programClauses programValue)
-          where
-            tryClause originalClause =
-                -- Clause variables are universally quantified. Rename them
-                -- for each use so separate invocations remain independent.
-                let (freshClause, nextVariable&#x27;) = freshenClause nextVariable originalClause
-                 in case unifyPredicates substitution requested (clauseHead freshClause) of
-                        Nothing -&gt; []
-                        Just substitution&#x27; -&gt;
-                            -- SLD resolution replaces the selected goal with
-                            -- the clause body, followed by the remaining goals.
-                            resolve
-                                programValue
-                                (clauseBody freshClause &lt;&gt; rest)
-                                substitution&#x27;
-                                nextVariable&#x27;
-
-{- | Match relation calls. Predicate symbols and arities must agree; then
-their arguments are unified pairwise to obtain the branch substitution.
--}
-unifyPredicates :: (Eq symbol) =&gt; Substitution symbol -&gt; Predicate symbol -&gt; Predicate symbol -&gt; Maybe (Substitution symbol)
-unifyPredicates substitution (Predicate leftName leftArgs) (Predicate rightName rightArgs)
-    | leftName /= rightName = Nothing
-    | length leftArgs /= length rightArgs = Nothing
-    | otherwise = unifyPairs substitution (zip leftArgs rightArgs)
-
-{- | Treat several term equations as a conjunction, carrying each resulting
-substitution into the next equation.
--}
-unifyPairs :: (Eq symbol) =&gt; Substitution symbol -&gt; [(Term symbol, Term symbol)] -&gt; Maybe (Substitution symbol)
-unifyPairs = foldl step . Just
-  where
-    step Nothing _ = Nothing
-    step (Just substitution) (left, right) = unify substitution left right
-
-{- | Rename all variables in a clause to a fresh namespace before using it.
-This is standardizing apart: every use of a universally quantified rule
-gets its own independent variable identities.
--}
-freshenClause :: Int -&gt; Clause symbol -&gt; (Clause symbol, Int)
-freshenClause nextVariable (Clause headPredicate body) =
-    -- One renaming environment covers the head and body, preserving repeated
-    -- occurrences of each original variable throughout the clause.
-    let (headPredicate&#x27;, variables, afterHead) = freshenPredicate [] nextVariable headPredicate
-        (body&#x27;, _, afterBody) = freshenGoals variables afterHead body
-     in (Clause headPredicate&#x27; body&#x27;, afterBody)
-
-{- | Freshen every goal in the clause body while threading one renaming table,
-so repeated variables remain shared across different premises.
--}
-freshenGoals :: [(Variable, Variable)] -&gt; Int -&gt; [Goal symbol] -&gt; ([Goal symbol], [(Variable, Variable)], Int)
-freshenGoals variables nextVariable [] = ([], variables, nextVariable)
-freshenGoals variables nextVariable (goal : rest) =
-    let (goal&#x27;, variables&#x27;, nextVariable&#x27;) = freshenGoal variables nextVariable goal
-        (rest&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;) = freshenGoals variables&#x27; nextVariable&#x27; rest
-     in (goal&#x27; : rest&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;)
-
--- | Freshen either a relation call or both sides of an equality goal.
-freshenGoal :: [(Variable, Variable)] -&gt; Int -&gt; Goal symbol -&gt; (Goal symbol, [(Variable, Variable)], Int)
-freshenGoal variables nextVariable goal =
-    case goal of
-        Call predicateValue -&gt;
-            let (predicateValue&#x27;, variables&#x27;, nextVariable&#x27;) = freshenPredicate variables nextVariable predicateValue
-             in (Call predicateValue&#x27;, variables&#x27;, nextVariable&#x27;)
-        Member cons nil element values -&gt;
-            let (element&#x27;, variables&#x27;, nextVariable&#x27;) = freshenTerm variables nextVariable element
-                (values&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;) = freshenTerm variables&#x27; nextVariable&#x27; values
-             in (Member cons nil element&#x27; values&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;)
-        Permute cons nil input output -&gt;
-            let (input&#x27;, variables&#x27;, nextVariable&#x27;) = freshenTerm variables nextVariable input
-                (output&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;) = freshenTerm variables&#x27; nextVariable&#x27; output
-             in (Permute cons nil input&#x27; output&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;)
-        Unify left right -&gt;
-            let (left&#x27;, variables&#x27;, nextVariable&#x27;) = freshenTerm variables nextVariable left
-                (right&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;) = freshenTerm variables&#x27; nextVariable&#x27; right
-             in (Unify left&#x27; right&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;)
-
--- | Freshen a predicate&#x27;s arguments while retaining its relation symbol.
-freshenPredicate :: [(Variable, Variable)] -&gt; Int -&gt; Predicate symbol -&gt; (Predicate symbol, [(Variable, Variable)], Int)
-freshenPredicate variables nextVariable (Predicate name arguments) =
-    let (arguments&#x27;, variables&#x27;, nextVariable&#x27;) = freshenTerms variables nextVariable arguments
-     in (Predicate name arguments&#x27;, variables&#x27;, nextVariable&#x27;)
-
-{- | Freshen a sequence of terms in order, preserving one variable-renaming
-table across the entire sequence.
--}
-freshenTerms :: [(Variable, Variable)] -&gt; Int -&gt; [Term symbol] -&gt; ([Term symbol], [(Variable, Variable)], Int)
-freshenTerms variables nextVariable [] = ([], variables, nextVariable)
-freshenTerms variables nextVariable (term : rest) =
-    let (term&#x27;, variables&#x27;, nextVariable&#x27;) = freshenTerm variables nextVariable term
-        (rest&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;) = freshenTerms variables&#x27; nextVariable&#x27; rest
-     in (term&#x27; : rest&#x27;, variables&#x27;&#x27;, nextVariable&#x27;&#x27;)
-
-{- | Replace one named variable consistently, recursively traversing any
-compound term. Non-variable leaves carry no variable identity to rename.
--}
-freshenTerm :: [(Variable, Variable)] -&gt; Int -&gt; Term symbol -&gt; (Term symbol, [(Variable, Variable)], Int)
-freshenTerm variables nextVariable term =
-    case term of
-        Var oldVariable -&gt;
-            case lookup oldVariable variables of
-                Just newVariable -&gt; (Var newVariable, variables, nextVariable)
-                Nothing -&gt;
-                    -- Keep a single fresh identity for every occurrence of
-                    -- the same variable within this clause invocation.
-                    let newVariable = FreshVariable nextVariable
-                     in (Var newVariable, (oldVariable, newVariable) : variables, nextVariable + 1)
-        Atom _ -&gt; (term, variables, nextVariable)
-        Struct name arguments -&gt;
-            let (arguments&#x27;, variables&#x27;, nextVariable&#x27;) = freshenTerms variables nextVariable arguments
-             in (Struct name arguments&#x27;, variables&#x27;, nextVariable&#x27;)
-</code></pre></div></details></section>
-<section id="unify-trace"><div class="num">04a</div><h2>Unifying one clue</h2><p>Consider the Brit and red clue after the rule has created five rows. The goal searches for a row matching the pattern. The notation below is Glue source.</p><div class="codebox"><pre><code>(member (red brit _ _ _) ?houses)</code></pre></div><p>Suppose a candidate row is <code>(red brit milk pall_mall birds)</code>. The first two atoms match. Each underscore is a distinct fresh variable, so it can bind to the corresponding remaining field. The next candidate is explored if unification fails. A successful match resumes the remaining goals.</p><p>Internally a list is a chain of <code>Struct "cons"</code> nodes ending in <code>Atom "nil"</code>. The solver follows existing bindings before comparing terms. Unification can bind a variable, compare atoms, or recursively unify matching structures.</p><div class="codebox"><pre><code>Var (NamedVariable &quot;x&quot;)  ~  Atom &quot;red&quot;
--- substitution: x -&gt; red
-
-Struct &quot;pair&quot; [Var (NamedVariable &quot;x&quot;), Atom &quot;brit&quot;]
-  ~ Struct &quot;pair&quot; [Atom &quot;red&quot;, Var (NamedVariable &quot;y&quot;)]
--- substitution: x -&gt; red, y -&gt; brit</code></pre></div></section>
-<section id="freshening"><div class="num">04b</div><h2>Why each rule use gets fresh variables</h2><p>The recursive <code>left_of</code> rule skips the first row and calls itself on the tail. Each invocation must have its own variables. Reusing the same identities across invocations would make independent bindings interfere.</p><div class="codebox"><pre><code>(rule
-    (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))</code></pre></div><p>The solver freshens the head and body together. A renaming table preserves repeated occurrences within the clause, while the next invocation receives new identifiers. It then unifies the requested predicate with the fresh head and places the body before the remaining goals.</p></section>
-<section id="backtrack"><div class="num">05a</div><h2>A search branch and its alternatives</h2><p>The solver processes goals from left to right. In the Einstein rule, colors and nationalities are chosen first. A failed clue ends the current branch; the search tries another alternative using the substitution that existed at the choice point.</p><div class="codebox"><pre><code>choose colors
-  choose nationalities
-    check red / Brit
-    check Norwegian / first
-      choose drinks
-        check coffee / green
-        ...</code></pre></div><p>This is a schematic trace. The implementation uses Haskell lists of substitutions. The resolver returns a substitution when the goal list is empty; a failed unification returns no answers for that branch. The search is depth first and can be blocked by an infinite branch.</p></section>
-<section id="builtins"><div class="num">05b</div><h2>What member and permute do</h2><p><code>member</code> walks the known list spine and tries to unify the requested element with each head. It stops at an empty or unknown tail. It does not generate an arbitrary list when both arguments are unknown.</p><div class="codebox"><pre><code>(member (red brit _ _ _) ?houses)</code></pre></div><p><code>permute</code> unpacks a complete finite list on either side, enumerates permutations and unifies each packed candidate with the other side. If neither side has a known end, it produces no answers. Repeated elements may produce duplicate answers.</p><div class="codebox"><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))</code></pre></div><p>Both goals are implemented in <code>Logic.Prolog.Solver</code>. Their Glue bindings construct goals; the solver interprets them. The program still defines first and third positions and the adjacency rules in Glue.</p></section>
-<section id="projection"><div class="num">06a</div><h2>Projection and evaluation</h2><p>A substitution can contain chains of bindings. Reification follows them recursively, including inside list and structure arguments. The Glue adapter builds an object with the requested variable names and evaluates the resulting expression in the Glue environment.</p><div class="codebox"><pre><code>(solve einstein_program
-    (?water_drinker ?zebra_owner)
-    (goal solution ?houses)
-    (member (_ ?water_drinker water _ _) ?houses)
-    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><p>For this query, <code>?houses</code> is an intermediate variable. Only <code>?water_drinker</code> and <code>?zebra_owner</code> are projected. The adapter returns one object for one answer and a list for zero or multiple answers. Output atom names must be bound in Glue for evaluation.</p></section>
-<section id="example"><div class="num">06</div><h2>The Einstein program</h2><p>The Glue example constrains five rows with permutations, membership and adjacency rules. The query projects the water drinker and zebra owner.</p><div class="codebox"><pre><code>(solve einstein_program
-    (?water_drinker ?zebra_owner)
-    (goal solution ?houses)
-    (member (_ ?water_drinker water _ _) ?houses)
-    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><p><a href="prolog-glue.en.html">Read the full Glue example</a></p></section>
-<section id="run"><div class="num">07</div><h2>Run from Glue</h2><p>Run <code>cabal run logic</code> from the Glue repository root. The executable runs Prolog, Kanren and TypedKanren. The entry point delegates to the individual runners.</p><div class="codebox"><pre><code>module Main (main) where
-
-import qualified PrologMain
-import qualified KanrenMain
-import qualified TypedKanrenMain
-
-main :: IO ()
+    rows = [list [var [c,i] | c &lt;- &quot;cndsp&quot;] | i &lt;- &quot;12345&quot;]</code></pre></div>
+<p><strong>Row pattern</strong></p><div class="codebox"><pre><code>patternRow :: String -&gt; [(Int,T)] -&gt; T
+patternRow tag fields = list [field i | i &lt;- [0..4]]
+  where</code></pre></div>
+<p><strong>Fill missing fields</strong></p><div class="codebox"><pre><code>    field i = case lookup i fields of
+      Just value -&gt; value
+      Nothing -&gt; var (tag ++ &quot;_&quot; ++ show i)</code></pre></div>
+<p><strong>Find a row</strong></p><div class="codebox"><pre><code>member :: T -&gt; Goal String
+member item = Member &quot;cons&quot; &quot;nil&quot; item street</code></pre></div>
+<p><strong>Prepare the query</strong></p><div class="codebox"><pre><code>main :: IO ()
 main = do
-    putStrLn &quot;=== Prolog engine with Glue relations ===&quot;
-    PrologMain.main
-    putStrLn &quot;&quot;
-    putStrLn &quot;=== Kanren engine with Glue relations ===&quot;
-    KanrenMain.main
-    putStrLn &quot;&quot;
-    putStrLn &quot;=== typedKanren engine with Glue relations ===&quot;
-    TypedKanrenMain.main
-</code></pre></div></section>
-<section id="variable-scope"><div class="num">REF</div><h2>Variable scope</h2><h3>Query scope</h3><p>All goals in one solve share named variables. In the example, both member goals use the same ?houses. The projection lists only the variables to return. A separate solve starts a separate search with a new substitution.</p><div class="codebox"><pre><code>(solve einstein_program (?water_drinker ?zebra_owner)
-    (goal solution ?houses)
-    (member (_ ?water_drinker water _ _) ?houses)
-    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><h3>Clause scope</h3><p>A fact or rule shares each named variable across its head and body. A name in a different clause does not refer to that variable. Each use of a clause is freshened by the solver, including recursive uses.</p><div class="codebox"><pre><code>(rule (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))</code></pre></div><h3>Anonymous variables</h3><p>Each underscore in raw logic syntax is a new variable. Two underscores can match different values. Use a named variable when two positions must match.</p><div class="codebox"><pre><code>(equal (red _ _) (red brit milk))
-(equal (?x ?x) (red blue)) ; fails</code></pre></div><h3>Glue scope</h3><p>Glue bindings such as einstein_program and first_position hold values in the Glue environment. A ?name inside a logic form is decoded as a logic variable. The same spelling outside a logic form follows ordinary Glue evaluation rules.</p><div class="codebox"><pre><code>(def first_position
-    (fact first_position ?element (?element | _)))</code></pre></div><h3>Bindings and answers</h3><p>A substitution belongs to a search branch. Failed branches discard their bindings. The solver follows bindings to produce the answer fields requested in the projection. Unrequested variables can still constrain the answer.</p><div class="codebox"><pre><code>(equal ?channel CH4)
-(equal ?channel CH5) ; fails</code></pre></div></section><section id="left-walkthrough"><div class="num">REF</div><h2>A complete left_of walkthrough</h2><h3>Read the code first</h3><div class="codebox"><pre><code>(fact left_of ?left ?right (?left ?right | _))
-(rule (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))
-
-; Request
-(goal left_of green white (red green white))</code></pre></div><ol><li><p>Start with the request to find green immediately before white in (red green white). The two requested values are green and white.</p></li><li><p>Try the adjacent-pair fact. Its list pattern is (?left ?right | _). The first two elements are red and green. Matching ?left with green would require red = green, which fails.</p></li><li><p>Try the recursive rule. Its list pattern is (_ | ?tail). The first element red matches _. The remaining list (green white) binds ?tail. The requested values remain green and white.</p></li><li><p>The rule body asks (goal left_of green white (green white)). This is the same relation with a shorter list.</p></li><li><p>Try the fact again. The first element green matches green. The second element white matches white. The remaining empty list matches _. The fact succeeds.</p></li><li><p>The rule body has no goals left. Therefore the original request succeeds. If the list were (green red white), the request would fail because green and white are not adjacent.</p></li></ol></section><section id="glossary"><div class="num">REF</div><h2>Detailed beginner reference</h2><p>Read each example as a small request or definition. The explanations use the exact form names from the Glue Einstein program.</p><nav aria-label="Reference"><ul><li><a href="#ref-0">fact</a></li><li><a href="#ref-1">rule</a></li><li><a href="#ref-2">goal</a></li><li><a href="#ref-3">left_of / next_to</a></li><li><a href="#ref-4">permute</a></li><li><a href="#ref-5">member</a></li><li><a href="#ref-6">program</a></li><li><a href="#ref-7">solve</a></li><li><a href="#ref-8">?name</a></li><li><a href="#ref-9">_</a></li><li><a href="#ref-10">equal</a></li><li><a href="#ref-11">predicate</a></li><li><a href="#ref-12">term</a></li><li><a href="#ref-13">|</a></li><li><a href="#ref-14">substitution / backtracking</a></li></ul></nav><article id="ref-0"><h3>fact</h3><p>A fact is a statement the program accepts whenever its arguments match. Think of a fact as a pattern and a name for that pattern. A fact has no body goals to prove.</p><p>In this example first_position has two arguments. The first is an element to find. The second is a list to inspect. The pattern (?element | _) means a list whose first element is ?element and whose remaining part can be anything.</p><p>Suppose the call asks whether norwegian is first in (norwegian dane brit). Match ?element with norwegian. Match the first list element with the same norwegian. The remaining list (dane brit) matches _. The fact succeeds.</p><p>With (dane norwegian brit), the first element is dane. It cannot match the requested norwegian. This fact fails. It never searches the second position. A fact can contain variables and still be a fact.</p><div class="codebox"><pre><code>(fact first_position ?element (?element | _))
-
-(goal first_position norwegian (norwegian dane brit))
-(goal first_position norwegian (dane norwegian brit))</code></pre></div></article><article id="ref-1"><h3>rule</h3><p>A rule has a head and a body. The head names the relation we want to establish. The body lists the goals that must all succeed for the head to succeed.</p><p>Read left_of_later as follows. To find ?left immediately before ?right in a list, split the list into one first element and ?tail. Ignore that first element with _. Then ask for left_of on ?tail. The same ?left and ?right are passed to the smaller search.</p><p>For (red green white), searching for green immediately before white can skip red. The tail becomes (green white). The adjacent-pair fact can now match green and white. The recursive rule itself does not directly prove the pair.</p><p>If the list becomes empty, the head pattern (_ | ?tail) cannot match. This branch ends. If a pair matches earlier, the solver can also try later positions when more answers are requested.</p><div class="codebox"><pre><code>(rule
-    (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))</code></pre></div></article><article id="ref-2"><h3>goal</h3><p>A goal is a request that the solver must satisfy. The form goal builds a request to call a named relation. The first item after goal is the relation name. The remaining items are its arguments in order.</p><p>For first_position the first argument is the desired element and the second is the list. The solver looks through the program for heads named first_position with two arguments. It tries to match their arguments with the request.</p><p>A goal is not a Boolean value computed when the form is written. During solve it can succeed with bindings, fail, or produce several alternatives. Goals in a rule body and a query are processed from left to right.</p><div class="codebox"><pre><code>(goal first_position (_ norwegian _ _ _) ?houses)</code></pre></div></article><article id="ref-3"><h3>left_of / next_to</h3><p>left_of means immediately to the left in the ordered list. It does not mean anywhere earlier. The fact matches the first two elements in the given order. The recursive rule skips one element and tries again on the tail.</p><p>next_to means adjacent in either order. Its first fact matches (?left ?right | _). Its second matches (?right ?left | _). Its recursive rule searches the tail. These are three alternative clauses for the same relation.</p><p>For (yellow blue red green white), next_to red blue succeeds using the reversed-order fact on the tail (blue red green white). left_of red blue fails because red is not immediately before blue. left_of green white succeeds after skipping the earlier elements.</p><p>The names left_of_adjacent and left_of_later in the example are Glue bindings holding clauses. The relation called by goal is left_of in both clauses. A Glue binding name does not change the relation name inside its clause.</p><div class="codebox"><pre><code>(fact left_of ?left ?right (?left ?right | _))
-(rule (left_of ?left ?right (_ | ?tail))
-    (goal left_of ?left ?right ?tail))
-
-(fact next_to ?left ?right (?left ?right | _))
-(fact next_to ?left ?right (?right ?left | _))</code></pre></div></article><article id="ref-4"><h3>permute</h3><p>A permutation is a rearrangement of the same elements. For (red blue), the permutations are (red blue) and (blue red). The elements are kept, but their positions can change.</p><p>permute takes two list terms. In the puzzle the first is a complete list of five colors. The second contains five variables for the five house positions. The solver tries each rearrangement and unifies it with the second list.</p><p>For one candidate, ?c1 may become red and ?c2 blue. Later goals can reject that candidate. The solver then tries another arrangement. With five distinct colors there are 120 permutations before other clues are considered.</p><p>The actual form is permute. The implementation needs at least one complete finite list. Repeated input values can yield duplicate arrangements. It does not automatically impose the other puzzle clues.</p><div class="codebox"><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))</code></pre></div></article><article id="ref-5"><h3>member</h3><p>member asks whether an element matches an item in a list. The first argument is the element or pattern. The second is the list. The solver tries each known list element in turn.</p><p>In the puzzle a house is a five-element list in the order color, nationality, drink, brand, pet. The pattern (red brit _ _ _) requires red in position one and brit in position two. The other three positions can contain anything.</p><p>Imagine ?houses is ((blue dane tea blends horses) (red brit milk pall_mall birds)). The first row fails because blue differs from red. The second row matches. Each _ can match its corresponding value independently.</p><p>A named variable in the pattern receives the matching value. If several rows match, each can produce an answer. This implementation walks the known list portion and stops at an empty or unknown tail.</p><div class="codebox"><pre><code>(member (red brit _ _ _) ?houses)
-(member (_ ?water_drinker water _ _) ?houses)</code></pre></div></article><article id="ref-6"><h3>program</h3><p>A program is the collection of clauses the solver may use. A clause is a fact or a rule. The program stores them in order so the solver can try matching heads.</p><p>In the example, def gives Glue names to individual clauses. program evaluates those names and collects their clause values. The name einstein_program then refers to the resulting program value.</p><p>Creating a program does not solve the puzzle. It makes the definitions available to solve. If a relation has several clauses, their order affects the order in which the solver explores them.</p><p>A rule may call another relation only by its relation name and arguments. Include the helper clauses in the program so those calls can be resolved.</p><div class="codebox"><pre><code>(def einstein_program
-    (program first_position third_position
-        left_of_adjacent left_of_later
-        next_to_left_right next_to_right_left next_to_later
-        einstein_rule))</code></pre></div></article><article id="ref-7"><h3>solve</h3><p>solve runs a query. Its first argument is a program. Its second is a list of logical variables whose values should be returned. The remaining forms are goals that must all succeed.</p><p>For the Einstein query, goal solution ?houses asks for a complete arrangement. The two member goals inspect that same arrangement to find the nationality in the water row and the nationality in the zebra row.</p><p>The solver tries clauses and records variable bindings as it searches. If a goal fails, it can return to an earlier choice and try another candidate. When every goal succeeds, it has an answer.</p><p>The Glue adapter builds an object using the requested variable names without the ? prefix. One answer is an object. Zero or multiple answers are a list. ?houses is used internally here because it is not in the projection list.</p><div class="codebox"><pre><code>(solve einstein_program (?water_drinker ?zebra_owner)
-    (goal solution ?houses)
-    (member (_ ?water_drinker water _ _) ?houses)
-    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div></article><article id="ref-8"><h3>?name</h3><p>A logic variable is a placeholder for a term that is not yet known. In these Glue forms a symbol beginning with ? and a nonempty name is read as a variable. The name helps you connect positions.</p><p>Within one clause or one query, repeated ?x means the same unknown. If ?x becomes red, every occurrence must match red. Trying to bind it to blue in the same branch fails.</p><p>The same spelling in a different clause has its own identity. Each clause invocation receives fresh variables. Different solve calls also start separate searches.</p><p>A variable can match an atom, a list, or another variable. A name in a logic form is read as logic syntax. It is not automatically a Glue variable lookup.</p><div class="codebox"><pre><code>(equal (?x ?x) (red red)) ; succeeds
-(equal (?x ?x) (red blue)) ; fails</code></pre></div></article><article id="ref-9"><h3>_</h3><p>An underscore is an anonymous variable. Every occurrence creates a separate unknown. It can match any one term and does not connect to another underscore.</p><p>In (red _ _ _ _), red is required in the first position. The four remaining positions can contain four different values. The pattern still requires exactly five elements in a complete list.</p><p>In (?x | _), the underscore matches the entire remaining tail. In (_ | ?tail), the underscore matches just the first element and ?tail receives the remainder.</p><p>Use a named variable when you need to refer to the matched value again or return it in the answer.</p><div class="codebox"><pre><code>(member (red _ _ _ _) ?houses)</code></pre></div></article><article id="ref-10"><h3>equal</h3><p>equal asks the solver to make two terms match. This operation is called unification. It can establish bindings for unknown variables.</p><p>Two identical atoms match. Different atoms fail. Two lists match when corresponding elements and their tails match. A variable can be bound to a term, subject to consistency and the occurs check.</p><p>For (equal (?color ?person) (red brit)), the first positions bind ?color to red and the second positions bind ?person to brit. Both lists then match.</p><p>If ?color was already blue, matching it with red fails. equal is a goal evaluated during search. It does not assign a new value over an existing binding.</p><div class="codebox"><pre><code>(equal (?color ?person) (red brit))</code></pre></div></article><article id="ref-11"><h3>predicate</h3><p>A predicate names a relation and gives its arguments in order. The name identifies the relation. The number of arguments is its arity.</p><p>In (predicate bind ?light ?channel), bind is the name and there are two arguments. This form constructs a predicate value. It does not search for a proof.</p><p>A fact or rule can use a predicate as its head. The shorter form (fact first_position ...) reads the name and arguments directly. A goal with the same relation name and arity can be matched against the head.</p><p>Argument order matters. A call with channel first and light second asks a different question unless the relation explicitly supports that order.</p><div class="codebox"><pre><code>(predicate bind ?light ?channel)
-(fact first_position ?element (?element | _))</code></pre></div></article><article id="ref-12"><h3>term</h3><p>A term is a piece of logical data. It can be an atom, a variable, a list, or a structured term. A term alone does not assert that a relation holds.</p><p>An atom is a constant such as red or CH4. A variable such as ?color is unknown. A list such as (red brit milk pall_mall birds) contains five ordered elements.</p><p>Inside term, predicate, goal, fact and equal, the relevant raw term positions are decoded as logic syntax. For example, red is read as an atom even if Glue has a binding named red.</p><p>The term form explicitly creates a logic term value. A structured term can be written with (struct name ...), where the arguments are terms. The puzzle uses lists for its rows.</p><div class="codebox"><pre><code>(term red)
-(term ?color)
-(term (red brit milk pall_mall birds))
-(term (struct sensor room1))</code></pre></div></article><article id="ref-13"><h3>|</h3><p>The vertical bar separates the beginning of a list from its remaining tail. It is used inside a logical list term. The expression after the bar is one term representing the rest of the list.</p><p>In (?first | ?tail), ?first matches the first element and ?tail matches the list of all remaining elements. For (red blue green), these become red and (blue green).</p><p>In (?a ?b | ?rest), two elements precede the bar. Matching (red blue green) gives red, blue and (green). Matching (red blue) gives an empty rest.</p><p>A list with fewer elements than the required prefix cannot match. A plain list (red blue) ends after blue. The bar is not a logical OR and is not an extra list element.</p><div class="codebox"><pre><code>(equal (?first | ?tail) (red blue green))
-; ?first = red, ?tail = (blue green)</code></pre></div></article><article id="ref-14"><h3>substitution / backtracking</h3><p>A substitution is the set of bindings found in one search branch. For example, ?color = red and ?person = brit can be part of a substitution.</p><p>The solver processes goals in order. Each successful goal can extend the substitution. Later goals see those bindings. If a later goal fails, the solver can return to an earlier choice and try another alternative with the earlier substitution.</p><p>Imagine member first matches a red house with ?person = brit. A later goal demands that ?person be german. That branch fails. Another candidate may be tried if one exists.</p><p>When all goals succeed, the solver reifies the requested variables by following their bindings. The Glue adapter places those values in the answer object. The search is depth first and can be affected by clause order.</p><div class="codebox"><pre><code>(member (red ?person _ _ _) ?houses)
-(equal ?person german)</code></pre></div></article></section></main></div><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="prolog-glue.en.html">Prolog in Glue</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer></body></html>
+  let db = program (adjacency ++ [solution])
+      who = var &quot;drinker&quot;
+      owner = var &quot;owner&quot;</code></pre></div>
+<p><strong>Ask both questions</strong></p><div class="codebox"><pre><code>      query =
+        [ call &quot;solution&quot; [street]
+        , member (patternRow &quot;w&quot; [(1,who),(2,atom &quot;water&quot;)])
+        , member (patternRow &quot;z&quot; [(1,owner),(4,atom &quot;zebra&quot;)])
+        ]</code></pre></div>
+<p><strong>Print each pair</strong></p><div class="codebox"><pre><code>  print [(reify who s, reify owner s) | s &lt;- solve db query]</code></pre></div>
+</details>
+<div class="codebox"><pre><code>ghc -O1 -XGHC2021 -XDerivingStrategies -isrc Einstein.hs
+./Einstein</code></pre></div>
+<p>The outer brackets contain the list of answers. Inside is one pair. Its first element identifies the water drinker and its second identifies the zebra owner.</p>
+<div class="codebox"><pre><code>[(Atom &quot;norwegian&quot;,Atom &quot;german&quot;)]</code></pre></div>
+</section></main></div><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="prolog-glue.en.html">Prolog in Glue</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer></body></html>
