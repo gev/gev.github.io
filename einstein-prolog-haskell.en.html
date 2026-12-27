@@ -1,9 +1,15 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Prolog in Haskell</title><link rel="alternate" hreflang="ru" href="einstein-prolog-haskell.ru.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"></head><body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group"><a href="#overview">A question with two answers to find</a><a href="#terms">What can fill a blank?</a><a href="#lists">How a list comes apart</a><a href="#clauses">Facts, rules and calls</a><a href="#left-walkthrough">Trace the recursive call</a><a href="#freshening">Why the two tails differ</a><a href="#unify">How matching records a value</a><a href="#search">How the solver chooses a branch</a><a href="#backtrack">Why a failed guess disappears</a><a href="#example">Five rows, five columns</a><a href="#builtins">Trying arrangements</a><a href="#unify-trace">Reading a clue field by field</a><a href="#projection">Extracting the two names</a><a href="#run">Run the complete example</a></div></details><a class="glue-site-language" href="einstein-prolog-haskell.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
 <div class="hero"><div class="eyebrow">PROLOG · HASKELL</div><h1>Prolog in Haskell</h1><p>Solve the Einstein puzzle one goal at a time.</p></div><div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#overview">A question with two answers to find</a><a href="#terms">What can fill a blank?</a><a href="#lists">How a list comes apart</a><a href="#clauses">Facts, rules and calls</a><a href="#left-walkthrough">Trace the recursive call</a><a href="#freshening">Why the two tails differ</a><a href="#unify">How matching records a value</a><a href="#search">How the solver chooses a branch</a><a href="#backtrack">Why a failed guess disappears</a><a href="#example">Five rows, five columns</a><a href="#builtins">Trying arrangements</a><a href="#unify-trace">Reading a clue field by field</a><a href="#projection">Extracting the two names</a><a href="#run">Run the complete example</a></aside><main><section id="overview"><div class="num">01</div><h2>A question with two answers to find</h2>
+<p>Imagine drawing a street on paper. Number the houses 1 to 5 from left to right. The Norwegian lives in the first house, next to the blue house. House 1 has just one neighbor. House 2 must be blue. You have already solved part of the puzzle.</p>
+<p>How can a program reach that conclusion? We will write down the clues and let the program try arrangements. The part that searches for arrangements satisfying the clues is called the solver. We will use Haskell to describe the clues and ask the solver a question.</p>
+
 <p>Five houses stand in a row. Each has a different color. Each resident has a nationality, a drink, a cigarette brand and a pet. Each value occurs once in its category. Who drinks water? Who owns the zebra?</p>
 <p>The Haskell program builds a description of the puzzle. The solver tries arrangements. We will first ask about two colors, then use the same operations on whole houses. The short excerpts below illustrate individual steps. The full program appears at the end.</p>
 </section>
 <section id="terms"><div class="num">02</div><h2>What can fill a blank?</h2>
+<p>Start with one box on paper. Under “color of house 2” we first put a question mark. Later we wrote “blue”. Our program needs a way to represent both a blank and a known answer.</p>
+<p>Give the blank a name, color. Two clues can now refer to the same box. In the next example we put an unknown color beside a known one, red. In Haskell the name to the left of = stands for the expression on the right. Quoted text supplies a label inside the puzzle.</p>
+
 <p>A term represents a piece of data. Here String is the type of the labels. An atom names a fixed value. A variable names a blank that can be filled during search. A structure groups terms under a label.</p>
 <div class="codebox"><pre><code>type T = Term String
 red = atom &quot;red&quot;
@@ -12,6 +18,9 @@ pair = struct &quot;pair&quot; [color, red]</code></pre></div>
 <p>The Haskell name color always refers to the same term. A solution records separately what the logical variable inside it stands for. Two different solutions can therefore give it different colors.</p>
 </section>
 <section id="lists"><div class="num">03</div><h2>How a list comes apart</h2>
+<p>Suppose we know all the colors. How can we distinguish a street where green comes before white from one where they trade places? We need to preserve order. We will put the colors in a list from left to right.</p>
+<p>Cover the first color with a finger. Everything to its right is itself a list. The first item is called the head and the remaining list is the tail. In the code x stands for one item and xs for the remaining items. The s suggests a plural.</p>
+
 <div class="codebox"><pre><code>cons x xs = struct &quot;cons&quot; [x,xs]
 list = foldr cons (atom &quot;nil&quot;)</code></pre></div>
 <p>Think of cons as a pair. Its first part is one item, its second part is the rest of the list. The atom nil marks the end. Starting at the right, foldr attaches each item to the front of the result.</p>
@@ -21,7 +30,9 @@ list = foldr cons (atom &quot;nil&quot;)</code></pre></div>
 <p>The square brackets hold a Haskell list. The helper list builds a logical term. Splitting it once gives red and a one-item list containing blue. Splitting again gives blue and nil.</p>
 </section>
 <section id="clauses"><div class="num">04</div><h2>Facts, rules and calls</h2>
-<p>A predicate has a name and ordered arguments. Here left takes three arguments. Does x come immediately before y in the given list? The fact below covers the case where the pair starts at the first position.</p>
+<p>Picture three houses from left to right. The first is red, the second green, the third white. Is red immediately to the left of green? Yes. Is it immediately to the left of white? No, another house stands between them. The word “immediately” determines which answers we accept.</p>
+<p>Make the question work for any street. What are we looking for on the left? What should come next? Which list are we searching? These three pieces of information are called arguments. The connection “immediately to the left of” is a relation. We give it the short name left.</p>
+<p>The function predicate combines the relation name with its arguments. Here x and y stand for the items we seek. Two nested cons cells build the third argument. Read it as “first x, then y, then anything”. For a list starting that way we already know the answer. A statement covering this simple case is called a fact.</p>
 <div class="codebox"><pre><code>fact (predicate &quot;left&quot; [x,y,cons x (cons y rest)])</code></pre></div>
 <p>Reading from the outside in, the first item must match x. The next must match y. The rest can be empty or contain more items. A fact succeeds as soon as its head matches. A rule adds conditions.</p>
 <div class="codebox"><pre><code>rule (predicate &quot;left&quot; [x,y,cons skip rest])
@@ -29,6 +40,9 @@ list = foldr cons (atom &quot;nil&quot;)</code></pre></div>
 <p>The first argument of rule is its head. The second is the list of goals in its body. Here skip takes the first item. The body asks the same question about rest. The two clauses offer alternatives. Within one body every goal must succeed.</p>
 </section>
 <section id="left-walkthrough"><div class="num">05</div><h2>Trace the recursive call</h2>
+<p>Now look for green immediately before white. We can see them at positions 2 and 3. Our fact can only test positions 1 and 2. How can we use it again?</p>
+<p>Cover the first house. Green and white are now the first two visible houses. When a rule asks the same question about a shorter list, we call that recursion. Each step removes one house from consideration. With fewer than two houses left, no pair can match.</p>
+
 <div class="codebox"><pre><code>call &quot;left&quot;
   [ atom &quot;green&quot;, atom &quot;white&quot;
   , list (map atom [&quot;red&quot;,&quot;green&quot;,&quot;white&quot;])
@@ -38,12 +52,18 @@ list = foldr cons (atom &quot;nil&quot;)</code></pre></div>
 <p>3. The fact now matches green followed by white. Its own rest is empty. The inner call succeeds, completing the outer rule. With green, red, white the only pairs would be green–red and red–white. Neither works.</p>
 </section>
 <section id="freshening"><div class="num">06</div><h2>Why the two tails differ</h2>
+<p>Write down two remainders. After red we have green and white. After the matching pair we have nothing left. Both remainders are called rest in the code. How can one name have two answers?</p>
+<p>Each use of a rule or fact gets its own set of variables. The region in which a name refers to the same variable is called its scope. A new call can reuse a familiar name.</p>
+
 <p>The outer rest contains two items. The inner rest contains zero. If both used the same variable, the solver would have to equate lists of different lengths. Before trying a clause, freshenClause gives each variable a new identity.</p>
 <div class="codebox"><pre><code>var &quot;rest&quot;
 Var (FreshVariable 7)</code></pre></div>
 <p>These illustrate a source name and one possible internal identity. A renaming table covers both head and body. Repeated x inside one invocation still means the same value. The next invocation gets a separate table.</p>
 </section>
 <section id="unify"><div class="num">07</div><h2>How matching records a value</h2>
+<p>Suppose the house color is unknown. One clue says it matches a card, and another says the card is green. Now we know the house color too. How can we remember the first connection before reading the second clue?</p>
+<p>Call the house color x and the card color y. Each equal expression requires a match. Finding consistent values that make two expressions match is called unification. Each association between a variable and a value is a binding.</p>
+
 <div class="codebox"><pre><code>equal (var &quot;x&quot;) (var &quot;y&quot;)
 equal (var &quot;y&quot;) (atom &quot;green&quot;)</code></pre></div>
 <p>These two goals together first link x and y. The second fixes y to green. The substitution is a list of variable–term pairs. Following x leads to y and then green. The function reify follows these links even inside nested structures.</p>
@@ -51,6 +71,9 @@ equal (var &quot;y&quot;) (atom &quot;green&quot;)</code></pre></div>
 <p>This separate example fails the occurs check. Replacing x by a list containing x would require another copy inside it forever. The solver only accepts finite terms. A failed match returns Nothing. Success returns Just with the updated substitution.</p>
 </section>
 <section id="search"><div class="num">08</div><h2>How the solver chooses a branch</h2>
+<p>We can check one pair of houses. The puzzle requires fifteen clues to hold together. Imagine a checklist where you cross off questions as you answer them. Each question still to be settled is a goal.</p>
+<p>Sometimes we can replace a question with a simpler one. After skipping red we only need to check a shorter street. This is how resolution works. The facts and rules give ways to replace the first goal. The remaining questions wait their turn.</p>
+
 <div class="codebox"><pre><code>solve programValue goals =
   resolve programValue goals [] 0</code></pre></div>
 <p>The empty list starts the search with no bindings. Zero is the first fresh variable number. In SLD resolution the solver selects the first goal. For a call it tries clauses in order, checking name, argument count and each pair of arguments.</p>
@@ -58,6 +81,9 @@ equal (var &quot;y&quot;) (atom &quot;green&quot;)</code></pre></div>
 <p>The operator joins two Haskell lists. The goals of the chosen rule come before the remaining query goals. A fact contributes an empty list. When no goals remain, the current substitution is one answer.</p>
 </section>
 <section id="backtrack"><div class="num">09</div><h2>Why a failed guess disappears</h2>
+<p>Suppose one house has two possible colors. We try red first. The next clue requires blue. Must we start over? We can undo the choice of red and retain everything known before that choice.</p>
+<p>Here Member tries the items in a list and equal checks the chosen color. Both operations are built into the solver, so program [] contains an empty list of user rules.</p>
+
 <div class="codebox"><pre><code>let x = var &quot;x&quot;
 in solve (program [])
      [ Member &quot;cons&quot; &quot;nil&quot; x (list [red,blue])
@@ -67,6 +93,9 @@ in solve (program [])
 <p>The solver explores each branch in depth before moving on. Haskell can produce the first answer before computing the rest. An infinite first branch can prevent later answers from appearing.</p>
 </section>
 <section id="example"><div class="num">10</div><h2>Five rows, five columns</h2>
+<p>Return to the street on paper. Write five answers beneath each house. To see the whole street at once, give each house a row in a table. Read across to learn about one resident. Read down to compare, for example, what everyone drinks.</p>
+<p>How do we connect two references to the same color? Give each cell a name made from its column letter and house number. In the Haskell expression the left arrow means “take each item on the right in turn”.</p>
+
 <div class="codebox"><pre><code>rows = [list [var [c,i] | c &lt;- &quot;cndsp&quot;]
        | i &lt;- &quot;12345&quot;]</code></pre></div>
 <p>Read the outer loop first. Each digit chooses a house from left to right. The inner loop names its color, nationality, drink, smoking brand and pet. House three contains c3, n3, d3, s3 and p3. Each is a separate unknown.</p>
@@ -74,6 +103,9 @@ in solve (program [])
 <p>The color column contains c1 through c5. Its third entry and the first field of house three have exactly the same variable name, c3. This is how filling a column updates the information available about each row.</p>
 </section>
 <section id="builtins"><div class="num">11</div><h2>Trying arrangements</h2>
+<p>Deal five different color cards to five houses, one per house. A card already given to house 1 cannot go to house 2. Each such ordering is a permutation.</p>
+<p>We need every possible deal. The helper shuffle describes this search. Its first argument selects a column and the second supplies the values separated by spaces.</p>
+
 <div class="codebox"><pre><code>shuffle c values = Permute &quot;cons&quot; &quot;nil&quot;
   (list (map atom (words values))) (list (column c))</code></pre></div>
 <p>words splits a string at spaces. map atom turns each word into a constant. Permute tries every ordering of a complete finite list and matches it against the other side. Five distinct colors give 5 × 4 × 3 × 2 × 1 = 120 orders.</p>
@@ -82,6 +114,9 @@ shuffle &#x27;n&#x27; &quot;brit swede dane norwegian german&quot;</code></pre><
 <p>If neither side has a known end, Permute gives no answers. Member can still inspect the known prefix of a list. The puzzle checks the first two columns before generating drinks, so a failed nationality clue saves all the work on later columns.</p>
 </section>
 <section id="unify-trace"><div class="num">12</div><h2>Reading a clue field by field</h2>
+<p>We found a red house and know that a Brit lives on the street. Is that enough? Those details could belong to different rows. The clue requires both to match in one row.</p>
+<p>Build a row pattern. A pattern fixes the fields we know and leaves blanks elsewhere. The helper member tries the pattern against each house in turn.</p>
+
 <div class="codebox"><pre><code>member (patternRow &quot;1&quot;
   [(0,atom &quot;red&quot;), (1,atom &quot;brit&quot;)])</code></pre></div>
 <p>Field numbers start at zero. This clue fixes color and nationality in one row. The tag 1 distinguishes the unused variables of this pattern from those of other clues. It says nothing about the house number.</p>
@@ -93,6 +128,9 @@ shuffle &#x27;n&#x27; &quot;brit swede dane norwegian german&quot;</code></pre><
 <p>Here the index selects a house within the drink column. Index 2 picks d3. The clue puts milk in the middle house. Together with the coffee clue this excludes green from position three.</p>
 </section>
 <section id="projection"><div class="num">13</div><h2>Extracting the two names</h2>
+<p>Imagine the completed table. Find water and move along that row to the nationality. Repeat for zebra. Those two movements are the last operations we need to express.</p>
+<p>Give the blanks different names. Sharing a name would require the zebra owner to drink water. The puzzle never imposes that condition.</p>
+
 <div class="codebox"><pre><code>who = var &quot;drinker&quot;
 owner = var &quot;owner&quot;</code></pre></div>
 <p>The solution goal binds the street to five rows. Both searches below inspect that same street. They put a variable in field 1, the nationality, and a known value in the field for drink or pet.</p>
@@ -105,6 +143,9 @@ owner = var &quot;owner&quot;</code></pre></div>
 <div class="codebox"><pre><code>[(reify who s, reify owner s) | s &lt;- solve db query]</code></pre></div>
 </section>
 <section id="run"><div class="num">14</div><h2>Run the complete example</h2>
+<p>How can we check that the program found the answers we read from the table? Put the definitions in one file and print every pair the solver finds. Multiple solutions would appear as multiple pairs.</p>
+<p>Running this requires the GHC compiler and the solver source in src. The ghc command builds the program and the next line runs it. If you are reading along, the result is shown below.</p>
+
 <p>The blocks below form one file. Keep their order and indentation. To run it locally, save them as Einstein.hs beside src in haskell/logic and run the commands below.</p><details id="full-example"><summary>Complete program in reading order</summary><p><strong>Module and terms</strong></p><div class="codebox"><pre><code>module Main where
 
 import Logic.Prolog.Term
