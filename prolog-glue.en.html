@@ -1,487 +1,137 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#090d16">
-<title>Prolog in Glue: facts, rules, and the Einstein puzzle</title>
-<meta name="description" content="A beginner’s guide to expressing and solving the Einstein puzzle with Prolog relations in Glue.">
-<link rel="alternate" hreflang="ru" href="prolog-glue.ru.html"><link rel="alternate" hreflang="en" href="prolog-glue.en.html">
-<link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"></head>
-<body id="top">
-<header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group" aria-label="Page sections"><a href="#problem">The puzzle</a><a href="#model">Logic model</a><a href="#values">Terms</a><a href="#rules">Facts and rules</a><a href="#puzzle">Einstein program</a><a href="#program">Queries</a><a href="#api">Bindings</a><a href="#runner">Running it</a></div></details><a class="glue-site-language" href="prolog-glue.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
-<div class="hero"><div class="eyebrow">Prolog · logic programs in Glue · the Einstein puzzle</div><h1>Facts and rules<br><span style="color:var(--a)">in Glue</span></h1><p class="guide-link">For a detailed walkthrough of the puzzle, conventional Prolog, and a Haskell implementation of the logic kernel, see the <a href="einstein-prolog-haskell.en.html">separate Einstein, Prolog, and Haskell guide</a>.</p><p>We will move from the puzzle statement to an executable program: learn terms and variables, read a fact and a recursive rule, trace the search, then assemble queries and derive the answer.</p><p class="guide-link">Related guides: <a href="minikanren-glue.en.html">miniKanren in Glue</a> · <a href="logic-implementations.en.html">implementation overview</a> · <a href="prolog-vs-kanren.en.html">Prolog and miniKanren comparison</a>.</p><div class="chips"><span>facts and rules</span><span>terms and variables</span><span>proof search</span><span>reusable rules</span><span>Einstein puzzle</span></div></div>
-<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#problem">The puzzle</a><a href="#model">How the program works</a><a href="#values">Terms and variables</a><a href="#rules">Facts, rules, search</a><a href="#puzzle">Einstein rule</a><a href="#program">Program and queries</a><a href="#api">Bindings</a><a href="#runner">Execution</a><a href="#scope">Version boundaries</a></aside><main>
-<section id="problem"><div class="num">01 / THE PROBLEM</div><h2>First, understand what we must find</h2><p class="lead">Five houses stand in a row. Each house has a color, a resident’s nationality, a drink, a cigarette brand, and a pet. We must reconstruct all five rows from the clues, then find who drinks water and who owns the zebra.</p><h3>The explicit clues</h3><ol><li>The Brit lives in the red house.</li><li>The Swede keeps dogs.</li><li>The Dane drinks tea.</li><li>The green house is immediately to the left of the white house.</li><li>The green house’s resident drinks coffee.</li><li>The Pall Mall smoker keeps birds.</li><li>The yellow house’s resident smokes Dunhill.</li><li>The resident of the third house drinks milk.</li><li>The Norwegian lives in the first house.</li><li>The Blends smoker lives next to the cat owner.</li><li>The owner of horses lives next to the Dunhill smoker.</li><li>The Blue Master smoker drinks beer.</li><li>The German smokes Prince.</li><li>The Norwegian lives next to the blue house.</li><li>The Blends smoker lives next to the water drinker.</li></ol><h3>What the statement leaves implicit</h3><p>The fifteen clues are not enough unless we also formalize the table’s structure. We must state that there are exactly five houses in left-to-right order; each house has one value from each category; and each of the five values in a category occurs exactly once. The resolver does not infer these rules from everyday meanings of “house” or “color”—we must add them to the program.</p><p>In this Prolog-style solution, each category is first represented by ordered lists of five values; the program searches their possible permutations. Then <code>zip2</code>, <code>zip3</code>, and so on combine values at matching positions into house rows. Clauses check the clues against those rows. This is one particular model of the puzzle; Prolog itself does not require this representation.</p><aside class="note"><strong>Two queries, one puzzle.</strong> The first query asks for the complete table. The second reuses the same program and asks only for the nationality of the water drinker and the zebra owner.</aside></section><section id="model"><div class="num">02 / LOGIC MODEL</div><h2>Glue describes relations; the resolver searches for answers</h2><p class="lead">A Prolog program is not a sequence of instructions for filling a table. It is a collection of facts and rules. A query supplies a goal: something we want to prove or unknown values we want to find.</p><p>First, let us define the vocabulary. A <strong>term</strong> is a value used to describe logic data: it can be an unknown <strong>variable</strong>, a constant symbol called an <strong>atom</strong> such as <code>red</code>, or a compound structure such as <code>house(red, x)</code>. A <strong>predicate</strong> names a relation and its ordered arguments; for example, <code>member_r(x, values)</code> is a relation about list membership. A <strong>goal</strong> is a question for the resolver to prove, such as “does <code>x</code> occur in <code>values</code>?” A <strong>clause</strong> describes one way to prove a goal: a fact has no further conditions, while a rule asks us to prove its body. A <strong>program</strong> is the set of clauses available to search, and a query is the initial list of goals. In Glue, these values are built with explicit functions and constructors; <code>solve</code> starts the search.</p><p><strong>Rules of this form are called Horn clauses.</strong> A clause has at most one conclusion: a fact asserts a conclusion without conditions, while a rule connects a conclusion to conditions. For example, <code>H :- B1, B2.</code> reads “<code>H</code> is true if <code>B1</code> and <code>B2</code> are true”; its logical form is <code>(B1 ∧ B2) → H</code>. We judge the truth of the whole rule statement under the values being considered. It can also be written <code>¬B1 ∨ ¬B2 ∨ H</code>: both forms are false exactly when both conditions are true and the conclusion is false. For a program, this gives a practical way to search for a proof: to prove the conclusion, prove its conditions.</p><p><strong>Unification</strong> is the attempt to make two terms identical by finding values for logic variables. A variable can be bound to an atom; two different atoms, such as <code>red</code> and <code>blue</code>, cannot be unified. Structures must have the same name and number of fields, and corresponding fields must unify too.</p><p>The search method used here is called <strong>SLD resolution</strong> (selective linear resolution for definite clauses). Before applying a clause, the resolver gives its variables fresh internal identities, so recursive applications do not accidentally share variables. If a current goal unifies with a rule head, the resolver replaces that goal with the body goals. If the body is empty, as with a fact, the selected goal is proved. This engine selects the leftmost goal, tries clauses in program order, and searches depth first. When a branch fails, it returns to the nearest choice and tries another possibility; this return is called backtracking. When no goals remain, a solution has been found, and the substitution tells us what the requested variables became. We will trace this process by hand for a small list relation below.</p><p>Haskell is mentioned here only as the language used to implement the generic resolver and Glue bindings. It does not contain Einstein’s clues or fill in the table with a puzzle-specific algorithm. The domain relations and the <code>solution</code> rule are written in Glue.</p><div class="flow"><span>Glue facts and rules</span><i>→</i><span>program</span><i>+</i><span>query goal</span><i>→</i><span>proof search</span><i>→</i><span>answers</span></div><p>We will follow the path from the puzzle to its answer: first learn how data is represented, then read facts and rules through the small <code>member_r</code> relation, then assemble the full Einstein program and run two queries.</p></section>
-<section id="values"><div class="num">03 / TERMS</div><h2>Logic variables are created explicitly</h2><p>Now let us see how Glue creates these logic terms. Glue evaluates expressions in a lexical environment: a bare symbol such as <code>x</code> normally looks up a Glue variable with that name. The <code>var</code> binding creates a logic variable for the resolver; its result is stored as a typed <code>NativeValue</code>. The <code>atom</code> binding creates an atom, and <code>struct</code> creates a constructor for compound terms.</p><div class="code"><b>A minimal Glue example · a constant and a variable</b><pre><code>(def red (atom 'red))
-(def x (var "x"))
-(def house (struct 'house))
-(def partial_house (house red x))</code></pre></div><div class="note"><strong>The apostrophe is quote.</strong> <code>'red</code> passes the symbol as data instead of asking Glue to look up <code>red</code>. <code>atom</code> turns that symbol into a logic constant.</div><p>Logic values are opaque to Glue: scripts can store and pass them to bindings, but do not inspect their fields. Logical equality is a goal built with <code>equal</code>; Glue's ordinary <code>==</code> does not perform unification.</p><h3>Glue lists and logic lists are different</h3><table><thead><tr><th>Form</th><th>Role</th></tr></thead><tbody><tr><td><code>(# goal1 goal2)</code></td><td>A Glue list used for rule bodies, programs, or constructor arguments.</td></tr><tr><td><code>(cons x xs)</code></td><td>A logic term, the structure <code>cons(x, xs)</code>, matched by the unifier.</td></tr></tbody></table><p>A rule body is a Glue list of goals, interpreted conjunctively. A domain list is encoded as logic terms, using <code>nil</code> and <code>cons</code>. When the first item is a symbol, use <code>#</code>, the short alias for <code>list</code>: <code>(# head tail)</code>. When the first item is an expression such as <code>(member_r element tail)</code> and its value is not callable, the enclosing parentheses already build a list: <code>((member_r element tail))</code>.</p></section>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Facts and rules in Glue</title>
+<link rel="alternate" hreflang="ru" href="prolog-glue.ru.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"></head>
+<body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group"><a href="#problem">The puzzle</a><a href="#values">Terms</a><a href="#rules">Rules</a><a href="#puzzle">Solution</a><a href="#program">Queries</a><a href="#source">Source</a><a href="#scope">Scope</a></div></details><a class="glue-site-language" href="prolog-glue.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
+<div class="hero"><div class="eyebrow">GLUE · LOGIC</div><h1>Facts and rules in Glue</h1><p>A guide to the current Prolog bindings and the Einstein example.</p></div>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#problem">The five houses</a><a href="#values">Terms in Glue</a><a href="#rules">Facts and rules</a><a href="#puzzle">Build the solution</a><a href="#program">Program and query</a><a href="#source">Complete example</a><a href="#scope">Implementation boundaries</a></aside><main><section id="problem"><div class="num">01</div><h2>The five houses</h2><p>The Einstein puzzle places five colors, nationalities, drinks, cigarette brands and pets in five houses. Each category uses every value once. Find the complete arrangement, the water drinker and the zebra owner.</p></section>
+<section id="values"><div class="num">02</div><h2>Terms in Glue</h2><p>Inside Prolog forms, <code>?name</code> denotes a logic variable, <code>_</code> is fresh on each occurrence, and other symbols denote atoms. A parenthesized term is a list. A final <code>|</code> introduces its tail.</p><div class="codebox"><pre><code>(fact first_position ?element (?element | _))
+(fact third_position ?element (_ _ ?element | _))
+(equal ?houses ((?c1 ?n1) (?c2 ?n2)))</code></pre></div><p>The decoder reads these forms as logic syntax. Use <code>(struct name ...)</code> for a compound term. The solver represents lists with cons and nil internally.</p></section>
+<section id="rules"><div class="num">03</div><h2>Facts and rules</h2><div class="codebox"><pre><code>(fact left_of ?left ?right (?left ?right | _))
 
-<section id="rules"><div class="num">04 / RELATION LIBRARY</div><h2>From a goal to a rule</h2><p class="lead">We define relations first. <code>(member_r element values)</code> constructs a goal: a question for the resolver. The clauses <code>member_head</code> and <code>member_tail</code> provide possible proofs. Clauses become available to search only after they are placed in a <code>program</code>.</p><div class="code"><b>Constructing a goal and sharing clause variables</b><pre><code>(def (goal name arguments)
-    (call (predicate name arguments)))
+(rule
+    (left_of ?left ?right (_ | ?tail))
+    (goal left_of ?left ?right ?tail))</code></pre></div><p>The fact matches adjacent elements. The rule skips one element and searches the tail. Repeated variable names share an identity within the clause. Each use of a clause receives fresh variables. <code>goal</code> calls a relation; <code>equal</code> unifies two terms.</p></section>
+<section id="puzzle"><div class="num">04</div><h2>Build the solution</h2><p>The rule constructs five rows of color, nationality, drink, brand and pet. The Haskell goals <code>permute</code> and <code>member</code> handle permutation and membership. The Glue rules describe positions and adjacency.</p><div class="codebox"><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
+(member (red brit _ _ _) ?houses)</code></pre></div></section>
+<section id="program"><div class="num">05</div><h2>Program and query</h2><p><code>program</code> collects clauses. <code>solve</code> takes the program, the variables to return, and the goals to prove.</p><div class="codebox"><pre><code>(solve einstein_program
+    (?water_drinker ?zebra_owner)
+    (goal solution ?houses)
+    (member (_ ?water_drinker water _ _) ?houses)
+    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><p>The answer is an object keyed by the requested names. A single answer is returned directly, multiple answers as a list, and no answers as an empty list. Glue evaluates the answer values in the current environment. Bind atoms such as <code>green</code> before solving, for example <code>(def green "Some green")</code>.</p></section>
+<section id="source"><div class="num">06</div><h2>Complete example</h2><p>This is the current <code>haskell/logic/einstein-prolog.glue</code> from the Glue repository. The example binds the output atoms so Glue can evaluate them. Run <code>cabal run logic</code> from the Glue root. The program also runs the two Kanren backends.</p><details><summary>Show full source</summary><div class="codebox"><pre><code>(do
+    ; Terms in predicate, goal, and term are read as logic syntax.
+    ; Each clause shares its ?names. Each _ is an independent variable.
 
-(def (member_r value values)
-    (goal &#x27;member_r (# value values)))
+    ; Glue values for the atoms returned by solve.
+    (def red &#x27;red)
+    (def green &#x27;green)
+    (def white &#x27;white)
+    (def yellow &#x27;yellow)
+    (def blue &#x27;blue)
+    (def brit &#x27;brit)
+    (def swede &#x27;swede)
+    (def dane &#x27;dane)
+    (def norwegian &#x27;norwegian)
+    (def german &#x27;german)
+    (def tea &#x27;tea)
+    (def coffee &#x27;coffee)
+    (def milk &#x27;milk)
+    (def beer &#x27;beer)
+    (def water &#x27;water)
+    (def pall_mall &#x27;pall_mall)
+    (def dunhill &#x27;dunhill)
+    (def blends &#x27;blends)
+    (def blue_master &#x27;blue_master)
+    (def prince &#x27;prince)
+    (def birds &#x27;birds)
+    (def cats &#x27;cats)
+    (def horses &#x27;horses)
+    (def dogs &#x27;dogs)
+    (def zebra &#x27;zebra)
 
-(def element (var &quot;element&quot;))
-(def head (var &quot;head&quot;))
-(def tail (var &quot;tail&quot;))</code></pre></div><p><code>goal</code> combines a predicate name and its argument list into a call goal. <code>member_r</code> is an ordinary Glue function using that constructor. <code>element</code>, <code>head</code>, and <code>tail</code> are logic variables stored in the lexical environment. Repeating a name in a clause head and body reuses the same variable. Every time the resolver applies that clause, it assigns fresh identities to its variables.</p><div class="note"><strong>Four distinct values.</strong> <code>(member_r element values)</code> is a goal; <code>(predicate ...)</code> is a relation name with arguments; <code>(fact ...)</code> and <code>(rule ... ...)</code> are clauses; <code>(program ...)</code> is an ordered collection of clauses. Defining the <code>member_r</code> function does not itself prove membership.</div><h3>Membership: a fact and a recursive rule</h3><div class="code"><b>Both member_r clauses from einstein.glue</b><pre><code>(def member_head
-    (fact (predicate &#x27;member_r
-            (# element (cons element tail)))))
-
-(def member_tail
-    (rule
-        (predicate &#x27;member_r (# element (cons head tail)))
-        ((member_r element tail))))</code></pre></div><p><code>member_head</code> states that an element belongs to <code>cons(element, tail)</code>. It is a fact with no further goals. <code>member_tail</code> states that an element belongs to <code>cons(head, tail)</code> if it belongs to <code>tail</code>. In ordinary Prolog notation, it can be written as <code>member_r(X, [H|T]) :- member_r(X, T).</code> Recall that <code>:-</code> means “if”: the body on the right gives the conditions under which the head on the left is true. We assess whether the whole clause statement holds; the notation is not an instruction to evaluate an operator from left to right. In Glue, <code>(rule head body)</code> builds the same structure. The body <code>((member_r element tail))</code> is a list of one goal: the inner parentheses construct the goal and the outer parentheses construct the list expected by <code>rule</code>.</p><p>Let us trace the question “does <code>c</code> occur in <code>[a,b,c]</code>?” Here square brackets are shorthand for logic lists: <code>[a,b,c]</code> means <code>cons(a, cons(b, cons(c, nil)))</code>. The initial goal is <code>member_r(c, [a,b,c])</code>. The first fact asks whether the sought element matches the list head: it would require <code>c = a</code>, so this attempt fails. The next rule keeps <code>a</code> and leaves a new goal, <code>member_r(c, [b,c])</code>; the earlier goal is waiting for this subgoal to succeed. For <code>[b,c]</code>, the fact again fails because <code>c</code> is not <code>b</code>, and the recursive rule leaves <code>member_r(c, [c])</code>. Now the fact matches: its head <code>c</code> is the sought <code>c</code>, and its tail is <code>nil</code>. This substitution proves the last goal. The resolver returns to the waiting rule for <code>[b,c]</code>: its only subgoal succeeded, so the whole goal for <code>[b,c]</code> succeeds. It then returns to the rule for <code>[a,b,c]</code>, which proves the original goal. The answer is only “yes, <code>c</code> is in the list”: <code>member_r</code> does not return a list with the element removed. To “call a relation” means that the resolver selects that goal for proof and replaces it with the goals in a matching clause body; it is not an ordinary Glue function call. If one branch fails, the resolver tries the next clause from the previous search state.</p><h3>Permutation uses element selection</h3><div class="code"><b>Selecting from a list and building a permutation</b><pre><code>(def select_head
-    (fact (predicate &#x27;select_r
-            (# selected (cons selected input_tail) input_tail))))
-
-(def select_tail
-    (rule
-        (predicate &#x27;select_r
-            (# selected
-                (cons head input_tail)
-                (cons head output_tail)))
-        ((select_r selected input_tail output_tail))))
-
-(def permute_empty
-    (fact (predicate &#x27;permute_r (# nil nil))))
-
-(def permute_step
-    (rule
-        (predicate &#x27;permute_r
-            ((cons input_head input_tail)
-                (cons output_head output_tail)))
-        (
-            (select_r output_head (cons input_head input_tail) remaining_input)
-            (permute_r remaining_input output_tail))))</code></pre></div><p><code>select_head</code> selects the first element and returns the list without it. <code>select_tail</code> keeps the current head while searching the tail; its result is the whole list after removal, not merely the tail. <code>permute_empty</code> ends recursion. <code>permute_step</code> selects any input element for the next output position and permutes the remainder. Thus <code>permute_r</code> enumerates orders without reusing an element.</p><h3>Position, order, and adjacency</h3><div class="code"><b>Positional and spatial relations</b><pre><code>(def first_head
-    (fact (predicate &#x27;first_r (# element (cons element tail)))))
-
-(def third_position
-    (fact (predicate &#x27;third_r
-            (# element
-                (cons first (cons second (cons element tail)))))))
-
-(def left_of_adjacent
-    (fact (predicate &#x27;left_of
-            (# left right (cons left (cons right tail))))))
-
-(def left_of_later
-    (rule
-        (predicate &#x27;left_of (# left right (cons head tail)))
-        ((left_of left right tail))))
-
-(def next_to_left_right
-    (fact (predicate &#x27;next_to
-            (# left right (cons left (cons right tail))))))
-
-(def next_to_right_left
-    (fact (predicate &#x27;next_to
-            (# left right (cons right (cons left tail))))))
-
-(def next_to_later
-    (rule
-        (predicate &#x27;next_to (# left right (cons head tail)))
-        ((next_to left right tail))))</code></pre></div><p><code>first_r</code> matches the first position and <code>third_r</code> the third. <code>left_of</code> means “immediately to the left”: its fact matches an adjacent pair and its rule shifts the check one house to the right. <code>next_to</code> accepts either order: two facts give the directions and a recursive rule scans the list. Thus <code>left_of</code> is stronger than “somewhere earlier”.</p><h3>Aligning independent lists into house rows</h3><p>Colors, nationalities, drinks, cigarette brands, and pets begin as five independent permutations. <code>zip2</code> joins equal positions in two lists into <code>house(color,nation)</code>. Each later <code>zip</code> adds a field. Each stage produces a new list of structures; therefore <code>rows2</code>, <code>rows3</code>, <code>rows4</code>, and <code>houses</code> contain <code>house</code> terms of different arities.</p><div class="code"><b>All four alignment relations</b><pre><code>(def zip2_empty
-    (fact (predicate &#x27;zip2 (# nil nil nil))))
-
-(def zip2_step
-    (rule
-        (predicate &#x27;zip2
-            ((cons color colors)
-                (cons nation nations)
-                (cons (house color nation) rows)))
-        ((zip2 colors nations rows))))
-
-(def zip3_empty
-    (fact (predicate &#x27;zip3 (# nil nil nil nil))))
-
-(def zip3_step
-    (rule
-        (predicate &#x27;zip3
-            ((cons color colors)
-                (cons nation nations)
-                (cons drink drinks)
-                (cons (house color nation drink) rows)))
-        ((zip3 colors nations drinks rows))))
-
-(def zip4_empty
-    (fact (predicate &#x27;zip4 (# nil nil nil nil nil))))
-
-(def zip4_step
-    (rule
-        (predicate &#x27;zip4
-            ((cons color colors)
-                (cons nation nations)
-                (cons drink drinks)
-                (cons smoke smokes)
-                (cons (house color nation drink smoke) rows)))
-        ((zip4 colors nations drinks smokes rows))))
-
-(def zip5_empty
-    (fact (predicate &#x27;zip5 (# nil nil nil nil nil nil))))
-
-(def zip5_step
-    (rule
-        (predicate &#x27;zip5
-            ((cons color colors)
-                (cons nation nations)
-                (cons drink drinks)
-                (cons smoke smokes)
-                (cons pet pets)
-                (cons (house color nation drink smoke pet) houses)))
-        ((zip5 colors nations drinks smokes pets houses))))</code></pre></div><p>Each <code>zip</code> has a fact for simultaneously empty lists and a rule for simultaneously nonempty lists. For example, <code>zip2_step</code> takes the first color and nationality, creates <code>house color nation</code>, then repeats on the tails. Lists of unequal lengths cannot complete either the fact or the rule.</p></section>
-<section id="puzzle"><div class="num">05 / EINSTEIN PUZZLE</div><h2>The solution rule combines the clues</h2><p class="lead">There are five houses from left to right. Each has one color, one resident, one drink, one cigarette brand, and one pet. Every value in a category is used exactly once. We want the complete table, then the water drinker and zebra owner.</p><p>The variables <code>colors</code>, <code>nations</code>, <code>drinks</code>, <code>smokes</code>, and <code>pets</code> are initially unknown. <code>permute_r</code> explores possible orders. After each row-building step, the rule checks clues whose fields are now present. For example, “the Brit lives in the red house” can be tested on <code>rows2</code>; the birds clue waits for pets in <code>houses</code>.</p><div class="code"><b>The complete solution rule from einstein.glue</b><pre><code>(def einstein_rule
-    (rule
-        (predicate &#x27;solution (# houses))
-        (
-            (permute_r (symbols red green white yellow blue) colors)
-            (permute_r (symbols brit swede dane norwegian german) nations)
-            (zip2 colors nations rows2)
-            (member_r (house red brit) rows2)
-            (first_r (house _ norwegian) rows2)
-            (next_to (house _ norwegian) (house blue _) rows2)
-            (left_of (house green _) (house white _) rows2)
-            (permute_r (symbols tea coffee milk beer water) drinks)
-            (zip3 colors nations drinks rows3)
-            (member_r (house green _ coffee) rows3)
-            (member_r (house _ dane tea) rows3)
-            (third_r (house _ _ milk) rows3)
-            (permute_r (symbols pall_mall dunhill blends blue_master prince) smokes)
-            (zip4 colors nations drinks smokes rows4)
-            (member_r (house yellow _ _ dunhill) rows4)
-            (member_r (house _ _ beer blue_master) rows4)
-            (member_r (house _ german _ prince) rows4)
-            (permute_r (symbols birds cats horses dogs zebra) pets)
-            (zip5 colors nations drinks smokes pets houses)
-            (member_r (house _ _ _ pall_mall birds) houses)
-            (member_r (house _ swede _ _ dogs) houses)
-            (next_to (house _ _ _ blends _) (house _ _ _ _ cats) houses)
-            (next_to (house _ _ _ _ horses) (house _ _ _ dunhill _) houses)
-            (next_to (house _ _ water _ _) (house _ _ _ blends _) houses))))</code></pre></div><h3>Reading the stages of the rule</h3><ol><li>The first two permutations and <code>zip2</code> build color-and-nationality pairs. The Brit, Norwegian, blue house, and green-white adjacency are checked on <code>rows2</code>.</li><li>A drink permutation and <code>zip3</code> create triples. Coffee, tea, and milk clues are checked.</li><li>A brand permutation and <code>zip4</code> create four-field rows. Dunhill, Blue Master, and Prince clues are checked.</li><li>A pet permutation and <code>zip5</code> create complete five-field <code>houses</code>. The birds, dogs, cats, horses, and water-and-Blends clues are checked.</li></ol><p>Goal order affects search: early checks discard incompatible permutations before later categories are added. All body goals are joined by logical “and”: success means the resolver has found one consistent substitution for every variable.</p><h3>Every clue in Glue notation</h3><table><thead><tr><th>Goal in the rule</th><th>How to read it</th></tr></thead><tbody><tr><td><code>(member_r (house red brit) rows2)</code></td><td>The Brit lives in the red house.</td></tr><tr><td><code>(first_r (house _ norwegian) rows2)</code></td><td>The Norwegian lives in the first house.</td></tr><tr><td><code>(next_to (house _ norwegian) (house blue _) rows2)</code></td><td>The Norwegian lives next to the blue house.</td></tr><tr><td><code>(left_of (house green _) (house white _) rows2)</code></td><td>The green house is immediately left of the white house.</td></tr><tr><td><code>(member_r (house green _ coffee) rows3)</code></td><td>Coffee is drunk in the green house.</td></tr><tr><td><code>(member_r (house _ dane tea) rows3)</code></td><td>The Dane drinks tea.</td></tr><tr><td><code>(third_r (house _ _ milk) rows3)</code></td><td>Milk is drunk in the third house.</td></tr><tr><td><code>(member_r (house yellow _ _ dunhill) rows4)</code></td><td>Dunhill is smoked in the yellow house.</td></tr><tr><td><code>(member_r (house _ _ beer blue_master) rows4)</code></td><td>The beer drinker smokes Blue Master.</td></tr><tr><td><code>(member_r (house _ german _ prince) rows4)</code></td><td>The German smokes Prince.</td></tr><tr><td><code>(member_r (house _ _ _ pall_mall birds) houses)</code></td><td>The Pall Mall smoker keeps birds.</td></tr><tr><td><code>(member_r (house _ swede _ _ dogs) houses)</code></td><td>The Swede keeps dogs.</td></tr><tr><td><code>(next_to (house _ _ _ blends _) (house _ _ _ _ cats) houses)</code></td><td>The Blends smoker lives next to the cat owner.</td></tr><tr><td><code>(next_to (house _ _ _ _ horses) (house _ _ _ dunhill _) houses)</code></td><td>The horse owner lives next to the Dunhill smoker.</td></tr><tr><td><code>(next_to (house _ _ water _ _) (house _ _ _ blends _) houses)</code></td><td>The water drinker lives next to the Blends smoker.</td></tr></tbody></table><p><code>_</code> means “leave this field unconstrained here”; each lookup creates a fresh variable. One <code>house</code> constructor handles rows with two through five fields. <code>symbols</code> builds a logic list of candidates; it does not receive a completed table.</p></section>
-<section id="program"><div class="num">06 / LOGIC PROGRAM</div><h2>Clauses form the program; a query starts search</h2><p class="lead"><code>einstein_rule</code> cannot be proved alone: it needs the clauses for <code>permute_r</code>, <code>select_r</code>, <code>member_r</code>, positions, adjacency, and <code>zip</code>. <code>program</code> collects these clauses into one knowledge base. This is the puzzle’s logic program.</p><div class="code"><b>Assembling the complete clause database</b><pre><code>(def einstein_program
-    (program
-        (#
-            permute_empty permute_step
-            select_head select_tail
-            member_head member_tail
-            first_head third_position
-            left_of_adjacent left_of_later
-            next_to_left_right next_to_right_left next_to_later
-            zip2_empty zip2_step
-            zip3_empty zip3_step
-            zip4_empty zip4_step
-            zip5_empty zip5_step
-            einstein_rule)))</code></pre></div><p>The names <code>permute_empty</code>, <code>permute_step</code>, and the others denote clause values already constructed. <code>program</code> receives a list of those values, not a list of goals. Clause order is retained: to prove the selected goal, the resolver tries matching clauses in order, unifies their heads, then proves their bodies.</p><div class="note"><strong>Program versus query.</strong> The database contains relations about lists and houses, but it does not search until <code>solve</code> is called. The same <code>einstein_program</code> can answer different questions.</div><h3>Two questions for one program</h3><div class="code"><b>Queries at the end of einstein.glue</b><pre><code>(:query_1
-    (solve einstein_program
-        ((solution houses))
-        (# houses))
- :query_2
-    (solve einstein_program
-        ((solution houses)
-         (member_r (house _ water_drinker water _ _) houses)
-         (member_r (house _ zebra_owner _ _ zebra) houses))
-        (# water_drinker zebra_owner)))</code></pre></div><p>The first call asks only for <code>solution(houses)</code> and displays <code>houses</code>. The second adds two <code>member_r</code> goals: find the row with drink <code>water</code> and the row with pet <code>zebra</code>. The variables <code>water_drinker</code> and <code>zebra_owner</code> receive the nationalities from those rows.</p><p><code>solve</code> currently takes three arguments: a program, a list of goals, and a list of answer variables. Hence <code>((solution houses))</code> is a one-goal list and <code>(# houses)</code> is a one-variable projection list. The <code>#</code> is needed because Glue would read <code>(houses)</code> as a call to a value named <code>houses</code>. The keys <code>:query_1</code> and <code>:query_2</code> merely label the results in a Glue object.</p><h3>The derived answer</h3><div class="answer">houses = [house(yellow,norwegian,water,dunhill,cats),
-          house(blue,dane,tea,blends,horses),
-          house(red,brit,milk,pall_mall,birds),
-          house(green,german,coffee,prince,zebra),
-          house(white,swede,beer,blue_master,dogs)]
-water_drinker = norwegian
-zebra_owner = german</div><p>The table runs left to right. The Norwegian in the first house drinks water; the German in the fourth house owns the zebra. This answer is derived from the program and query, not supplied in advance.</p><details><summary>Complete program and queries from einstein.glue</summary><div class="code"><b>All definitions, clauses, program, and both queries</b><pre><code>(do
-    ; Einstein&#x27;s puzzle is written as reusable Glue values. The Haskell module
-    ; supplies typed constructors and the generic SLD-resolution engine.
-    ; Logic-domain constants are quoted before conversion to logical atoms.
-    (def red (atom &#x27;red))
-    (def green (atom &#x27;green))
-    (def white (atom &#x27;white))
-    (def yellow (atom &#x27;yellow))
-    (def blue (atom &#x27;blue))
-
-    (def brit (atom &#x27;brit))
-    (def swede (atom &#x27;swede))
-    (def dane (atom &#x27;dane))
-    (def norwegian (atom &#x27;norwegian))
-    (def german (atom &#x27;german))
-
-    (def tea (atom &#x27;tea))
-    (def coffee (atom &#x27;coffee))
-    (def milk (atom &#x27;milk))
-    (def beer (atom &#x27;beer))
-    (def water (atom &#x27;water))
-
-    (def pall_mall (atom &#x27;pall_mall))
-    (def dunhill (atom &#x27;dunhill))
-    (def blends (atom &#x27;blends))
-    (def blue_master (atom &#x27;blue_master))
-    (def prince (atom &#x27;prince))
-
-    (def birds (atom &#x27;birds))
-    (def cats (atom &#x27;cats))
-    (def horses (atom &#x27;horses))
-    (def dogs (atom &#x27;dogs))
-    (def zebra (atom &#x27;zebra))
-
-    ; The kernel represents lists using the usual nil/cons term constructors.
-    ; Glue&#x27;s # is the list special form. It is needed when the first raw item
-    ; is a symbol; a parenthesized term or goal in first position already
-    ; produces a Glue list because its value is not callable.
-    ; House rows are structures whose fields are ordered as in einstein.pl.
-    (def nil (atom &#x27;nil))
-    ; struct returns a constructor that receives its term arguments at once.
-    (def cons (struct &#x27;cons))
-    (def house (struct &#x27;house))
-
-    ; A predicate is a reusable relation symbol plus its arguments.
-    ; `goal` turns that predicate value into a proof obligation.
-    (def (goal name arguments)
-        (call (predicate name arguments)))
-
-    ; These Glue closures are ordinary reusable goal constructors. They do not
-    ; solve anything themselves; solve later interprets the goals they create.
-    (def (permute_r input output)
-        (goal &#x27;permute_r (# input output)))
-    (def (select_r selected input remaining)
-        (goal &#x27;select_r (# selected input remaining)))
-    (def (member_r value values)
-        (goal &#x27;member_r (# value values)))
-    (def (first_r value values)
-        (goal &#x27;first_r (# value values)))
-    (def (third_r value values)
-        (goal &#x27;third_r (# value values)))
-    (def (left_of left right values)
-        (goal &#x27;left_of (# left right values)))
-    (def (next_to left right values)
-        (goal &#x27;next_to (# left right values)))
-    (def (zip2 colors nations rows)
-        (goal &#x27;zip2 (# colors nations rows)))
-    (def (zip3 colors nations drinks rows)
-        (goal &#x27;zip3 (# colors nations drinks rows)))
-    (def (zip4 colors nations drinks smokes rows)
-        (goal &#x27;zip4 (# colors nations drinks smokes rows)))
-    (def (zip5 colors nations drinks smokes pets houses)
-        (goal &#x27;zip5 (# colors nations drinks smokes pets houses)))
-    (def (solution houses)
-        (goal &#x27;solution (# houses)))
-
-    ; Glue evaluates ordinary function arguments before calling a NativeFunc.
-    ; Bind repeated rule variables to opaque logic values, so their names
-    ; resolve in Glue while the solver sees the same unknown at each use.
-    ; One-off unknown fields use the Evaluable _ binding instead.
-    (def input_head (var &quot;input_head&quot;))
-    (def input_tail (var &quot;input_tail&quot;))
-    (def output_head (var &quot;output_head&quot;))
-    (def output_tail (var &quot;output_tail&quot;))
-    (def remaining_input (var &quot;remaining_input&quot;))
-    (def selected (var &quot;selected&quot;))
-    (def head (var &quot;head&quot;))
-    (def element (var &quot;element&quot;))
-    (def tail (var &quot;tail&quot;))
-    (def first (var &quot;first&quot;))
-    (def second (var &quot;second&quot;))
-    (def left (var &quot;left&quot;))
-    (def right (var &quot;right&quot;))
-    (def color (var &quot;color&quot;))
-    (def colors (var &quot;colors&quot;))
-    (def nation (var &quot;nation&quot;))
-    (def nations (var &quot;nations&quot;))
-    (def drink (var &quot;drink&quot;))
-    (def drinks (var &quot;drinks&quot;))
-    (def smoke (var &quot;smoke&quot;))
-    (def smokes (var &quot;smokes&quot;))
-    (def pet (var &quot;pet&quot;))
-    (def pets (var &quot;pets&quot;))
-    (def rows (var &quot;rows&quot;))
-    (def rows2 (var &quot;rows2&quot;))
-    (def rows3 (var &quot;rows3&quot;))
-    (def rows4 (var &quot;rows4&quot;))
-    (def houses (var &#x27;houses))
-    (def water_drinker (var &#x27;water_drinker))
-    (def zebra_owner (var &#x27;zebra_owner))
-
-    ; List relations. These are clauses in Glue, not built-ins in the solver.
-    (def permute_empty
-        (fact (predicate &#x27;permute_r (# nil nil))))
-
-    (def permute_step
-        (rule
-            (predicate &#x27;permute_r
-                ((cons input_head input_tail)
-                    (cons output_head output_tail)))
-            (
-                (select_r output_head (cons input_head input_tail) remaining_input)
-                (permute_r remaining_input output_tail))))
-
-    (def select_head
-        (fact (predicate &#x27;select_r
-                (# selected (cons selected input_tail) input_tail))))
-
-    (def select_tail
-        (rule
-            (predicate &#x27;select_r
-                (# selected
-                    (cons head input_tail)
-                    (cons head output_tail)))
-            ((select_r selected input_tail output_tail))))
-
-    (def member_head
-        (fact (predicate &#x27;member_r
-                (# element (cons element tail)))))
-
-    (def member_tail
-        (rule
-            (predicate &#x27;member_r (# element (cons head tail)))
-            ((member_r element tail))))
-
-    (def first_head
-        (fact (predicate &#x27;first_r (# element (cons element tail)))))
+    (def first_position
+        (fact first_position ?element (?element | _)))
 
     (def third_position
-        (fact (predicate &#x27;third_r
-                (# element
-                    (cons first (cons second (cons element tail)))))))
+        (fact third_position ?element (_ _ ?element | _)))
 
     (def left_of_adjacent
-        (fact (predicate &#x27;left_of
-                (# left right (cons left (cons right tail))))))
+        (fact left_of ?left ?right (?left ?right | _)))
 
     (def left_of_later
         (rule
-            (predicate &#x27;left_of (# left right (cons head tail)))
-            ((left_of left right tail))))
+            (left_of ?left ?right (_ | ?tail))
+            (goal left_of ?left ?right ?tail)))
 
     (def next_to_left_right
-        (fact (predicate &#x27;next_to
-                (# left right (cons left (cons right tail))))))
+        (fact next_to ?left ?right (?left ?right | _)))
 
     (def next_to_right_left
-        (fact (predicate &#x27;next_to
-                (# left right (cons right (cons left tail))))))
+        (fact next_to ?left ?right (?right ?left | _)))
 
     (def next_to_later
         (rule
-            (predicate &#x27;next_to (# left right (cons head tail)))
-            ((next_to left right tail))))
+            (next_to ?left ?right (_ | ?tail))
+            (goal next_to ?left ?right ?tail)))
 
-    (def zip2_empty
-        (fact (predicate &#x27;zip2 (# nil nil nil))))
-
-    (def zip2_step
-        (rule
-            (predicate &#x27;zip2
-                ((cons color colors)
-                    (cons nation nations)
-                    (cons (house color nation) rows)))
-            ((zip2 colors nations rows))))
-
-    (def zip3_empty
-        (fact (predicate &#x27;zip3 (# nil nil nil nil))))
-
-    (def zip3_step
-        (rule
-            (predicate &#x27;zip3
-                ((cons color colors)
-                    (cons nation nations)
-                    (cons drink drinks)
-                    (cons (house color nation drink) rows)))
-            ((zip3 colors nations drinks rows))))
-
-    (def zip4_empty
-        (fact (predicate &#x27;zip4 (# nil nil nil nil nil))))
-
-    (def zip4_step
-        (rule
-            (predicate &#x27;zip4
-                ((cons color colors)
-                    (cons nation nations)
-                    (cons drink drinks)
-                    (cons smoke smokes)
-                    (cons (house color nation drink smoke) rows)))
-            ((zip4 colors nations drinks smokes rows))))
-
-    (def zip5_empty
-        (fact (predicate &#x27;zip5 (# nil nil nil nil nil nil))))
-
-    (def zip5_step
-        (rule
-            (predicate &#x27;zip5
-                ((cons color colors)
-                    (cons nation nations)
-                    (cons drink drinks)
-                    (cons smoke smokes)
-                    (cons pet pets)
-                    (cons (house color nation drink smoke pet) houses)))
-            ((zip5 colors nations drinks smokes pets houses))))
-
-    ; Every _ is evaluated separately and creates a fresh logic variable.
-    ; Repeated named variables still share a binding within the rule.
     (def einstein_rule
         (rule
-            (predicate &#x27;solution (# houses))
-            (
-                (permute_r (symbols red green white yellow blue) colors)
-                (permute_r (symbols brit swede dane norwegian german) nations)
-                (zip2 colors nations rows2)
-                (member_r (house red brit) rows2)
-                (first_r (house _ norwegian) rows2)
-                (next_to (house _ norwegian) (house blue _) rows2)
-                (left_of (house green _) (house white _) rows2)
-                (permute_r (symbols tea coffee milk beer water) drinks)
-                (zip3 colors nations drinks rows3)
-                (member_r (house green _ coffee) rows3)
-                (member_r (house _ dane tea) rows3)
-                (third_r (house _ _ milk) rows3)
-                (permute_r (symbols pall_mall dunhill blends blue_master prince) smokes)
-                (zip4 colors nations drinks smokes rows4)
-                (member_r (house yellow _ _ dunhill) rows4)
-                (member_r (house _ _ beer blue_master) rows4)
-                (member_r (house _ german _ prince) rows4)
-                (permute_r (symbols birds cats horses dogs zebra) pets)
-                (zip5 colors nations drinks smokes pets houses)
-                (member_r (house _ _ _ pall_mall birds) houses)
-                (member_r (house _ swede _ _ dogs) houses)
-                (next_to (house _ _ _ blends _) (house _ _ _ _ cats) houses)
-                (next_to (house _ _ _ _ horses) (house _ _ _ dunhill _) houses)
-                (next_to (house _ _ water _ _) (house _ _ _ blends _) houses))))
+            (solution ?houses)
+            (equal ?houses
+                (
+                    (?c1 ?n1 ?d1 ?s1 ?p1)
+                    (?c2 ?n2 ?d2 ?s2 ?p2)
+                    (?c3 ?n3 ?d3 ?s3 ?p3)
+                    (?c4 ?n4 ?d4 ?s4 ?p4)
+                    (?c5 ?n5 ?d5 ?s5 ?p5)
+                ))
 
-    ; Reusable knowledge base: list relations plus the Einstein rule.
+            (permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
+            (permute (brit swede dane norwegian german) (?n1 ?n2 ?n3 ?n4 ?n5))
+            (member (red brit _ _ _) ?houses)
+
+            (goal first_position (_ norwegian _ _ _) ?houses)
+            (goal next_to (_ norwegian _ _ _) (blue _ _ _ _) ?houses)
+            (goal left_of (green _ _ _ _) (white _ _ _ _) ?houses)
+
+            (permute (tea coffee milk beer water) (?d1 ?d2 ?d3 ?d4 ?d5))
+            (member (green _ coffee _ _) ?houses)
+            (member (_ dane tea _ _) ?houses)
+            (goal third_position (_ _ milk _ _) ?houses)
+
+            (permute (pall_mall dunhill blends blue_master prince) (?s1 ?s2 ?s3 ?s4 ?s5))
+            (member (yellow _ _ dunhill _) ?houses)
+            (member (_ _ beer blue_master _) ?houses)
+            (member (_ german _ prince _) ?houses)
+
+            (permute (birds cats horses dogs zebra) (?p1 ?p2 ?p3 ?p4 ?p5))
+            (member (_ _ _ pall_mall birds) ?houses)
+            (member (_ swede _ _ dogs) ?houses)
+            (goal next_to (_ _ _ blends _) (_ _ _ _ cats) ?houses)
+            (goal next_to (_ _ _ _ horses) (_ _ _ dunhill _) ?houses)
+            (goal next_to (_ _ water _ _) (_ _ _ blends _) ?houses)))
+
     (def einstein_program
         (program
-            (#
-                permute_empty permute_step
-                select_head select_tail
-                member_head member_tail
-                first_head third_position
-                left_of_adjacent left_of_later
-                next_to_left_right next_to_right_left next_to_later
-                zip2_empty zip2_step
-                zip3_empty zip3_step
-                zip4_empty zip4_step
-                zip5_empty zip5_step
-                einstein_rule)))
+            first_position third_position
+            left_of_adjacent left_of_later
+            next_to_left_right next_to_right_left next_to_later
+            einstein_rule))
 
-    ; Query 1 asks for the complete arrangement.
-    ; Query 2 composes that reusable goal with two additional membership goals.
-    (:query_1
+    (
         (solve einstein_program
-            ((solution houses))
-            (# houses))
-        :query_2
+            (?houses)
+            (goal solution ?houses))
+
         (solve einstein_program
-            (
-                (solution houses)
-                (member_r
-                    (house _ water_drinker water _ _)
-                    houses)
-                (member_r
-                    (house _ zebra_owner _ _ zebra)
-                    houses))
-            (# water_drinker zebra_owner))))</code></pre></div></details></section>
-<section id="api"><div class="num">07 / BINDINGS</div><h2>One function per module</h2><p>Each binding lives in its own <code>Logic.Glue.Lib</code> module: <code>Var</code>, <code>Wildcard</code>, <code>Atom</code>, <code>Struct</code>, <code>Symbols</code>, <code>Predicate</code>, <code>Call</code>, <code>Equal</code>, <code>Fact</code>, <code>Rule</code>, <code>Program</code>, and <code>Solve</code>. <code>Logic.Glue.Lib</code> creates the Glue native module with <code>nativeModule</code> and maps Glue names to the Haskell functions.</p><table><thead><tr><th>Binding</th><th>Result</th></tr></thead><tbody><tr><td><code>var</code>, <code>_</code>, <code>atom</code>, <code>struct</code>, <code>symbols</code></td><td>A logic term.</td></tr><tr><td><code>predicate</code></td><td>An atomic predicate with ordered arguments.</td></tr><tr><td><code>call</code>, <code>equal</code></td><td>A relation-call goal or a unification goal.</td></tr><tr><td><code>fact</code>, <code>rule</code></td><td>A clause with an empty body or a list of body goals.</td></tr><tr><td><code>program</code>, <code>solve</code></td><td>A knowledge base and answers projected to selected variables.</td></tr></tbody></table><p>Most constructors are curried <code>NativeFunc</code>s. After receiving a structure name, <code>struct</code> returns a special form for its fields; <code>symbols</code> accepts all list terms at once. <code>_</code> is an <code>Evaluable</code> action that creates a new variable on every lookup.</p><div class="note"><strong>Repeated variables are the same value.</strong> Names such as <code>input_head</code> are bound to results of <code>(var "input_head")</code>. The clause head and body share that value; the kernel assigns fresh identities each time it applies the clause.</div></section><section id="runner"><div class="num">08 / EXECUTION</div><h2>Main reads and evaluates the Glue file</h2><p>The executable locates <code>einstein.glue</code> as a package data file, parses the Glue text, compiles the AST to IR, and runs the evaluator with the built-in module and logic bindings in its environment.</p><div class="code"><b>Execution path in app/Main.hs</b><pre><code>source &lt;- TIO.readFile sourcePath
-case parseGlue source of
-  Left parseError -&gt; ...
-  Right ast -&gt; do
-    let expression = compile ast :: IR Eval
-        environment = envFromModules [logic, builtin]
-    result &lt;- runEvalSimple (eval expression) environment</code></pre></div><div class="flow"><span>einstein.glue</span><i>→</i><span>parseGlue</span><i>→</i><span>compile</span><i>→</i><span>eval</span><i>→</i><span>solve</span></div><p>Relations such as <code>member_r</code> are ordinary lexical definitions in Glue. The kernel adds no special syntax; its operations enter the language through a native module in the environment.</p></section>
-<section id="scope"><div class="num">09 / SCOPE</div><h2>A small bridge, not a new language</h2><div class="reading-list"><article class="reading-entry"><h3>Included now</h3><p>Opaque typed values, term and goal constructors, Glue-authored rules, program assembly, SLD search, and projection to selected answer variables.</p></article><article class="reading-entry"><h3>Not included now</h3><p>A Prolog parser, cut, negation, CLP, Glue-level clause inspection, proof explanations, or a streaming interface for infinite search.</p></article></div><p>Rules are not hidden in one large special form: individual Glue values can be reused across programs and queries. Haskell implements inference; Glue describes the relations and constraints.</p><aside class="note"><strong>The point of the example:</strong> the same constructors can describe a different domain problem without changing the resolver.</aside><p class="guide-link">Continue with the <a href="einstein-prolog-haskell.en.html">Haskell implementation of the kernel</a> in the Einstein, Prolog, and Haskell guide.</p></section>
-</main></div><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer>
-</body></html>
+            (?water_drinker ?zebra_owner)
+            (goal solution ?houses)
+            (member (_ ?water_drinker water _ _) ?houses)
+            (member (_ ?zebra_owner _ _ zebra) ?houses))
+    )
+)
+</code></pre></div></details></section>
+<section id="scope"><div class="num">07</div><h2>Implementation boundaries</h2><p>The Haskell solver uses SLD resolution, unification with an occurs check, and depth first search. <code>member</code> visits the known list spine. <code>permute</code> requires a complete finite list on at least one side. Neither operation implements general constraint propagation.</p><p><a href="logic-implementations.en.html">Compare the engines</a></p></section>
+</main></div>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer></body></html>

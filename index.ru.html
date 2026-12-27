@@ -39,75 +39,18 @@
 <p>В <code>model.glue</code> функция <code>part</code> строит тело. В <code>main.glue</code> выражение <code>(scene-3d :solid (part args) …)</code> помещает его в сцену. Там же задаются расстояние до камеры и цвета градиента.</p>
 <a class="button primary" href="vision-3d.ru.html">Изменить радиусы и разобрать код ↗</a></div>
 </div></div></section>
-<section class="article-section" id="logic" aria-labelledby="heading-logic"><div class="section-inner"><span class="eyebrow">ДВА ЛОГИЧЕСКИХ ЯДРА</span><h2 id="heading-logic">Одна задача — два подхода</h2><p class="lead">Сравним два ядра на классической задаче Эйнштейна. Оба фрагмента записаны на Glue, но Prolog и miniKanren по-разному представляют неизвестные и ищут решение.</p><h3>Prolog в Glue</h3><p>Это Glue-код для Prolog-ядра, а не классический синтаксис Prolog. <code>permute_r</code> перебирает порядки категорий, а <code>zip</code> собирает строки домов.</p><p>Полное правило <code>solution</code> и вспомогательные отношения разобраны в <a href="prolog-glue.ru.html">пособии по Prolog</a>.</p><div class="code-window"><div class="window-top"><span>Glue → Prolog-ядро · правило solution</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def einstein_rule
-    (rule
-        (predicate &#x27;solution (# houses))
-        (
-            (permute_r (symbols red green white yellow blue) colors)
-            (permute_r (symbols brit swede dane norwegian german) nations)
-            (zip2 colors nations rows2)
-            (member_r (house red brit) rows2)
-            (first_r (house _ norwegian) rows2)
-            (next_to (house _ norwegian) (house blue _) rows2)
-            (left_of (house green _) (house white _) rows2)
-            (permute_r (symbols tea coffee milk beer water) drinks)
-            (zip3 colors nations drinks rows3)
-            (member_r (house green _ coffee) rows3)
-            (member_r (house _ dane tea) rows3)
-            (third_r (house _ _ milk) rows3)
-            (permute_r (symbols pall_mall dunhill blends blue_master prince) smokes)
-            (zip4 colors nations drinks smokes rows4)
-            (member_r (house yellow _ _ dunhill) rows4)
-            (member_r (house _ _ beer blue_master) rows4)
-            (member_r (house _ german _ prince) rows4)
-            (permute_r (symbols birds cats horses dogs zebra) pets)
-            (zip5 colors nations drinks smokes pets houses)
-            (member_r (house _ _ _ pall_mall birds) houses)
-            (member_r (house _ swede _ _ dogs) houses)
-            (next_to (house _ _ _ blends _) (house _ _ _ _ cats) houses)
-            (next_to (house _ _ _ _ horses) (house _ _ _ dunhill _) houses)
-            (next_to (house _ _ water _ _) (house _ _ _ blends _) houses))))</code></pre></div><h3>Та же задача в miniKanren</h3><p>Это тоже Glue-код, но его выполняет miniKanren-ядро. Переменные вроде <code>red</code> обозначают позиции домов; <code>red = third</code> означает, что красный дом третий. <code>in_a_house</code> задаёт пять позиций, а <code>all_different5</code> требует их различия в каждой категории.</p><p>Ниже — полная цель <code>solution</code> из <code>einstein-kanren.glue</code>. Вспомогательные отношения разобраны в <a href="minikanren-glue.ru.html">примере miniKanren на Glue</a>. Сам miniKanren и Haskell-ядро объяснены в <a href="minikanren-haskell.ru.html">отдельном пособии</a>.</p><div class="code-window"><div class="window-top"><span>Glue → miniKanren-ядро · цель solution</span><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div><pre><code>(def solution
-  (all
-    ; Каждому цвету разрешена одна из пяти позиций.
-    (in_a_house red) (in_a_house green) (in_a_house white)
-    (in_a_house yellow) (in_a_house blue)
-    ; Цвета попарно занимают разные позиции.
-    (all_different5 red green white yellow blue)
-
-    ; То же для пяти национальностей.
-    (in_a_house brit) (in_a_house swede) (in_a_house dane)
-    (in_a_house norwegian) (in_a_house german)
-    (all_different5 brit swede dane norwegian german)
-    (equal brit red)
-    (equal norwegian first)
-    (next_to norwegian blue)
-    (left_of green white)
-
-    ; То же для пяти напитков.
-    (in_a_house tea) (in_a_house coffee) (in_a_house milk)
-    (in_a_house beer) (in_a_house water)
-    (all_different5 tea coffee milk beer water)
-    (equal green coffee)
-    (equal dane tea)
-    (equal milk third)
-
-    ; То же для пяти марок сигарет.
-    (in_a_house pall_mall) (in_a_house dunhill) (in_a_house blends)
-    (in_a_house blue_master) (in_a_house prince)
-    (all_different5 pall_mall dunhill blends blue_master prince)
-    (equal yellow dunhill)
-    (equal beer blue_master)
-    (equal german prince)
-
-    ; То же для пяти животных.
-    (in_a_house birds) (in_a_house cats) (in_a_house horses)
-    (in_a_house dogs) (in_a_house zebra)
-    (all_different5 birds cats horses dogs zebra)
-    (equal pall_mall birds)
-    (equal swede dogs)
-    (next_to blends cats)
-    (next_to horses dunhill)
-    (next_to water blends)))</code></pre></div><p>В Prolog перебираются порядки категорий и строки собираются через <code>zip</code>. В miniKanren переменные задают позиции: например, <code>(equal brit red)</code> связывает британца с красным домом. Оба ядра ищут согласованное решение по условиям, записанным в Glue.</p></div></section><section class="article-section" id="materials" aria-labelledby="heading-materials"><div class="section-inner"><span class="eyebrow">МАТЕРИАЛЫ</span><h2 id="heading-materials">Подробнее о Glue</h2><div class="resource-grid"><a class="resource" href="autolith-lispm-glue.ru.html"><span class="arrow" aria-hidden="true">↗</span><div><h3>Autolith, LispM и Glue</h3><p>Что меняет агент, где живёт логика и как проверить результат.</p></div></a>
+<section class="article-section" id="logic" aria-labelledby="heading-logic"><div class="section-inner"><span class="eyebrow">ЛОГИКА В GLUE</span><h2 id="heading-logic">Одна задача — два подхода</h2>
+<p>Пакет logic находится в <code>haskell/logic</code> репозитория Glue. Prolog использует клаузы и запросы. Пример Эйнштейна задаёт пять строк и ограничивает столбцы перестановками.</p>
+<h3>Prolog</h3><div class="codebox"><pre><code>(fact first_position ?element (?element | _))
+(solve einstein_program (?water_drinker ?zebra_owner)
+    (goal solution ?houses)
+    (member (_ ?water_drinker water _ _) ?houses)
+    (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div>
+<h3>miniKanren</h3><div class="codebox"><pre><code>(equal brit red)
+(next_to norwegian blue)
+(left_of green white)</code></pre></div>
+<p>В miniKanren неизвестные обозначают позиции домов. Одна программа целей выполняется ядром Kanren и TypedKanren.</p>
+<p><a href="prolog-glue.ru.html">Prolog</a> · <a href="minikanren-glue.ru.html">miniKanren</a> · <a href="logic-implementations.ru.html">Карта реализаций</a></p></div></section><section class="article-section" id="materials" aria-labelledby="heading-materials"><div class="section-inner"><span class="eyebrow">МАТЕРИАЛЫ</span><h2 id="heading-materials">Подробнее о Glue</h2><div class="resource-grid"><a class="resource" href="autolith-lispm-glue.ru.html"><span class="arrow" aria-hidden="true">↗</span><div><h3>Autolith, LispM и Glue</h3><p>Что меняет агент, где живёт логика и как проверить результат.</p></div></a>
 <a class="resource" href="glue-live.ru.html"><span class="arrow" aria-hidden="true">↗</span><div><h3>Glue Studio</h3><p>Измените команду редактора и проверьте, как обновится схема MCP.</p></div></a>
 <a class="resource" href="glue-the-hyper-app.ru.html"><span class="arrow" aria-hidden="true">↗</span><div><h3>Гиперприложение</h3><p>Как независимые приложения используют общую панель.</p></div></a>
 <a class="resource" href="catalyst-vs-glue.ru.html"><span class="arrow" aria-hidden="true">↗</span><div><h3>Catalyst vs Glue</h3><p>Два подхода к состоянию и обновлению интерфейса.</p></div></a>
