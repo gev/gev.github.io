@@ -69,7 +69,7 @@ Agent ──┘        │
 <p>Glue hosts the logic package in haskell/logic. Its executable runs Prolog, Kanren and TypedKanren. Prolog builds clauses; the two Kanren backends evaluate the same composition of relational goals.</p>
 <div class="codebox"><pre><code>(member (red brit _ _ _) ?houses)
 ; miniKanren
-(equal brit red)</code></pre></div>
+(equal ?brit ?red)</code></pre></div>
 <p>The Prolog example uses permutations of category values and five rows. The miniKanren example assigns each value a house position and constrains those positions. Search cost depends on both the model and the engine.</p>
 <aside><a href="prolog-glue.en.html">Prolog</a> · <a href="minikanren-glue.en.html">miniKanren</a> · <a href="logic-implementations.en.html">Logic engines</a></aside></section>
 <section id="geometry"><small>06 / Geometry</small><h2>From a solution to a shape</h2><div class="comparison"><h3>How a result is displayed</h3><div class="comparison-grid"><article><h4>Autolith</h4><p>Autolith would need geometry functions exposed as tools or Lisp code to build a shape. Rules alone do not generate a mesh.</p></article><article><h4>LispM</h4><p>LispM can insert a result into a document or open a visualization integration. Emacs provides a workspace for editing the command.</p></article><article><h4>Glue</h4><p>Vision 3D already provides circle-2d, hull-2d and extrude-3d. Glue connects parameters to geometry and the scene displays the solid.</p></article></div></div>

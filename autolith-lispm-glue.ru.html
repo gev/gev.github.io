@@ -69,7 +69,7 @@
 <p>Пакет logic находится в haskell/logic репозитория Glue. Программа запускает Prolog, Kanren и TypedKanren. Prolog строит клаузы, а два движка Kanren выполняют одну композицию реляционных целей.</p>
 <div class="codebox"><pre><code>(member (red brit _ _ _) ?houses)
 ; miniKanren
-(equal brit red)</code></pre></div>
+(equal ?brit ?red)</code></pre></div>
 <p>Пример Prolog задаёт пять строк и перестановки значений категорий. Пример miniKanren связывает значения с позициями домов и ограничивает эти позиции. Стоимость поиска зависит от модели и движка.</p>
 <aside><a href="prolog-glue.ru.html">Prolog</a> · <a href="minikanren-glue.ru.html">miniKanren</a> · <a href="logic-implementations.ru.html">Логические движки</a></aside></section>
 <section id="geometry"><small>06 / Геометрия</small><h2>От найденного значения к форме</h2><div class="comparison"><h3>Как показать результат</h3><div class="comparison-grid"><article><h4>Autolith</h4><p>Для Autolith построение формы потребует подключить геометрические функции как инструменты или Lisp-код. Правила сами по себе не строят сетку.</p></article><article><h4>LispM</h4><p>В LispM результат можно вставить в документ или открыть через интеграцию с визуализатором. Интерфейс Emacs даёт рабочее место для редактирования команды.</p></article><article><h4>Glue</h4><p>В Vision 3D уже есть операции circle-2d, hull-2d и extrude-3d. Glue связывает параметры с геометрией, а сцена показывает тело. Это отдельная область возможностей хоста.</p></article></div></div>
