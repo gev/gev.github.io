@@ -162,3 +162,16 @@ footer{padding:22px 0 40px;margin-top:58px;border-top:1px solid var(--line);font
  .plan.compact .wire{stroke-width:2.6px}
  .plan.compact .point{stroke-width:2px}
 }
+
+/* Glue symbols and declaration anchors */
+a.symbol-link{color:inherit;text-decoration:underline dotted #6cadac;text-underline-offset:.23em;text-decoration-thickness:1px}
+pre a.symbol-link{color:#c6eee7;text-decoration-color:#537779}
+pre .key a.symbol-link,pre .ty a.symbol-link,pre .fn a.symbol-link,pre .val a.symbol-link{color:inherit}
+pre .key a.symbol-link{text-decoration-color:#605e8f}
+a.symbol-link:is(:hover,:focus-visible),a.symbol-link:is(:hover,:focus-visible) code{color:#afffda;background:#17443f;text-decoration:underline solid #76eac0}
+.permalink{display:inline-block;margin-left:.45em;font:500 .68em/1 var(--mono);vertical-align:.13em;color:#81a6b0}
+.permalink:hover,.permalink:focus-visible{color:var(--mint);text-decoration:none}
+section.entity:target,.scroll tr:target{border-color:var(--mint);background:linear-gradient(to bottom,#13332e99,transparent 11rem)}
+section.entity:target h2 code,.scroll tr:target td:first-child code{color:var(--mint)}
+.binding:target{color:#ffe49e;background:#563d15;outline:2px solid #eabb6b;border-radius:3px}
+@media print{a.symbol-link{text-decoration:none}.permalink{display:none}}
