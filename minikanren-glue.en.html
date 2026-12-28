@@ -1,244 +1,265 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#090d16">
-<title>miniKanren in Glue: a beginner’s guide with the Einstein puzzle</title>
-<meta name="description" content="A beginner-friendly tutorial on miniKanren in Glue: logic variables, goals, unification, relations, and the Einstein puzzle.">
-<link rel="alternate" hreflang="ru" href="minikanren-glue.ru.html"><link rel="alternate" hreflang="en" href="minikanren-glue.en.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"></head><body id="top">
-<a class="skip" href="#content">Skip to the guide</a>
-<header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Materials</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list"><a href="#start">Start here</a><a href="#task">The puzzle</a><a href="#terms">miniKanren primitives</a><a href="#layers">miniKanren in Glue</a><a href="#model">The model</a><a href="#relations">Relations</a><a href="#solution">The solution goal</a><a href="#queries">Queries</a><a href="#engine">How search works</a><a href="#typed">typedKanren</a><a href="#limits">Scope</a><a href="#links">Further reading</a></div></details><a class="glue-site-language" href="minikanren-glue.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
-<div class="hero"><div class="eyebrow">miniKanren · relational programs in Glue · the Einstein puzzle</div><h1>Relational goals<br><span style="color:var(--a)">in Glue</span></h1><p class="guide-link">For a detailed introduction to miniKanren and the Haskell implementation of its logic kernel, see the <a href="minikanren-haskell.en.html">separate miniKanren and Haskell guide</a>.</p><p>We will move from the puzzle to a relational program: understand unknowns and the relations among them, compose goals from simple conditions, trace the search, then ask questions and obtain answers. The puzzle’s relations and clues are written in Glue.</p><p class="guide-link">Related guides: <a href="prolog-glue.en.html">Prolog in Glue</a> · <a href="logic-implementations.en.html">implementation overview</a> · <a href="prolog-vs-kanren.en.html">Prolog and miniKanren comparison</a>.</p><div class="chips"><span>logic variables</span><span>relations and goals</span><span>answer search</span><span>reusable relations</span><span>Einstein puzzle</span></div></div>
-<div class="layout"><aside class="toc"><nav aria-label="Contents"><strong>Contents</strong><a href="#start">01 · The miniKanren idea</a><a href="#task">02 · The Einstein puzzle</a><a href="#terms">03 · Primitives and notation</a><a href="#layers">04 · miniKanren in Glue</a><a href="#model">05 · Model positions</a><a href="#relations">06 · Write relations</a><a href="#solution">07 · Combine the clues</a><a href="#queries">08 · Ask two questions</a><a href="#engine">09 · How search works</a><a href="#typed">10 · Further reading</a><a href="#limits">11 · What this example shows</a><a href="#links">12 · Related guides</a></nav></aside><main id="content">
-<aside class="note"><p>The current package is <code>glue/haskell/logic</code>. Run <code>cabal run logic</code> from the Glue root to execute the Prolog, Kanren and TypedKanren examples.</p></aside>
-<section id="start"><div class="eyebrow">01 / The miniKanren idea</div><h2>Describe relationships, then search for answers</h2><p>With an ordinary function, we usually provide its inputs and receive a result. Logic programming lets us leave some values unknown and ask which values fit. An unknown value is called a <strong>logic variable</strong>. A <strong>goal</strong> is a query about a relation: “Does this relation hold for these values? If some values are unknown, what can they be?”</p><p>For example, suppose a program defines a relation called <code>likes</code> and includes the fact <code>likes(ana, tea)</code> (schematic notation, not Glue syntax yet). The goal <code>likes(ana, x)</code> asks what Ana likes. The variable <code>x</code> is unknown; the solver searches for a value that makes the <code>likes</code> relation hold. If this is the only matching fact, the answer is <code>x = tea</code>. This goal is not an equality check: it asks about the relationship defined by <code>likes</code>.</p><p>miniKanren is a small style of relational programming built around logic variables, goals, and search. A relation does not have to check only fully known inputs: it can connect unknown values, while search looks for assignments that satisfy the query.</p><p>This guide focuses on that model and on how it is expressed in Glue. The Glue file contains the puzzle’s relations and clues. A small set of available Glue operations builds goals and asks for answers. Haskell merely provides the machinery that runs them; its implementation is not our subject here.</p><aside class="warning"><strong>Key to the Einstein model: variables store house positions.</strong> For example, <code>?red</code> means “the position of the house that has the red color,” and <code>?brit</code> means “the position of the house where the Brit lives.” So <code>?red = third</code> reads “the red house is third,” not “the color equals third.” The same representation is used for drinks, cigarettes, and pets.</aside><aside class="note"><strong>Our route:</strong> learn what a logic variable, goal, and relation mean; combine goals with <code>all</code> and <code>any</code>; then write Einstein’s puzzle in Glue and ask it two questions.</aside></section>
-<section id="task"><div class="eyebrow">02 / The puzzle</div><h2>Five houses and five clues per category</h2><p>There are five houses in a row. Each house has a color, a resident’s nationality, a drink, a cigarette brand, and a pet. Within each category, every listed value is used once.</p><p>The clues in this version are:</p><ol><li>The Brit lives in the red house.</li><li>The Swede keeps dogs.</li><li>The Dane drinks tea.</li><li>The green house is immediately to the left of the white house.</li><li>The green house’s resident drinks coffee.</li><li>The person who smokes Pall Mall keeps birds.</li><li>The yellow house’s resident smokes Dunhill.</li><li>The resident of the middle, third house drinks milk.</li><li>The Norwegian lives in the first house.</li><li>The person who smokes Blends lives next to the person with cats.</li><li>The person with horses lives next to the Dunhill smoker.</li><li>The Blue Master smoker drinks beer.</li><li>The German smokes Prince.</li><li>The Norwegian lives next to the blue house.</li><li>The Blends smoker lives next to the person who drinks water.</li></ol><p>“Next to” means immediately beside, on either side. “Immediately to the left” is one-way: the first house must be directly before the second. These details matter because the relations we write must match the clue exactly.</p><div class="table-scroll"><table><thead><tr><th>Category</th><th>Its five values</th></tr></thead><tbody><tr><td>Color</td><td>red, green, white, yellow, blue</td></tr><tr><td>Nationality</td><td>Brit, Swede, Dane, Norwegian, German</td></tr><tr><td>Drink</td><td>tea, coffee, milk, beer, water</td></tr><tr><td>Cigarette brand</td><td>Pall Mall, Dunhill, Blends, Blue Master, Prince</td></tr><tr><td>Pet</td><td>birds, cats, horses, dogs, zebra</td></tr></tbody></table></div><p>The goal is to find the full arrangement. A second question asks who drinks water and who owns the zebra.</p><aside class="warning"><strong>The fifteen clues are not the whole formal problem.</strong> The puzzle also relies on structural assumptions: there are exactly five ordered houses; each house has one value for each category; and each of the five values in a category is used exactly once. These are not extra clues like “the Norwegian lives next to the blue house,” but without them the puzzle is under-specified. We must extract them from the wording and encode them separately as finite domains and distinctness constraints. This is one of the hardest modelling steps: the solver applies the conditions we give it, but it cannot guess which everyday assumptions the author considered obvious.</aside><p>In this respect, the work resembles building a probabilistic model: before calculating, we must define the model and make its assumptions explicit. Here we are not assigning probabilities; we are building a logical model, so implicit assumptions become constraints.</p></section>
-<section id="terms"><div class="eyebrow">03 / Primitives and notation</div><h2>What can replace ?color?</h2><p>Try a query with two possible colors. The first line asks for the value of <code>?color</code>. The next two lines describe the conditions it must satisfy.</p><div class="codebox"><div class="codehead"><span>Choose a color</span></div><pre><code>(solve (?color)
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Relational goals in Glue</title>
+<link rel="alternate" hreflang="ru" href="minikanren-glue.ru.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"><style>.line-notes{margin:0 0 1.6em;padding-left:2em;font-size:.95em}.line-notes li{margin:.3em 0}.line-notes li::marker{color:#65e8c1;font-weight:700}</style></head>
+<body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group"><a href="#quiz">Einstein’s puzzle</a><a href="#problem">The five houses</a><a href="#notation">How to read Glue notation</a><a href="#kanren-map">miniKanren concepts in Glue</a><a href="#from-clues">From clues to relations</a><a href="#values">Terms in Glue</a><a href="#term-to-fact">Terms and goals</a><a href="#rules">Facts and rules</a><a href="#puzzle">Build the solution</a><a href="#rows">The shape of a candidate</a><a href="#permutations">Why permutations are enough</a><a href="#goal-order">Why the goals appear in this order</a><a href="#clues">Every clue in the rule</a><a href="#trace">Follow one branch</a><a href="#answers">From a proof to a Glue result</a><a href="#queries">Queries</a><a href="#relation-export">Reusing a relation</a><a href="#source">Complete example</a><a href="#kanren-search">How search proceeds</a><a href="#typed">typedKanren</a><a href="#scope">Implementation boundaries</a><a href="#variable-scope">Variable scope</a><a href="#left-walkthrough">A complete left_of walkthrough</a><a href="#glossary">Term reference</a></div></details><a class="glue-site-language" href="minikanren-glue.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
+<div class="hero"><div class="eyebrow">GLUE · LOGIC</div><h1>miniKanren in Glue</h1><p>A guide to miniKanren goals, unification and the Einstein puzzle in Glue.</p></div>
+<div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#quiz">Einstein’s puzzle</a><a href="#problem">The five houses</a><a href="#notation">How to read Glue notation</a><a href="#kanren-map">miniKanren concepts in Glue</a><a href="#from-clues">From clues to relations</a><a href="#values">Terms in Glue</a><a href="#term-to-fact">Terms and goals</a><a href="#rules">Facts and rules</a><a href="#puzzle">Build the solution</a><a href="#rows">The shape of a candidate</a><a href="#permutations">Why permutations are enough</a><a href="#goal-order">Why the goals appear in this order</a><a href="#clues">Every clue in the rule</a><a href="#trace">Follow one branch</a><a href="#answers">From a proof to a Glue result</a><a href="#queries">Queries</a><a href="#relation-export">Reusing a relation</a><a href="#source">Complete example</a><a href="#kanren-search">How search proceeds</a><a href="#typed">typedKanren</a><a href="#scope">Implementation boundaries</a><a href="#variable-scope">Variable scope</a><a href="#left-walkthrough">A complete left_of walkthrough</a><a href="#glossary">Term reference</a></aside><main><section id="quiz"><h2>Einstein’s puzzle</h2><p>Five houses stand in a row on one street. Number them 1 to 5 from left to right. One person lives in each house. Work out where each person lives, what they drink, which cigarettes they smoke and which pet they keep.</p><div class="table-scroll"><table><thead><tr><th>Category</th><th>All possible values</th></tr></thead><tbody><tr><th scope="row">House color</th><td>red, green, white, yellow, blue</td></tr><tr><th scope="row">Resident</th><td>Brit, Swede, Dane, Norwegian, German</td></tr><tr><th scope="row">Drink</th><td>tea, coffee, milk, beer, water</td></tr><tr><th scope="row">Cigarette brand</th><td>Pall Mall, Dunhill, Blends, Blue Master, Prince</td></tr><tr><th scope="row">Pet</th><td>birds, cats, horses, dogs, zebra</td></tr></tbody></table></div><p>Each row gives five choices. Each is used exactly once. If one resident drinks tea, the other four must have coffee, milk, beer and water in some order. Exactly one person must therefore drink water. The same rule gives exactly one resident the zebra.</p><p>Find the nationality of the water drinker and the nationality of the zebra owner. They could be the same person. Use all 15 clues below. Two houses are neighbors when no house stands between them.</p><h3>15 clues</h3><ol><li>The Brit lives in the red house.</li><li>The Norwegian lives in the first house.</li><li>The Norwegian lives next to the blue house.</li><li>The green house is immediately left of the white house.</li><li>The resident of the green house drinks coffee.</li><li>The Dane drinks tea.</li><li>Milk is drunk in the third house.</li><li>The yellow house is associated with Dunhill.</li><li>The Blue Master smoker drinks beer.</li><li>The German smokes Prince.</li><li>The Pall Mall smoker keeps birds.</li><li>The Swede keeps dogs.</li><li>The Blends smoker lives next to the cat owner.</li><li>The horse owner lives next to the Dunhill smoker.</li><li>The water drinker lives next to the Blends smoker.</li></ol><form id="guesses"><p><label>Who drinks water? <select required style="font:inherit;padding:5px;background:#152039;color:white"><option value="">Choose</option><option value="0">Brit</option><option value="1">Swede</option><option value="2">Dane</option><option value="3">Norwegian</option><option value="4">German</option></select></label></p><p><label>Who owns the zebra? <select required style="font:inherit;padding:5px;background:#152039;color:white"><option value="">Choose</option><option value="0">Brit</option><option value="1">Swede</option><option value="2">Dane</option><option value="3">Norwegian</option><option value="4">German</option></select></label></p><button style="font:inherit;padding:7px 16px;border-radius:8px;background:#65e8c1;color:#102030">Check answers</button><p aria-live="polite"></p></form></section>
+<section id="problem"><div class="num">01</div><h2>The five houses</h2>
+<p>The drawing shows five houses numbered from left to right. The Norwegian lives in the first house, next to the blue house. House 1 has just one neighbor. House 2 must be blue. You have already solved part of the puzzle.</p><figure style="margin:1.3em 0"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Five houses. The Norwegian lives in the first. The second is blue." viewBox="0 0 620 216" style="display:block;width:100%;height:auto;font-family:system-ui,sans-serif"><defs><pattern id="grid620" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#c6d9e3" stroke-width="1"/></pattern></defs><rect width="100%" height="100%" rx="12" fill="#fffdf3"/><rect width="100%" height="100%" rx="12" fill="url(#grid620)"/><path d="M22 0V216" stroke="#eea9a0"/><g transform="translate(84 102)" stroke="#213957" stroke-width="3" stroke-linejoin="round"><path d="M-39 0V-56L0-86 39-56V0Z" fill="#fffdf3"/><path d="M-46-52L0-88 46-52M-11 0V-29H11V0" fill="none"/><circle cy="-52" r="15" fill="white"/></g><text x="84" y="57" text-anchor="middle" font-size="21" fill="#213957" font-weight="600">1</text><g transform="translate(200 102)" stroke="#213957" stroke-width="3" stroke-linejoin="round"><path d="M-39 0V-56L0-86 39-56V0Z" fill="#3989ea"/><path d="M-46-52L0-88 46-52M-11 0V-29H11V0" fill="none"/><circle cy="-52" r="15" fill="white"/></g><text x="200" y="57" text-anchor="middle" font-size="21" fill="#213957" font-weight="600">2</text><g transform="translate(316 102)" stroke="#213957" stroke-width="3" stroke-linejoin="round"><path d="M-39 0V-56L0-86 39-56V0Z" fill="#fffdf3"/><path d="M-46-52L0-88 46-52M-11 0V-29H11V0" fill="none"/><circle cy="-52" r="15" fill="white"/></g><text x="316" y="57" text-anchor="middle" font-size="21" fill="#213957" font-weight="600">3</text><g transform="translate(432 102)" stroke="#213957" stroke-width="3" stroke-linejoin="round"><path d="M-39 0V-56L0-86 39-56V0Z" fill="#fffdf3"/><path d="M-46-52L0-88 46-52M-11 0V-29H11V0" fill="none"/><circle cy="-52" r="15" fill="white"/></g><text x="432" y="57" text-anchor="middle" font-size="21" fill="#213957" font-weight="600">4</text><g transform="translate(548 102)" stroke="#213957" stroke-width="3" stroke-linejoin="round"><path d="M-39 0V-56L0-86 39-56V0Z" fill="#fffdf3"/><path d="M-46-52L0-88 46-52M-11 0V-29H11V0" fill="none"/><circle cy="-52" r="15" fill="white"/></g><text x="548" y="57" text-anchor="middle" font-size="21" fill="#213957" font-weight="600">5</text><text x="84" y="131" text-anchor="middle" font-size="18" fill="#213957" font-weight="600">Norwegian</text><text x="200" y="131" text-anchor="middle" font-size="19" fill="#105cbc" font-weight="600">blue</text><path d="M84 142Q142 185 200 142l-14 2m14-2-5 14" stroke="#105cbc" stroke-width="3" fill="none"/><text x="310" y="196" text-anchor="middle" font-size="22" fill="#213957" font-weight="600">House 1 has just one neighbor, house 2.</text></svg></figure>
+<p>We will express this in Glue. The program tries arrangements and checks them against our clues. The part that carries out the search is called the solver.</p>
+<p>The Einstein puzzle places five colors, nationalities, drinks, cigarette brands and pets in five houses. Each category uses every value once. Find the complete arrangement, the water drinker and the zebra owner.</p></section>
+<section id="notation"><h2>How to read Glue notation</h2>
+<p>Start with one completed house card. For now we are simply reading it. Fields always come in the same order. Swapping two words changes the meaning of the card.</p>
+<div class="codebox"><pre><code>(blue dane tea blends horses)</code></pre></div><ol class="line-notes"><li>A blue house. Its Danish resident drinks tea, smokes Blends and keeps horses.</li></ol>
+<h3>Reading parentheses and spaces</h3>
+<p>The examples below are query fragments. The solve form runs them together. The outer parentheses in (member …) group an operation with its arguments. Spaces separate arguments. Nested parentheses in a term position group the fields of a house. All five fields travel together as one pattern.</p>
+<div class="codebox"><pre><code>(member (blue dane tea blends horses) ?houses)</code></pre></div><ol class="line-notes"><li>Member takes two arguments. First comes a whole card, then the street in which to find that card.</li></ol>
+<h3>?name — which value do we want to know?</h3><p><strong>A variable name is shared within one clause or query.</strong> <a href="#scope">Where does the scope of ?name begin and end?</a></p>
+<p>Erase dane from the card. To discover who lives there, write ?who in the empty space. The question mark belongs to the name immediately following it. Together they denote a logic variable, a place for a value the solver can discover by matching.</p>
+<div class="codebox"><pre><code>(equal (blue ?who tea blends horses)
+       (blue dane tea blends horses))</code></pre></div><ol class="line-notes"><li>The first argument of equal is a pattern. We seek field two. The other four are known.</li><li>The second argument is the filled card. Reading left to right, blue matches blue, then ?who takes dane. The last three fields match too. The check succeeds.</li></ol>
+<p>Within a query, another ?who denotes the same unknown. Bare who denotes a fixed atom named who. It cannot match dane. The variable name imposes no type restriction. We could have written ?x. We get a nationality because we chose the second field.</p>
+<h3>_ — which field can stay unnamed?</h3>
+<p>Suppose we know only the color and want the resident’s nationality. The drink, brand and pet are irrelevant to this question. Keep their places so nationality stays in field two.</p>
+<div class="codebox"><pre><code>(member (blue ?who _ _ _) ?houses)</code></pre></div><ol class="line-notes"><li>Search the street for a blue house. On our card ?who takes dane. The three underscores independently match tea, blends and horses.</li></ol>
+<div class="table-scroll"><table><thead><tr><th>Pattern</th><th>Data</th><th>Result</th></tr></thead><tbody><tr><td>blue</td><td>blue</td><td>Fixed color</td></tr><tr><td>?who</td><td>dane</td><td>Return this value</td></tr><tr><td>_</td><td>tea</td><td>Ignore drink</td></tr><tr><td>_</td><td>blends</td><td>Ignore brand</td></tr><tr><td>_</td><td>horses</td><td>Ignore pet</td></tr></tbody></table></div>
+<p>Each standalone underscore creates a new anonymous variable. It occupies exactly one position. The next underscore imposes no connection to the previous match. There is no name to request in the answer. Name the slot if you need it later. The underscore inside ?water_drinker belongs to the name.</p>
+<div class="codebox"><pre><code>(equal (_ _) (tea horses))</code></pre></div><ol class="line-notes"><li>Success. The first blank takes tea and the second independently takes horses.</li></ol>
+<div class="codebox"><pre><code>(equal (?x ?x) (tea horses))</code></pre></div><ol class="line-notes"><li>Failure. The first ?x already took tea. The second requires that same value and encounters horses.</li></ol>
+<div class="codebox"><pre><code>(equal (blue ?who _) (blue dane tea blends horses))</code></pre></div><ol class="line-notes"><li>Failure. There are exactly three slots on the left and five on the right. One underscore cannot absorb three separate fields.</li></ol>
+<h3 id="list-tail">The vertical bar — where does the known prefix end?</h3><p><strong>Both checks succeed. Why use the bar?</strong> Compare the value of the same variable <code>?rest</code> in two separate queries.</p><div class="codebox"><pre><code>(equal (?x ?y ?rest) (red green white))
+(equal (?x ?y | ?rest) (red green white))</code></pre></div><ol class="line-notes"><li>Without the bar, <code>?rest</code> occupies position three. That item is the atom <code>white</code>. The name rest has no special meaning. We could call it <code>?third</code>.</li><li>With the bar, take the entire list left after the first two items. It contains one color, so <code>?rest = (white)</code>.</li></ol><p>Both bind <code>?x = red</code> and <code>?y = green</code>. Now add a fourth color, blue. Where does it go?</p><div class="codebox"><pre><code>(equal (?x ?y | ?rest) (red green white blue))</code></pre></div><ol><li>?x = red → (green white blue)</li><li>?y = green → (white blue)</li><li>After the bar the entire remainder binds to one variable <code>?rest = (white blue)</code>.</li></ol><p>Requesting all three variables in solve gives <code>(:rest (white blue) :x red :y green)</code>.</p><div class="table-scroll"><table><thead><tr><th>Input</th><th><code>(?x ?y ?rest)</code></th><th><code>(?x ?y | ?rest)</code></th></tr></thead><tbody><tr><td><code>(red green)</code></td><td>Fails. Missing third item</td><td><code>?rest = ()</code></td></tr><tr><td><code>(red green white)</code></td><td>?rest = white</td><td><code>?rest = (white)</code></td></tr><tr><td><code>(red green white blue)</code></td><td>Fails. Extra fourth item</td><td><code>?rest = (white blue)</code></td></tr></tbody></table></div><p>For Einstein’s puzzle we want to check two neighbors. The pattern <code>(?left ?right _)</code> matches only a segment of exactly three houses. On a five-house street it would miss even a pair at positions 1 and 2. The pattern <code>(?left ?right | _)</code> checks the same two positions regardless of how many houses follow, including zero.</p>
+<p>Replace the last blank with a tail pattern. Items before the bar match one at a time. The single term after it matches the entire remaining list. The bar is a separator and occupies no position.</p>
+<div class="codebox"><pre><code>(equal (blue ?who | ?rest)
+       (blue dane tea blends horses))</code></pre></div><ol class="line-notes"><li>Check the color, remember the resident and name the remainder ?rest.</li><li>Now ?who takes dane and ?rest takes (tea blends horses), one list of three values.</li></ol>
+<div class="table-scroll"><table><thead><tr><th>Pattern</th><th>Data</th><th>Result</th></tr></thead><tbody><tr><td>(?x _)</td><td>(red green white)</td><td>Fails, exactly two required</td></tr><tr><td>(?x | _)</td><td>(red green white)</td><td>?x = red</td></tr><tr><td>(_ | ?xs)</td><td>(red green white)</td><td>?xs = (green white)</td></tr><tr><td>(?x ?y | ?xs)</td><td>(red green white)</td><td>?x = red, ?y = green, ?xs = (white)</td></tr></tbody></table></div>
+<div class="codebox"><pre><code>(equal (?a ?b | ?rest) (red green))</code></pre></div><ol class="line-notes"><li>Nothing remains after the two colors. The value of ?rest is the empty list ().</li></ol>
+<div class="codebox"><pre><code>(equal (?a ?b | _) (red))</code></pre></div><ol class="line-notes"><li>Failure. Two items are required before the bar. The input supplies only one.</li></ol>
+<h3>What counts as one item?</h3>
+<p>Compare a house row with a street. One item in a row is a property. One item in the street is a whole house. The same pattern works at either level.</p>
+<div class="codebox"><pre><code>(equal (?first | ?others)
+       ((blue dane tea blends horses)
+        (red brit milk pall_mall birds)))</code></pre></div><ol class="line-notes"><li>Keep the first item and collect everything else separately.</li><li>The first item is itself a list. ?first takes the whole blue card.</li><li>The value of ?others is ((red brit milk pall_mall birds)). The outer parentheses preserve a one-house street and the inner ones preserve the house fields.</li></ol>
+</section>
+<section id="kanren-map"><h2>miniKanren concepts in Glue</h2><p>A goal describes a relation between terms. Running it can produce zero, one or several substitutions. A substitution records values learned for logic variables.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve (?color)
     (any (equal ?color red) (equal ?color blue))
-    (different ?color red))</code></pre></div><p>The result is <code>((:color blue))</code>. The outer list holds one answer. The key <code>:color</code> comes from the projected variable <code>?color</code>. The value <code>blue</code> is an atom.</p><div class="concept-list"><article class="step"><h3>Variables and atoms</h3><p>An unbound <code>?color</code> creates a logic variable. Bare <code>red</code> and <code>blue</code> stand for fixed values. Each occurrence of <code>_</code> is independent.</p></article><article class="step"><h3>Unification</h3><p><code>equal</code> makes two terms agree. If both are unknown, a later binding of one also determines the other. <code>different</code> rules out an equality, even if a later goal supplies the values.</p></article><article class="step"><h3>Combining goals</h3><p><code>any</code> introduces alternatives. <code>all</code> requires every goal to hold. The goals following the projection in <code>solve</code> form an implicit <code>all</code>, so the final condition applies to both colors.</p></article><article class="step"><h3>Selecting answers</h3><p>Change <code>(?color)</code> to <code>(?color ?house)</code> and add <code>(equal ?house second)</code>. The answer now contains both fields. A variable used only in the goals stays out of the result.</p></article></div></section>
-<section id="layers"><div class="eyebrow">04 / miniKanren in Glue</div><h2>A Glue function can return a goal</h2><p>Here are three houses. The relation <code>left_of</code> describes two adjacent pairs. Calling it with the arguments reversed gives the other direction.</p><div class="codebox"><div class="codehead"><span>A three-house example you can run</span></div><pre><code>(do
-    (def (left_of ?a ?b)
-        (any (all (equal ?a first) (equal ?b second))
-             (all (equal ?a second) (equal ?b third))))
+    (different ?color red))</code></pre></div><p>The two branches of <code>any</code> propose red and blue. <code>different</code> rules out red. The remaining answer is <code>(:color blue)</code>. Goals following the projection in <code>solve</code> must all succeed.</p><p><code>equal</code> unifies terms, including lists with unknown elements. <code>different</code> constrains terms to remain unequal. <code>all</code> explicitly combines goals. A rule body already combines its goals.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve (?head ?tail)
+    (equal (?head | ?tail) '(red blue green)))</code></pre></div><p>The answer binds <code>?head</code> to red and <code>?tail</code> to the list (blue green). The open-list pattern separates the first element from the rest.</p><h3>A substitution step by step</h3><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve (?x ?y)
+    (equal ?x ?y)
+    (equal ?y red))</code></pre></div><p>The first goal links <code>?x</code> and <code>?y</code>. The second binds <code>?y</code> to red, so both project as red. The answer is <code>(:x red :y red)</code>.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve (?x)
+    (different ?x red)
+    (any (equal ?x red) (equal ?x blue)))</code></pre></div><p>The inequality excludes red even when <code>?x</code> is initially unknown. The red branch fails; the blue branch succeeds.</p></section>
+<section id="from-clues"><h2>From clues to relations</h2><p><code>left_of</code> checks immediate adjacency in one direction. Its recursive clause drops the first list element. <code>next_to</code> tries both directions and then the tail.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule neighbor ((?x) (left_of first ?x (first second third))))
+(solve (?x) (neighbor ?x))</code></pre></div><p>The answer is <code>(:x second)</code>. In a rule, recursive calls are handled by the selected backend.</p></section>
+<section id="values"><h2>Terms in Glue</h2><p>Glue definitions provide the values used in returned answers.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>    (def red 'red)
+(def green 'green)
+(def white 'white)
+(def yellow 'yellow)
+(def blue 'blue)
+(def brit 'brit)
+(def swede 'swede)
+(def dane 'dane)
+(def norwegian 'norwegian)
+(def german 'german)
+(def tea 'tea)
+(def coffee 'coffee)
+(def milk 'milk)
+(def beer 'beer)
+(def water 'water)
+(def pall_mall 'pall_mall)
+(def dunhill 'dunhill)
+(def blends 'blends)
+(def blue_master 'blue_master)
+(def prince 'prince)
+(def birds 'birds)
+(def cats 'cats)
+(def horses 'horses)
+(def dogs 'dogs)
+(def zebra 'zebra)</code></pre></div></section>
+<section id="term-to-fact"><h2>Terms and goals</h2><p>Each category is a permutation of five distinct values. <code>permute</code> assigns each value to exactly one house. The clues narrow the possible arrangements.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
+(permute (brit swede dane norwegian german) (?n1 ?n2 ?n3 ?n4 ?n5))</code></pre></div><p>In <code>(member (red brit _ _ _) ?houses)</code>, the first two fields must match the same row. The other fields are independent wildcards.</p></section>
+<section id="rules"><h2>Facts and rules</h2><p>A rule groups alternative clauses. Each clause starts with its argument list. A clause with no goals is a fact. Goals after the argument list must all succeed. Variables are fresh on each call.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule first_position
+    ((?element (?element | _))))
 
-    (def (next_to ?a ?b)
-        (any (left_of ?a ?b) (left_of ?b ?a)))
+(rule third_position
+    ((?element (_ _ ?element | _))))</code></pre></div><p><code>first_position</code> matches the first list element. <code>third_position</code> skips two elements. The <code>|</code> pattern binds or ignores the remaining list.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule left_of
+    ((?left ?right (?left ?right | _)))
+    ((?left ?right (_ | ?tail))
+        (left_of ?left ?right ?tail)))
 
-    (def clue (equal ?middle second))
-    (solve (?where)
-        clue
-        (next_to first ?middle)
-        (next_to ?middle ?where)
-        (different ?where first)))</code></pre></div><p>The clue fixes the middle position at <code>second</code>. Its neighbors are <code>first</code> and <code>third</code>. The last goal eliminates <code>first</code>, so the result is <code>((:where third))</code>.</p><h3>Which names refer to the same variable?</h3><p>Glue binds the parameters of <code>next_to</code> on each call. The clue and both calls share <code>?middle</code> because we pass it to both. The query introduces <code>?where</code> locally. A function captures variables already in scope when you define it. Each call creates its own local variables.</p><p>Inside <code>equal</code>, <code>different</code>, <code>all</code>, <code>any</code> and projection-first <code>solve</code>, existing Glue bindings take precedence. To force the atom <code>red</code> when Glue already binds that name, write <code>(atom 'red)</code>.</p></section>
-<section id="model"><div class="eyebrow">05 / Build the model</div><h2>From a color to a house position</h2><p>Read <code>?red</code> as “where is the red house?” and <code>red</code> as the color printed in the answer. The same distinction applies to <code>?water</code> and <code>water</code>. A clue about two attributes in one house simply equates their positions.</p><div class="codebox"><div class="codehead"><span>The Brit lives in the red house</span></div><pre><code>(equal ?brit ?red)</code></pre></div><p>The first function offers five positions. The second rules out every pair of equal positions. Together they ensure that each color occupies exactly one house and every house gets a color.</p><div class="codebox"><div class="codehead"><span>Five possible positions, ten pairs</span></div><pre><code>(def (in_a_house value)
-    (any (equal value first) (equal value second) (equal value third)
-        (equal value fourth) (equal value fifth)))
-
-(def (all_different5 a b c d e)
-    (all (different a b) (different a c) (different a d) (different a e)
-        (different b c) (different b d) (different b e)
-        (different c d) (different c e) (different d e)))
-
-(def (positions a b c d e)
-    (all (in_a_house a) (in_a_house b) (in_a_house c) (in_a_house d) (in_a_house e)
-        (all_different5 a b c d e)))</code></pre></div><div class="codebox"><div class="codehead"><span>Apply the same goal to all five colors</span></div><pre><code>(positions ?red ?green ?white ?yellow ?blue)</code></pre></div><p>The puzzle repeats this call for residents, drinks, cigarette brands and pets. Each group uses its own five variables. A clue can link positions across groups.</p></section>
-<section id="relations"><div class="eyebrow">06 / Define relations</div><h2>Direction and adjacency</h2><p>The green house stands immediately to the left of the white house. There are four possible ordered pairs. Within each branch, both equalities must hold.</p><div class="codebox"><div class="codehead"><span>Two relations built with def</span></div><pre><code>(def (left_of left right)
-    (any
-        (all (equal left first) (equal right second))
-        (all (equal left second) (equal right third))
-        (all (equal left third) (equal right fourth))
-        (all (equal left fourth) (equal right fifth))))
-
-(def (next_to a b)
-    (any (left_of a b) (left_of b a)))</code></pre></div><p>The Norwegian lives next to the blue house. Either house can be on the left, so <code>next_to</code> tries both argument orders.</p><div class="codebox"><div class="codehead"><span>Which position is next to the first house?</span></div><pre><code>(solve (?neighbor)
-    (next_to first ?neighbor))</code></pre></div><p>With the definitions above, the answer is <code>((:neighbor second))</code>. Asking <code>(next_to ?neighbor first)</code> produces the same result.</p></section>
-<section id="solution"><div class="eyebrow">07 / Put the clues together</div><h2>Build the solution goal once</h2><p>In the full file the helper functions come first. Glue evaluates <code>all</code> and binds the resulting goal to <code>solution</code>. Follow the tea clue across the two categories. The Dane’s position <code>?dane</code> must match the position of tea <code>?tea</code>.</p><div class="codebox"><div class="codehead"><span>All fifteen clues</span></div><pre><code>(def solution
-    (all
-        (positions ?red ?green ?white ?yellow ?blue)
-        (positions ?brit ?swede ?dane ?norwegian ?german)
-        (equal ?brit ?red)
-        (equal ?norwegian first)
-        (next_to ?norwegian ?blue)
-        (left_of ?green ?white)
-
-        (positions ?tea ?coffee ?milk ?beer ?water)
-        (equal ?green ?coffee)
-        (equal ?dane ?tea)
-        (equal ?milk third)
-
-        (positions ?pall_mall ?dunhill ?blends ?blue_master ?prince)
-        (equal ?yellow ?dunhill)
-        (equal ?beer ?blue_master)
-        (equal ?german ?prince)
-
-        (positions ?birds ?cats ?horses ?dogs ?zebra)
-        (equal ?pall_mall ?birds)
-        (equal ?swede ?dogs)
-        (next_to ?blends ?cats)
-        (next_to ?horses ?dunhill)
-        (next_to ?water ?blends)))</code></pre></div><h3>Why the order of definitions matters</h3><p>The next functions capture the position variables introduced by <code>solution</code>. For example, when <code>?german</code> is <code>fourth</code>, the last branch of <code>owner_at</code> associates the fourth position with the atom <code>german</code>.</p><div class="codebox"><div class="codehead"><span>Look up a resident by position</span></div><pre><code>(def (matches position value location label)
-    (all (equal position location) (equal value label)))
-
-(def (owner_at position value)
-    (any
-        (matches position value ?brit brit)
-        (matches position value ?swede swede)
-        (matches position value ?dane dane)
-        (matches position value ?norwegian norwegian)
-        (matches position value ?german german)))</code></pre></div><p>The same pattern supplies the other four fields. In <code>house_at</code>, one position connects all five values in a row.</p><div class="codebox"><div class="codehead"><span>One row of the street</span></div><pre><code>(def (house_at house_position color nationality drink smoke pet)
-    (all
-        (color_at house_position color)
-        (owner_at house_position nationality)
-        (drink_at house_position drink)
-        (smoke_at house_position smoke)
-        (pet_at house_position pet)))</code></pre></div></section>
-<section id="queries"><div class="eyebrow">08 / Ask questions</div><h2>Two queries share the same clues</h2><p>Read the first argument of <code>solve</code> as the shape of one answer. Each inner list requests five fields for one house. The number in each variable name identifies its row. The five <code>house_at</code> calls supply the values in street order.</p><div class="codebox"><div class="codehead"><span>Query 1 · the street</span></div><pre><code>(solve ((?c1 ?n1 ?d1 ?s1 ?p1)
-        (?c2 ?n2 ?d2 ?s2 ?p2)
-        (?c3 ?n3 ?d3 ?s3 ?p3)
-        (?c4 ?n4 ?d4 ?s4 ?p4)
-        (?c5 ?n5 ?d5 ?s5 ?p5))
-    solution
-    (house_at first ?c1 ?n1 ?d1 ?s1 ?p1)
-    (house_at second ?c2 ?n2 ?d2 ?s2 ?p2)
-    (house_at third ?c3 ?n3 ?d3 ?s3 ?p3)
-    (house_at fourth ?c4 ?n4 ?d4 ?s4 ?p4)
-    (house_at fifth ?c5 ?n5 ?d5 ?s5 ?p5))</code></pre></div><div class="table-scroll"><table><thead><tr><th>House</th><th>Color</th><th>Nationality</th><th>Drink</th><th>Cigarettes</th><th>Pet</th></tr></thead><tbody><tr><td>1</td><td>yellow</td><td>Norwegian</td><td>water</td><td>Dunhill</td><td>cats</td></tr><tr><td>2</td><td>blue</td><td>Dane</td><td>tea</td><td>Blends</td><td>horses</td></tr><tr><td>3</td><td>red</td><td>Brit</td><td>milk</td><td>Pall Mall</td><td>birds</td></tr><tr><td>4</td><td>green</td><td>German</td><td>coffee</td><td>Prince</td><td>zebra</td></tr><tr><td>5</td><td>white</td><td>Swede</td><td>beer</td><td>Blue Master</td><td>dogs</td></tr></tbody></table></div><h3>Who drinks water and who owns the zebra?</h3><p>A flat list of variables asks for named fields. Each goal following it must succeed. <code>?water</code> and <code>?zebra</code> already refer to positions in <code>solution</code>. Only the two nationalities appear in the answer.</p><div class="codebox"><div class="codehead"><span>Query 2 · two nationalities</span></div><pre><code>(solve (?water_drinker ?zebra_owner)
-    solution
-    (owner_at ?water ?water_drinker)
-    (owner_at ?zebra ?zebra_owner))</code></pre></div><div class="codebox"><div class="codehead"><span>One answer, two fields</span></div><pre><code>((:water_drinker norwegian :zebra_owner german))</code></pre></div><p>The Norwegian in house 1 drinks water. The German in house 4 owns the zebra. The outer list contains one answer. A query with no solutions returns <code>()</code>.</p><h3>Run both queries</h3><p>From the Glue repository root, run <code>cabal run logic</code>. After the Prolog output, compare the Kanren and typedKanren results. Both run the following file.</p><details><summary>Complete runnable example</summary><div class="codebox"><div class="codehead"><span>haskell/logic/einstein-kanren.glue</span></div><pre><code>(do
-    (def (in_a_house value)
-        (any (equal value first) (equal value second) (equal value third)
-            (equal value fourth) (equal value fifth)))
-
-    (def (all_different5 a b c d e)
-        (all (different a b) (different a c) (different a d) (different a e)
-            (different b c) (different b d) (different b e)
-            (different c d) (different c e) (different d e)))
-
-    ; left_of is immediate adjacency; next_to allows either order.
-    (def (left_of left right)
-        (any
-            (all (equal left first) (equal right second))
-            (all (equal left second) (equal right third))
-            (all (equal left third) (equal right fourth))
-            (all (equal left fourth) (equal right fifth))))
-
-    (def (next_to a b)
-        (any (left_of a b) (left_of b a)))
-
-    (def (positions a b c d e)
-        (all (in_a_house a) (in_a_house b) (in_a_house c) (in_a_house d) (in_a_house e)
-            (all_different5 a b c d e)))
-
-    (def solution
-        (all
-            (positions ?red ?green ?white ?yellow ?blue)
-            (positions ?brit ?swede ?dane ?norwegian ?german)
-            (equal ?brit ?red)
-            (equal ?norwegian first)
-            (next_to ?norwegian ?blue)
-            (left_of ?green ?white)
-
-            (positions ?tea ?coffee ?milk ?beer ?water)
-            (equal ?green ?coffee)
-            (equal ?dane ?tea)
-            (equal ?milk third)
-
-            (positions ?pall_mall ?dunhill ?blends ?blue_master ?prince)
-            (equal ?yellow ?dunhill)
-            (equal ?beer ?blue_master)
-            (equal ?german ?prince)
-
-            (positions ?birds ?cats ?horses ?dogs ?zebra)
-            (equal ?pall_mall ?birds)
-            (equal ?swede ?dogs)
-            (next_to ?blends ?cats)
-            (next_to ?horses ?dunhill)
-            (next_to ?water ?blends)))
-
-    ; ?red is the position of the red house. red is its color.
-    (def (matches position value location label)
-        (all (equal position location) (equal value label)))
-
-    (def (color_at position value)
-        (any
-            (matches position value ?red red)
-            (matches position value ?green green)
-            (matches position value ?white white)
-            (matches position value ?yellow yellow)
-            (matches position value ?blue blue)))
-
-    (def (owner_at position value)
-        (any
-            (matches position value ?brit brit)
-            (matches position value ?swede swede)
-            (matches position value ?dane dane)
-            (matches position value ?norwegian norwegian)
-            (matches position value ?german german)))
-
-    (def (drink_at position value)
-        (any
-            (matches position value ?tea tea)
-            (matches position value ?coffee coffee)
-            (matches position value ?milk milk)
-            (matches position value ?beer beer)
-            (matches position value ?water water)))
-
-    (def (smoke_at position value)
-        (any
-            (matches position value ?pall_mall pall_mall)
-            (matches position value ?dunhill dunhill)
-            (matches position value ?blends blends)
-            (matches position value ?blue_master blue_master)
-            (matches position value ?prince prince)))
-
-    (def (pet_at position value)
-        (any
-            (matches position value ?birds birds)
-            (matches position value ?cats cats)
-            (matches position value ?horses horses)
-            (matches position value ?dogs dogs)
-            (matches position value ?zebra zebra)))
-
-    (def (house_at house_position color nationality drink smoke pet)
-        (all
-            (color_at house_position color)
-            (owner_at house_position nationality)
-            (drink_at house_position drink)
-            (smoke_at house_position smoke)
-            (pet_at house_position pet)))
-
-    (
-        (solve ((?c1 ?n1 ?d1 ?s1 ?p1)
+(rule next_to
+    ((?left ?right (?left ?right | _)))
+    ((?left ?right (?right ?left | _)))
+    ((?left ?right (_ | ?tail))
+        (next_to ?left ?right ?tail)))</code></pre></div></section>
+<section id="puzzle"><h2>Build the solution</h2><p>The <code>solution</code> rule receives <code>?houses</code> and unifies it with five rows. For example, <code>?c3</code> is the color of the third house and <code>?n3</code> its resident.</p><div class="codebox"><div class="codehead"><span>Shape of a candidate</span></div><pre><code>(rule solution
+    ((?houses)
+        (equal ?houses
+            (
+                (?c1 ?n1 ?d1 ?s1 ?p1)
                 (?c2 ?n2 ?d2 ?s2 ?p2)
                 (?c3 ?n3 ?d3 ?s3 ?p3)
                 (?c4 ?n4 ?d4 ?s4 ?p4)
-                (?c5 ?n5 ?d5 ?s5 ?p5))
-            solution
-            (house_at first ?c1 ?n1 ?d1 ?s1 ?p1)
-            (house_at second ?c2 ?n2 ?d2 ?s2 ?p2)
-            (house_at third ?c3 ?n3 ?d3 ?s3 ?p3)
-            (house_at fourth ?c4 ?n4 ?d4 ?s4 ?p4)
-            (house_at fifth ?c5 ?n5 ?d5 ?s5 ?p5))
+                (?c5 ?n5 ?d5 ?s5 ?p5)
+            ))
 
-        (solve (?water_drinker ?zebra_owner)
-            solution
-            (owner_at ?water ?water_drinker)
-            (owner_at ?zebra ?zebra_owner)
+        ...)</code></pre></div></section>
+<section id="rows"><h2>The shape of a candidate</h2><p>A house is a five-element list in the order color, nationality, drink, cigarettes, pet. A list of five houses runs from left to right.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>((yellow norwegian water dunhill cats)
+ (blue dane tea blends horses)
+ (red brit milk pall_mall birds)
+ (green german coffee prince zebra)
+ (white swede beer blue_master dogs))</code></pre></div><p><code>?name</code> is a logic variable. Repeated occurrences in one clause or query refer to the same variable. Each <code>_</code> is independent. Bare names in terms are atoms.</p></section>
+<section id="permutations"><h2>Why permutations are enough</h2><p>Each category is a permutation of five distinct values. <code>permute</code> assigns each value to exactly one house. The clues narrow the possible arrangements.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
+(permute (brit swede dane norwegian german) (?n1 ?n2 ?n3 ?n4 ?n5))</code></pre></div><p>In <code>(member (red brit _ _ _) ?houses)</code>, the first two fields must match the same row. The other fields are independent wildcards.</p></section>
+<section id="goal-order"><h2>Why the goals appear in this order</h2><p>The rule first establishes the row structure, then assigns colors and residents. The first clues can reject candidates before later categories are assigned. Goal order affects search cost.</p></section>
+<section id="clues"><h2>Every clue in the rule</h2><ol><li><p>The Brit lives in the red house.</p><pre><code>(member (red brit _ _ _) ?houses)</code></pre></li><li><p>The Norwegian lives in the first house.</p><pre><code>(first_position (_ norwegian _ _ _) ?houses)</code></pre></li><li><p>The Norwegian lives next to the blue house.</p><pre><code>(next_to (_ norwegian _ _ _) (blue _ _ _ _) ?houses)</code></pre></li><li><p>The green house is immediately left of the white house.</p><pre><code>(left_of (green _ _ _ _) (white _ _ _ _) ?houses)</code></pre></li><li><p>The green house has coffee.</p><pre><code>(member (green _ coffee _ _) ?houses)</code></pre></li><li><p>The Dane drinks tea.</p><pre><code>(member (_ dane tea _ _) ?houses)</code></pre></li><li><p>The third house has milk.</p><pre><code>(third_position (_ _ milk _ _) ?houses)</code></pre></li><li><p>The yellow house has Dunhill.</p><pre><code>(member (yellow _ _ dunhill _) ?houses)</code></pre></li><li><p>The Blue Master smoker drinks beer.</p><pre><code>(member (_ _ beer blue_master _) ?houses)</code></pre></li><li><p>The German smokes Prince.</p><pre><code>(member (_ german _ prince _) ?houses)</code></pre></li><li><p>The Pall Mall smoker keeps birds.</p><pre><code>(member (_ _ _ pall_mall birds) ?houses)</code></pre></li><li><p>The Swede keeps dogs.</p><pre><code>(member (_ swede _ _ dogs) ?houses)</code></pre></li><li><p>The Blends smoker lives next to the cat owner.</p><pre><code>(next_to (_ _ _ blends _) (_ _ _ _ cats) ?houses)</code></pre></li><li><p>The horse owner lives next to the Dunhill smoker.</p><pre><code>(next_to (_ _ _ _ horses) (_ _ _ dunhill _) ?houses)</code></pre></li><li><p>The water drinker lives next to the Blends smoker.</p><pre><code>(next_to (_ _ water _ _) (_ _ _ blends _) ?houses)</code></pre></li></ol></section>
+<section id="trace"><h2>Follow one branch</h2><p>The Norwegian occupies the first house, so the blue house must be second. A candidate with green in the fifth house cannot satisfy <code>left_of</code> green white. That branch fails and search tries another candidate.</p></section>
+<section id="answers"><h2>From a proof to a Glue result</h2><p>The first query projects <code>?houses</code> into the answer object. The second uses the same solution and selects the residents of the water and zebra rows.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve
+        (?houses)
+        (solution ?houses))</code></pre></div><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve
+        (?water_drinker ?zebra_owner)
+        (solution ?houses)
+        (member (_ ?water_drinker water _ _) ?houses)
+        (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><div class="codebox"><div class="codehead"><span>Second answer</span></div><pre><code>(:water_drinker norwegian :zebra_owner german)</code></pre></div><p>A single answer is returned directly. No answers produce <code>()</code>; multiple answers form a list. The answer values are evaluated in Glue. The example defines atoms such as <code>(def red 'red)</code> for this purpose.</p></section>
+<section id="queries"><h2>Queries</h2><p>The first query projects <code>?houses</code> into the answer object. The second uses the same solution and selects the residents of the water and zebra rows.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve
+        (?houses)
+        (solution ?houses))</code></pre></div><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve
+        (?water_drinker ?zebra_owner)
+        (solution ?houses)
+        (member (_ ?water_drinker water _ _) ?houses)
+        (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><div class="codebox"><div class="codehead"><span>Second answer</span></div><pre><code>(:water_drinker norwegian :zebra_owner german)</code></pre></div><p>A single answer is returned directly. No answers produce <code>()</code>; multiple answers form a list. The answer values are evaluated in Glue. The example defines atoms such as <code>(def red 'red)</code> for this purpose.</p></section>
+<section id="relation-export"><h2>Reusing a relation</h2><p>Define a relation with <code>rule</code> and call it by name in a query. Its clauses remain available in the Glue environment.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule left_of
+    ((?left ?right (?left ?right | _)))
+    ((?left ?right (_ | ?tail))
+        (left_of ?left ?right ?tail)))</code></pre></div></section>
+<section id="source"><h2>Complete example</h2><div class="codebox"><div class="codehead"><span>haskell/logic/einstein.glue</span></div><pre><code>(do
+    ; Glue values for the atoms returned by solve.
+    (def red 'red)
+    (def green 'green)
+    (def white 'white)
+    (def yellow 'yellow)
+    (def blue 'blue)
+    (def brit 'brit)
+    (def swede 'swede)
+    (def dane 'dane)
+    (def norwegian 'norwegian)
+    (def german 'german)
+    (def tea 'tea)
+    (def coffee 'coffee)
+    (def milk 'milk)
+    (def beer 'beer)
+    (def water 'water)
+    (def pall_mall 'pall_mall)
+    (def dunhill 'dunhill)
+    (def blends 'blends)
+    (def blue_master 'blue_master)
+    (def prince 'prince)
+    (def birds 'birds)
+    (def cats 'cats)
+    (def horses 'horses)
+    (def dogs 'dogs)
+    (def zebra 'zebra)
 
-        )
+    (rule first_position
+        ((?element (?element | _))))
+
+    (rule third_position
+        ((?element (_ _ ?element | _))))
+
+    (rule left_of
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (_ | ?tail))
+            (left_of ?left ?right ?tail)))
+
+    (rule next_to
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (?right ?left | _)))
+        ((?left ?right (_ | ?tail))
+            (next_to ?left ?right ?tail)))
+
+    (rule solution
+        ((?houses)
+            (equal ?houses
+                (
+                    (?c1 ?n1 ?d1 ?s1 ?p1)
+                    (?c2 ?n2 ?d2 ?s2 ?p2)
+                    (?c3 ?n3 ?d3 ?s3 ?p3)
+                    (?c4 ?n4 ?d4 ?s4 ?p4)
+                    (?c5 ?n5 ?d5 ?s5 ?p5)
+                ))
+
+            (permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
+            (permute (brit swede dane norwegian german) (?n1 ?n2 ?n3 ?n4 ?n5))
+            (member (red brit _ _ _) ?houses)
+
+            (first_position (_ norwegian _ _ _) ?houses)
+            (next_to (_ norwegian _ _ _) (blue _ _ _ _) ?houses)
+            (left_of (green _ _ _ _) (white _ _ _ _) ?houses)
+
+            (permute (tea coffee milk beer water) (?d1 ?d2 ?d3 ?d4 ?d5))
+            (member (green _ coffee _ _) ?houses)
+            (member (_ dane tea _ _) ?houses)
+            (third_position (_ _ milk _ _) ?houses)
+
+            (permute (pall_mall dunhill blends blue_master prince) (?s1 ?s2 ?s3 ?s4 ?s5))
+            (member (yellow _ _ dunhill _) ?houses)
+            (member (_ _ beer blue_master _) ?houses)
+            (member (_ german _ prince _) ?houses)
+
+            (permute (birds cats horses dogs zebra) (?p1 ?p2 ?p3 ?p4 ?p5))
+            (member (_ _ _ pall_mall birds) ?houses)
+            (member (_ swede _ _ dogs) ?houses)
+            (next_to (_ _ _ blends _) (_ _ _ _ cats) ?houses)
+            (next_to (_ _ _ _ horses) (_ _ _ dunhill _) ?houses)
+            (next_to (_ _ water _ _) (_ _ _ blends _) ?houses)))
+
+    (
+        (solve
+            (?houses)
+            (solution ?houses))
+
+        (solve
+            (?water_drinker ?zebra_owner)
+            (solution ?houses)
+            (member (_ ?water_drinker water _ _) ?houses)
+            (member (_ ?zebra_owner _ _ zebra) ?houses))
     )
-)</code></pre></div></details><details><summary>Reading older goal-first queries</summary><p>The original form takes a goal and then a Glue list built with <code>#</code>. These two queries return <code>((:color blue))</code>.</p><div class="codebox"><div class="codehead"><span>Explicit constructors</span></div><pre><code>(do
-    (def color (var 'color))
-    (solve (equal color (atom 'blue)) (# color)))</code></pre></div><div class="codebox"><div class="codehead"><span>Projection first</span></div><pre><code>(solve (?color) (equal ?color blue))</code></pre></div></details></section>
-<section id="engine"><div class="eyebrow">09 / Search</div><h2>What happens when we run a goal?</h2><p>Consider <code>(any (equal ?red first) (equal ?red second))</code>. This is not an ordinary Boolean operator that immediately checks two known values. It creates two possible logical branches: try linking <code>?red</code> to the first position, or try linking it to the second.</p><p>Let us see what happens when we combine those alternatives with one more condition:</p><div class="codebox"><div class="codehead"><span>Two alternatives and one shared condition</span></div><pre><code>(solve (?red)
-    (all
-      (any (equal ?red first)
-           (equal ?red second))
-      (equal ?red third)))</code></pre></div><p>Here <code>?red</code> is the position of the red house. The goal inside <code>any</code> offers two choices: the red house is first, or it is second. The goal after <code>any</code> applies to both branches: the red house must be third.</p><ol><li>Branch 1 temporarily links <code>?red</code> to <code>first</code>. The shared condition requires it to be <code>third</code>. One variable cannot have two different positions at once, so this branch produces no answer.</li><li>Branch 2 temporarily links <code>?red</code> to <code>second</code>. The same shared condition requires <code>third</code>, so this branch also produces no answer.</li></ol><p>Both alternatives have now been tried, so the first query returns <code>()</code>. Now change only its final goal: replace <code>(equal ?red third)</code> with <code>(equal ?red first)</code>.</p><div class="codebox"><div class="codehead"><span>The same expression with a different shared condition</span></div><pre><code>(solve (?red)
-    (all
-      (any (equal ?red first)
-           (equal ?red second))
-      (equal ?red first)))</code></pre></div><p>Now branch 1 agrees with the shared condition and returns <code>((:red first))</code>; branch 2 conflicts and is discarded. Each branch is checked with its own temporary binding, so one branch failing does not prevent the other from being tried.</p><p>The logical meaning of <code>any</code> is “either alternative may satisfy the goal.” How an implementation schedules those alternatives is a separate choice. Many miniKanren systems interleave branches to reduce the chance that one long branch hides another answer, but details vary by implementation. The Glue expression describes the alternatives; it does not spell out the scheduler.</p><div class="formula">unknown variables + goals + alternatives → answers (substitutions)</div><p>The query’s projection tells <code>solve</code> which values to include in the answer. This is like asking a relation a question and selecting the fields we care about. The two queries above apply exactly this idea to the same <code>solution</code> goal.</p><aside class="note"><strong>About execution:</strong> for now, treat the engine as a mechanism that supports variables, unification, alternatives, and search.</aside></section>
-<section id="typed"><div class="eyebrow">10 / TypedKanren</div><h2>Further reading: TypedKanren</h2><p>This guide is about miniKanren and its expression in Glue. If you later want to explore one typed implementation, here is the TypedKanren repository and its paper. Neither is required to understand the Glue program above.</p><div class="concept-list"><article class="step"><h3>Source code</h3><p>The TypedKanren repository contains the implementation and project materials.</p><p><a href="https://github.com/SnejUgal/typedKanren">GitHub: SnejUgal/typedKanren ↗</a></p></article><article class="step"><h3>Research paper</h3><p><em>typedKanren: Statically Typed Relational Programming with Exhaustive Matching in Haskell</em>.</p><p><a href="https://snejugal.ru/materials/typedKanren.pdf">Read the PDF ↗</a><br><a href="https://arxiv.org/abs/2408.03170">arXiv paper page ↗</a></p></article></div><p></p></section>
-<section id="limits"><div class="eyebrow">11 / Scope</div><h2>What this example does—and does not—demonstrate</h2><div class="concept-list"><article class="step"><h3>It demonstrates</h3><ul><li>domain facts and relations can be defined in Glue;</li><li>small relations can be composed into a reusable larger goal;</li><li>one goal can answer different queries with different projections;</li><li>relations do not prescribe in advance which argument must be known.</li></ul></article><article class="step"><h3>It does not automatically provide</h3><ul><li>the best search strategy or goal ordering;</li><li>an explanation of which constraints caused failure;</li><li>termination for every query over an infinite domain;</li><li>specialized CSP/SMT performance on large numeric constraint problems;</li><li>static checking of the domain meaning of Glue rules.</li></ul></article></div><p>The Einstein puzzle is useful for learning miniKanren because it has finite domains, unknown values, and constraints between them. A relational language does not guarantee that every relation works equally efficiently in every direction. Search over an infinite space may not finish; with many alternatives, goal order and search strategy matter. When reading a relational program, distinguish the declarative meaning of its conditions from the operational behavior of its search.</p></section>
-<section id="links"><div class="eyebrow">12 / Further reading</div><h2>Continue with related guides</h2><ul><li><a href="prolog-vs-kanren.en.html">Prolog and miniKanren compared</a> — relations, goals, search behavior, and suitable problem classes.</li><li><a href="logic-implementations.en.html">Logic implementation overview</a> — how the three runnable engines differ and where to read each guide.</li><li><a href="prolog-glue.en.html">Prolog in Glue: program and search</a> — another Glue-hosted logic program using a clause-based model.</li><li><a href="einstein-prolog-haskell.en.html">The Einstein puzzle, Prolog, and Haskell</a> — a beginner’s walkthrough of the puzzle and another solver implementation.</li><li><a href="minikanren-glue.ru.html" lang="ru">Русская версия этого руководства</a>.</li><li><a href="minikanren-haskell.en.html">miniKanren and Haskell</a> — the relational model and the Haskell kernel.</li></ul><p class="caption">The source example is <code>haskell/logic/einstein-kanren.glue</code>.</p></section>
-</main></div><footer><a href="#top">Back to top</a> · <a href="index.en.html">Glue guides</a> · <a href="minikanren-glue.ru.html" lang="ru">Русская версия</a></footer><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="prolog-glue.en.html">Prolog in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer></body></html>
+)</code></pre></div></section>
+<p>Consider a list of two house rows. The pattern asks for the resident of the red house.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule resident_in_red
+    ((?resident)
+        (member (red ?resident _ _ _)
+            ((yellow norwegian water dunhill cats)
+             (red brit milk pall_mall birds)))))
+(solve (?resident) (resident_in_red ?resident))</code></pre></div><ol><li>The first row starts with yellow. It cannot unify with red.</li><li>The second row starts with red. Its second field binds <code>?resident</code> to brit.</li><li>The three wildcards accept the remaining fields independently. The answer is <code>(:resident brit)</code>.</li></ol></section><section id="kanren-search"><h2>How search proceeds</h2><p>A goal can extend a substitution or fail. Conjunction passes each successful substitution to the next goal. Alternatives search separate branches. Recursive rule calls get fresh variables.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule next_to
+    ((?a ?b ?xs) (left_of ?a ?b ?xs))
+    ((?a ?b ?xs) (left_of ?b ?a ?xs)))</code></pre></div><p>The first clause tries the left-to-right order. The second swaps the arguments. Search order and recursion can affect how quickly an answer appears. The two Kanren backends share the Glue syntax.</p><h3>From a clue to a result</h3><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule same_house
+    ((?a ?b) (equal ?a ?b)))
+(solve (?color)
+    (same_house ?color red)
+    (different ?color blue))</code></pre></div><ol><li>The call creates fresh rule variables and unifies them with ?color and red.</li><li>The body unifies the two arguments. The substitution now assigns red to ?color.</li><li>The inequality succeeds because red and blue differ. The projected answer is (:color red).</li></ol><h3>Backtracking through alternatives</h3><p>If a later goal fails, the search can return to an earlier alternative with its own substitution. Bindings from the failed branch do not leak into the next branch. The puzzle uses this behavior when a permutation contradicts a clue.</p><p>Use <code>solve</code> to project only the variables you want to see. The other variables may still participate in the search. Answer order and termination can depend on the backend and goal order.</p></section><section id="typed"><h2>typedKanren</h2><p>The typedKanren backend runs the same Glue goals using its typed term representation. Run <code>cabal run logic</code> from the Glue repository root to compare its answer with Kanren and Prolog.</p><p>The Glue layer constructs goals and projects answers for both Kanren backends. The typed backend represents terms through typedKanren’s typed term machinery. Compare the output of the two runs with the Prolog run.</p></section><section id="scope"><h2>Implementation boundaries</h2><p>All three engines run the same <code>einstein.glue</code>. The Glue interface resolves named rules directly in <code>solve</code>. Clause variables are local to each invocation. The selected engine determines search behavior.</p><div class="codebox"><div class="codehead"><span>From the Glue repository root</span></div><pre><code>cabal run logic</code></pre></div></section>
+<section id="variable-scope"><h2>Variable scope</h2><p>A variable name is shared within a clause or query. A recursive call gets fresh clause variables. The anonymous <code>_</code> never binds another occurrence.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule left_of
+    ((?left ?right (?left ?right | _)))
+    ((?left ?right (_ | ?tail))
+        (left_of ?left ?right ?tail)))</code></pre></div></section>
+<section id="left-walkthrough"><h2>A complete left_of walkthrough</h2><p><code>left_of</code> checks immediate adjacency in one direction. Its recursive clause drops the first list element. <code>next_to</code> tries both directions and then the tail.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule neighbor ((?x) (left_of first ?x (first second third))))
+(solve (?x) (neighbor ?x))</code></pre></div><p>The answer is <code>(:x second)</code>. In a rule, recursive calls are handled by the selected backend.</p><p>The Norwegian occupies the first house, so the blue house must be second. A candidate with green in the fifth house cannot satisfy <code>left_of</code> green white. That branch fails and search tries another candidate.</p></section>
+<section id="glossary"><h2>Term reference</h2><p>A house is a five-element list in the order color, nationality, drink, cigarettes, pet. A list of five houses runs from left to right.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>((yellow norwegian water dunhill cats)
+ (blue dane tea blends horses)
+ (red brit milk pall_mall birds)
+ (green german coffee prince zebra)
+ (white swede beer blue_master dogs))</code></pre></div><p><code>?name</code> is a logic variable. Repeated occurrences in one clause or query refer to the same variable. Each <code>_</code> is independent. Bare names in terms are atoms.</p><p>A rule groups alternative clauses. Each clause starts with its argument list. A clause with no goals is a fact. Goals after the argument list must all succeed. Variables are fresh on each call.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule first_position
+    ((?element (?element | _))))
+
+(rule third_position
+    ((?element (_ _ ?element | _))))</code></pre></div><p><code>first_position</code> matches the first list element. <code>third_position</code> skips two elements. The <code>|</code> pattern binds or ignores the remaining list.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule left_of
+    ((?left ?right (?left ?right | _)))
+    ((?left ?right (_ | ?tail))
+        (left_of ?left ?right ?tail)))
+
+(rule next_to
+    ((?left ?right (?left ?right | _)))
+    ((?left ?right (?right ?left | _)))
+    ((?left ?right (_ | ?tail))
+        (next_to ?left ?right ?tail)))</code></pre></div><p>Each category is a permutation of five distinct values. <code>permute</code> assigns each value to exactly one house. The clues narrow the possible arrangements.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute (red green white yellow blue) (?c1 ?c2 ?c3 ?c4 ?c5))
+(permute (brit swede dane norwegian german) (?n1 ?n2 ?n3 ?n4 ?n5))</code></pre></div><p>In <code>(member (red brit _ _ _) ?houses)</code>, the first two fields must match the same row. The other fields are independent wildcards.</p><h3>miniKanren goal reference</h3><div class="table-scroll"><table><thead><tr><th>Form</th><th>Meaning</th></tr></thead><tbody><tr><td><code>equal</code></td><td>Unify two terms.</td></tr><tr><td><code>different</code></td><td>Require two terms to remain unequal.</td></tr><tr><td><code>all</code></td><td>Require every goal to succeed.</td></tr><tr><td><code>any</code></td><td>Try alternative goals.</td></tr><tr><td><code>member</code></td><td>Find an element of a list.</td></tr><tr><td><code>permute</code></td><td>Relate two lists containing the same elements.</td></tr><tr><td><code>rule</code></td><td>Define clauses for a relation.</td></tr><tr><td><code>solve</code></td><td>Search and project answer variables.</td></tr></tbody></table></div></section><section id="related"><h2>Related guides</h2><p><a href="prolog-glue.en.html">Prolog in Glue</a> · <a href="prolog-vs-kanren.en.html">Prolog / miniKanren</a> · <a href="minikanren-haskell.en.html">miniKanren / Haskell</a></p></section></main></div>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer></body></html>
