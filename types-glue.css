@@ -1,0 +1,34 @@
+.layout .toc{max-height:calc(100vh - 105px);overflow-y:auto;scrollbar-width:thin}
+.layout .toc a{line-height:1.35}
+.layout .toc a[aria-current]{color:var(--a);border-color:var(--a)}
+.glue-site-sections .glue-site-section-list{width:min(355px,82vw);max-width:82vw}
+.glue-site-sections .glue-site-section-list a{white-space:normal}
+main p,main td{overflow-wrap:anywhere}
+main table{width:100%;font-size:.92em}
+main td{vertical-align:top}
+main .table-scroll td code{white-space:normal;overflow-wrap:anywhere}
+#clues td:first-child,#clues td:last-child{min-width:3rem;color:var(--a);font:600 .94rem ui-monospace,monospace}
+#clues td:last-child{text-align:right}
+#clues td:nth-child(2) code{display:inline-block;margin-bottom:.3rem}
+#answers td:nth-child(3){color:var(--a);font-weight:600}
+#answers td:nth-child(2){border-bottom:3px solid var(--paint)}
+#answers tbody tr:nth-child(1){--paint:#ffd46b}
+#answers tbody tr:nth-child(2){--paint:#6dacf9}
+#answers tbody tr:nth-child(3){--paint:#f98388}
+#answers tbody tr:nth-child(4){--paint:#65e8c1}
+#answers tbody tr:nth-child(5){--paint:#eee}
+.street{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1vw,15px);margin:1.25rem 0}
+.street>*{border:1px solid var(--line);border-radius:10px;padding:12px 3px;text-align:center;background:var(--panel);color:#bac9dc;font:600 1rem system-ui}
+.street button{cursor:pointer}
+.street svg{display:block;width:85%;max-width:100px;margin:auto auto 6px}
+.street button:hover,.street button:focus-visible{border-color:var(--a)}
+.street button[aria-pressed=true]{color:#ffb577;border-color:currentColor}
+.street button[data-i="2"][aria-pressed=true]{color:#73b9ff}
+.experiment{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem;margin:1.25rem 0}
+.experiment label{display:inline-block;margin:4px 12px 4px 0}
+.experiment select{font:inherit;background:#0b1220;color:var(--ink);border:1px solid #53677d;border-radius:6px;padding:.3em .6em}
+.street .start{border:2px dashed var(--gold);color:var(--gold)}
+.street .allowed{background:var(--a);color:#0a1a1c;font-weight:800}
+.experiment output,#feedback{display:block;min-height:2em;color:var(--a)}
+@media(max-width:900px){.layout .toc{max-height:none}.glue-site-sections .glue-site-section-list{right:-48px}}
+@media(max-width:560px){.hero h1{font-size:clamp(32px,9vw,45px)}.table-scroll table{font-size:14px}.street>*{padding:9px 0}.experiment{padding:12px}main section{padding-top:32px}}

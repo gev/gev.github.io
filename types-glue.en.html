@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Einstein’s puzzle with types in Glue</title><meta name="description" content="Who drinks water and who owns the zebra? Solve the five-house puzzle in Glue, translate all 15 clues into code and check the answer on three engines.">
+<link rel="alternate" hreflang="ru" href="types-glue.ru.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"><style>.line-notes{margin:0 0 1.6em;padding-left:2em;font-size:.95em}.line-notes li{margin:.3em 0}.line-notes li::marker{color:#65e8c1;font-weight:700}</style><link rel="stylesheet" href="types-glue.css"></head>
+<body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Site navigation"><a href="index.en.html">Home</a><a href="index.en.html">Guides</a><details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group"><a href="#quiz">Einstein’s puzzle</a><a href="#street">Five houses</a><a href="#reading">How to read a house in Glue</a><a href="#schema">Reading type</a><a href="#patterns">Three uses of a record</a><a href="#positions">What the solver finds</a><a href="#at">How at works</a><a href="#offset">Reading offset</a><a href="#clues">All 15 clues in order</a><a href="#branch">Where a branch fails</a><a href="#answers">Who drinks water and who owns the zebra?</a><a href="#source">Complete program</a><a href="#compiler">How patterns become goals</a><a href="#engines">One query, three engines</a><a href="#materialize">Reconstructing the houses</a><a href="#small">A two-row experiment</a><a href="#limits">Errors and search limits</a><a href="#reference">Choosing a form</a></div></details><a class="glue-site-language" href="types-glue.ru.html" lang="ru" hreflang="ru">RU</a></nav></header>
+<div class="hero"><div class="eyebrow">GLUE · TYPES</div><h1>Einstein’s puzzle with types in Glue</h1><p>Who drinks water and who owns the zebra? Solve the five-house puzzle in Glue, translate all 15 clues into code and check the answer on three engines.</p><a href="#source">Jump to the full program ↓</a></div><div class="layout"><aside class="toc"><b>ON THIS PAGE</b><a href="#quiz">Einstein’s puzzle</a><a href="#street">Five houses</a><a href="#reading">How to read a house in Glue</a><a href="#schema">Reading type</a><a href="#patterns">Three uses of a record</a><a href="#positions">What the solver finds</a><a href="#at">How at works</a><a href="#offset">Reading offset</a><a href="#clues">All 15 clues in order</a><a href="#branch">Where a branch fails</a><a href="#answers">Who drinks water and who owns the zebra?</a><a href="#source">Complete program</a><a href="#compiler">How patterns become goals</a><a href="#engines">One query, three engines</a><a href="#materialize">Reconstructing the houses</a><a href="#small">A two-row experiment</a><a href="#limits">Errors and search limits</a><a href="#reference">Choosing a form</a></aside><main>
+<section id="quiz"><h2>Einstein’s puzzle</h2><p>Five houses stand in a row on one street. Number them 1 to 5 from left to right. One person lives in each house. Work out where each person lives, what they drink, which cigarettes they smoke and which pet they keep.</p><div class="table-scroll"><table><thead><tr><th>Category</th><th>All possible values</th></tr></thead><tbody><tr><th scope="row">House color</th><td>red, green, white, yellow, blue</td></tr><tr><th scope="row">Resident</th><td>Brit, Swede, Dane, Norwegian, German</td></tr><tr><th scope="row">Drink</th><td>tea, coffee, milk, beer, water</td></tr><tr><th scope="row">Cigarette brand</th><td>Pall Mall, Dunhill, Blends, Blue Master, Prince</td></tr><tr><th scope="row">Pet</th><td>birds, cats, horses, dogs, zebra</td></tr></tbody></table></div><p>Each row gives five choices. Each is used exactly once. If one resident drinks tea, the other four must have coffee, milk, beer and water in some order. Exactly one person must therefore drink water. The same rule gives exactly one resident the zebra.</p><p>Find the nationality of the water drinker and the nationality of the zebra owner. They could be the same person. Use all 15 clues below. Two houses are neighbors when no house stands between them.</p><h3>15 clues</h3><ol><li>The Brit lives in the red house.</li><li>The Norwegian lives in the first house.</li><li>The Norwegian lives next to the blue house.</li><li>The green house is immediately left of the white house.</li><li>The resident of the green house drinks coffee.</li><li>The Dane drinks tea.</li><li>Milk is drunk in the third house.</li><li>The yellow house is associated with Dunhill.</li><li>The Blue Master smoker drinks beer.</li><li>The German smokes Prince.</li><li>The Pall Mall smoker keeps birds.</li><li>The Swede keeps dogs.</li><li>The Blends smoker lives next to the cat owner.</li><li>The horse owner lives next to the Dunhill smoker.</li><li>The water drinker lives next to the Blends smoker.</li></ol><form id="guesses"><p><label>Who drinks water? <select required style="font:inherit;padding:5px;background:#152039;color:white"><option value="">Choose</option><option value="0">Brit</option><option value="1">Swede</option><option value="2">Dane</option><option value="3">Norwegian</option><option value="4">German</option></select></label></p><p><label>Who owns the zebra? <select required style="font:inherit;padding:5px;background:#152039;color:white"><option value="">Choose</option><option value="0">Brit</option><option value="1">Swede</option><option value="2">Dane</option><option value="3">Norwegian</option><option value="4">German</option></select></label></p><button style="font:inherit;padding:7px 16px;border-radius:8px;background:#65e8c1;color:#102030">Check answers</button><p aria-live="polite"></p></form></section>
+
+<section id="street"><div class="num">01</div><h2>Five houses</h2>
+<p>Start with clues 2 and 3. House 1 is on the left and house 5 is on the right. The Norwegian lives in the first house, next to the blue house. Pick the house you would paint blue.</p>
+<div class="street" id="guess"><button type="button" data-i="1" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>1</button><button type="button" data-i="2" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>2</button><button type="button" data-i="3" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>3</button><button type="button" data-i="4" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>4</button><button type="button" data-i="5" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>5</button></div><p id="feedback" aria-live="polite">Count from left to right.</p>
+<p>From house 1 we can take one step to the right. There is no house on the left. House 2 must be blue. These two clues fill two cells of our table.</p>
+<div class="table-scroll"><table><thead><tr><th>Property</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody><tr><td>Resident</td><td>norwegian</td><td>?</td><td>?</td><td>?</td><td>?</td></tr><tr><td>Color</td><td>?</td><td>blue</td><td>?</td><td>?</td><td>?</td></tr></tbody></table></div><p>A question mark in this table means we have yet to fill a cell. The program will search for values for all the cells. We will first write one house, then link several houses through clues.</p>
+</section>
+
+<section id="reading"><div class="num">02</div><h2>How to read a house in Glue</h2>
+<h3>How to read one house</h3>
+<p>For practice, imagine a Dane living in a blue house, drinking tea, smoking Blends and keeping horses. Give each of these five properties a name.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House
+    :color blue
+    :nation dane
+    :drink tea
+    :brand blends
+    :pet horses)</code></pre></div>
+<ol class="line-notes"><li>The opening parenthesis and <code>House</code> start one house description. The closing parenthesis after <code>horses</code> ends it.</li><li>A colon marks a field name. Read <code>:color blue</code> as “the house is blue.”</li><li>The pair <code>:nation dane</code> gives the resident’s nationality. The key <code>:nation</code> tells us which property the word <code>dane</code> describes.</li><li>The <code>:drink</code> field holds the resident’s beverage.</li><li>The <code>:brand</code> field identifies the cigarette brand.</li><li>The final pair gives the pet. Whitespace separates parts of the expression. All five pairs describe one house.</li></ol>
+<h3>Why name the fields?</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color blue :nation dane :drink tea :brand blends :pet horses)
+(House :pet horses :drink tea :nation dane :brand blends :color blue)</code></pre></div>
+<p>Both lines describe the same house. Find <code>:drink</code> on each line. Tea stays the drink even though the pair moves from third to second. Now swap the values <code>tea</code> and <code>blue</code> while keeping the keys. Tea ends up in the color field and blue in the drink field. The type declaration lets us catch either error.</p>
+<h3>What if we know only two properties?</h3>
+<p>Clue 1 connects a resident to a color. The drink, brand and pet are still unknown. Inside the query we keep just the two known fields.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color red :nation brit)</code></pre></div>
+<p>Point to any house. Check its color. If it is red, keep your finger there and check the resident’s nationality. Both checks must succeed at that house. The enclosing parentheses keep those checks together.</p>
+<h3>What splitting the clue loses</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color red)
+(House :nation brit)</code></pre></div>
+<p>Suppose house 1 is red and occupied by the Swede, while house 2 is blue and occupied by the Brit. The first line matches house 1. The second matches house 2. Both goals succeed even though the Brit lives in blue.</p>
+<h3>How the other two versions express it</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(member (red brit _ _ _) ?houses)
+(House :color red :nation brit)</code></pre></div>
+<ol class="line-notes"><li>In the Prolog and miniKanren guides, the first slot holds the color and the second the nationality. Three wildcards preserve the row length.</li><li>Inside <code>solve House</code> the second line gives one constraint. Both properties must occur in the same record. You can reverse the keys.</li></ol><p>In the first line <code>member</code> looks for a card in the list <code>?houses</code>. Each <code>_</code> skips one field. The second line lets us name just the properties we know. In both cases red and the Brit belong to the same row.</p>
+Read more about lists and patterns in <a href="prolog-glue.en.html#notation">Prolog</a> and <a href="minikanren-glue.en.html#notation">miniKanren</a>.</section>
+
+<section id="schema"><div class="num">03</div><h2>Reading type</h2>
+<p>We can now read a card. Let’s specify which words each field accepts. The outer parentheses group a call with its arguments. In <code>(type Color red green white yellow blue)</code> the first argument names the new type. Five alternatives follow.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>    (type Color red green white yellow blue)
+    (type Nation brit swede dane norwegian german)
+    (type Drink tea coffee milk beer water)
+    (type Brand pall_mall dunhill blends blue_master prince)
+    (type Pet birds cats horses dogs zebra)
+
+    (type House (
+            :color Color
+            :nation Nation
+            :drink Drink
+            :brand Brand
+            :pet Pet)
+    )</code></pre></div>
+<p>The first line gives <code>Color</code> five allowed symbols. In <code>House</code>, the key <code>:color</code> refers to that enumeration. A house has five possible colors. <code>Color</code> names the definition and <code>red</code> is one of its values.</p>
+<p>The parser collects keyword pairs into an object. The outer <code>type</code> form takes a name and that object, hence the extra parentheses around the fields. Field types are resolved at declaration time. Define the enumerations before the record.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(Color red)
+(describe Color)
+(valid? Color &#x27;red)
+(valid? Color &#x27;purple)
+(describe House)</code></pre></div>
+<ol class="line-notes"><li>The constructor returns the symbol <code>red</code>.</li><li>Describing the color returns the allowed symbols in declaration order.</li><li>Here <code>valid?</code> takes an evaluated value. Quoting preserves the symbol. The answer is <code>true</code>.</li><li>For <code>purple</code> the answer is <code>false</code>.</li><li>The record description maps keys to type names. Vision can read this data directly as Glue values.</li></ol>
+<h3>How a field refers to an enumeration</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color red blue)
+    (type Card (:color Color))
+    (def card (Card :color red))
+    card.color)</code></pre></div>
+<ol class="line-notes"><li>The <code>do</code> form runs expressions in sequence and returns the last value. This example stands on its own.</li><li>The <code>Color</code> enumeration gives us two symbols.</li><li>The card has one field. The key <code>:color</code> names it and <code>Color</code> supplies the allowed alternatives.</li><li>First <code>Card</code> constructs a record. Then <code>def</code> binds the finished record to <code>card</code>.</li><li>A dot accesses a field. The whole expression returns the symbol <code>red</code>.</li></ol>
+</section>
+
+<section id="patterns"><div class="num">04</div><h2>Three uses of a record</h2>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color blue :nation dane :drink tea
+       :brand blends :pet horses)</code></pre></div>
+<p>This calls the constructor. It evaluates and checks the fields and returns a Glue object. A missing required field raises an error. Inside <code>solve</code> and <code>select</code> the enclosing special form reads the same parentheses before a constructor call can take place.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Context</th><th scope="col">Expression</th><th scope="col">Effect</th></tr></thead><tbody><tr><td>do</td><td><code>(House :color blue)</code></td><td>Missing required fields</td></tr><tr><td>solve</td><td><code>(House :color blue)</code></td><td>Allows blue at any position</td></tr><tr><td>select</td><td><code>(House :color blue)</code></td><td>Keeps completed blue houses</td></tr></tbody></table></div>
+<p>A query may omit fields. Each supplied symbol must literally belong to its field’s enumeration. Here <code>?who</code> would be read as an alternative name. To retrieve a nationality we will select a row and read its field.</p>
+<h3>How to read the start of the query</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(def solutions
+    (solve House
+        (permute color)
+        (permute nation)
+        (House :color red :nation brit)
+        ; ...
+    ))</code></pre></div>
+<p>Read the query as a request to the solver. “Find every street where each color and each nationality occurs once and the Brit lives in the red house.” In the full program the remaining conditions go in place of <code>; ...</code>.</p>
+<h3>Why House comes after solve</h3>
+<p>Imagine an empty table with one house per row. The first argument to <code>solve</code> is the type name <code>House</code>. Its declaration tells the solver which columns to create and what can go in each one.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(type Color red green white yellow blue)
+(type Nation brit swede dane norwegian german)
+
+(type House (
+    :color Color
+    :nation Nation
+    :drink Drink
+    :brand Brand
+    :pet Pet))</code></pre></div>
+<p>Here we repeat two enumerations and the house declaration from §3. The earlier definitions of <code>Drink</code>, <code>Brand</code> and <code>Pet</code> still apply. Read the first two fields from left to right.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Field name</th><th scope="col">Field type</th><th scope="col">Allowed values</th></tr></thead><tbody><tr><td><code>color</code></td><td><code>Color</code></td><td>red, green, white, yellow, blue</td></tr><tr><td><code>nation</code></td><td><code>Nation</code></td><td>brit, swede, dane, norwegian, german</td></tr></tbody></table></div>
+<p>In the declaration <code>:color Color</code> the colon marks a record key. In <code>(permute color)</code> the solver reads the field name without a colon and looks up its enumeration <code>Color</code>. In the clue <code>(House :color red)</code> we supply one particular value of that field. The same steps give <code>nation</code> → <code>Nation</code> → <code>brit</code>.</p>
+<p>Why five rows? Every enumeration contains five values, each of which needs a place of its own. With two values per field we get two houses. We will try that in a short program below.</p>
+<h3>What is a goal and what does permute do?</h3>
+<p>A <strong>goal</strong> is a condition inside <code>solve</code> that a solution must satisfy. A goal can produce several possible ways to continue. The next goal checks those possibilities. If none work, search backtracks to try other choices.</p>
+<p>The word <code>permute</code> means to rearrange. The goal <code>(permute color)</code> tries all ways to give each house one color and use every color exactly once. The goal <code>(permute nation)</code> assigns the residents in the same way. The clues tell us which combinations of colors and residents can go together.</p>
+<p>Here we control goal order with <code>solve</code>. In <a href="#planned">§8</a> we compare this query with <code>solve-planned</code>, which picks the order automatically.</p>
+<p><strong>Can we skip <code>(permute color)</code> if the clues already determine every color?</strong> Even then, <code>solve</code> requires exactly one <code>permute</code> per field. The complete program has five such goals, one for each of the five fields.</p>
+<p>Before searching, <code>solve</code> checks that every field has an enumeration and that all enumerations have the same size. For example, with five colors and four drinks, one house would have no drink. The query raises an error immediately. The same happens if you omit <code>(permute color)</code> or write it twice.</p>
+<h3>Trace three goals with two houses</h3>
+<p>Shrink the street to two houses and keep just two fields in the record. We can now run the entire query as written.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color red blue)
+    (type Nation brit swede)
+    (type House (:color Color :nation Nation))
+
+    (solve House
+        (permute color)
+        (permute nation)
+        (House :color red :nation brit)))</code></pre></div>
+<p>The first goal gives two color orders. For each of them the second goal gives two resident orders. Before the third goal we have 2 × 2 = 4 candidates. The last column checks whether the Brit lives in red.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">House 1</th><th scope="col">House 2</th><th scope="col">Third goal</th></tr></thead><tbody><tr><td>red · brit</td><td>blue · swede</td><td>Yes, in house 1</td></tr><tr><td>red · swede</td><td>blue · brit</td><td>No, red is 1 and the Brit is in 2</td></tr><tr><td>blue · brit</td><td>red · swede</td><td>No, the Brit is in 1 and red is 2</td></tr><tr><td>blue · swede</td><td>red · brit</td><td>Yes, in house 2</td></tr></tbody></table></div>
+<p>Read the result from the outside in. The outer parentheses hold two solutions. Each solution contains two <code>House</code> records in street order.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(((:color blue :nation swede) (:color red :nation brit))
+ ((:color red :nation brit) (:color blue :nation swede)))</code></pre></div>
+<p>Now replace the last goal with the two separate patterns from §2. All four candidates pass because each contains a red house and a Brit. The combined pattern <code>(House :color red :nation brit)</code> rules out the middle two rows.</p>
+<p>Back in the five-house puzzle, <code>def</code> names the list of solutions <code>solutions</code>. To see how the solver explores the choices, follow the house number it assigns to each color.</p>
+<h3>What does solve return and why use head?</h3>
+<p>In the example above <code>solve</code> returned a list of two streets. The first line of the result contains a whole street of two houses. If we name the result <code>solutions</code>, then <code>(head solutions)</code> returns that entire street.</p><div class="codebox"><div class="codehead"><span>(head solutions)</span></div><pre><code>((:color blue :nation swede) (:color red :nation brit))</code></pre></div><p><code>head</code> takes the first item of a list. Apply it again to get the first house on that street.</p><div class="codebox"><div class="codehead"><span>(head (head solutions))</span></div><pre><code>(:color blue :nation swede)</code></pre></div><p>In Einstein’s puzzle only one street fits. <code>solve</code> still wraps it in a list. In §10 we take that whole street to look for the house with water and the house with the zebra. If several streets fit, <code>head</code> picks the first and skips the rest. Uniqueness requires a separate check.</p></section>
+
+<section id="positions"><div class="num">05</div><h2>What the solver finds</h2>
+<p>Imagine five cards labeled with colors. Write a house number on the back of each. Red in the third house means that the red card carries 3. Prepare one such set of cards per field.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Color</th><th scope="col">red</th><th scope="col">green</th><th scope="col">white</th><th scope="col">yellow</th><th scope="col">blue</th></tr></thead><tbody><tr><td>Position</td><td>3</td><td>4</td><td>5</td><td>1</td><td>2</td></tr></tbody></table></div>
+<p>There are 25 variables. We will write <code>p(field, value)</code> for the position of an alternative in the explanation. For example, <code>p(color, red) = p(nation, brit)</code>. Both variables can hold 3.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute color)</code></pre></div>
+<p>Five positions are distributed among five colors without repetition. The first color has five choices, the second has four, then three, two and one. That gives 5! = 120. Five independent fields would give 120⁵ = 24,883,200,000 streets. The program eliminates possibilities as each field enters the search.</p>
+<h3>Three cards and three positions</h3>
+<p>Keep just red, green and blue. Fix green at position 2. Read each triple in the order <code>red green blue</code>. See which rows survive in the last column.</p>
+<div class="table-scroll"><table><thead><tr><th>red</th><th>green</th><th>blue</th><th><code>(at 2 (House :color green))</code></th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td><td>✓</td></tr><tr><td>1</td><td>3</td><td>2</td><td>×</td></tr><tr><td>2</td><td>1</td><td>3</td><td>×</td></tr><tr><td>2</td><td>3</td><td>1</td><td>×</td></tr><tr><td>3</td><td>1</td><td>2</td><td>×</td></tr><tr><td>3</td><td>2</td><td>1</td><td>✓</td></tr></tbody></table></div><p>Green occupies the middle. Red and blue can still trade places. Read <code>(3 2 1)</code> in color order. Red is third, green second, blue first. Walk down the street from house 1 and you see blue, green, red.</p>
+</section>
+
+<section id="at"><div class="num">06</div><h2>How at works</h2>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 1 (House :nation norwegian))
+(at 3 (House :drink milk))</code></pre></div>
+<p>The first argument fixes a row number. Only row 1 is allowed for the Norwegian and only row 3 for milk. An internal variable ID can be zero. Street positions always start at one.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 3 (House :color red :drink milk))</code></pre></div>
+<p>Here two variables get 3. This is a stronger clue for an experiment. In the actual puzzle we still have to infer the third color. Substituting 6 for 3 causes a query error.</p>
+<h3>Reading nested parentheses</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 3
+    (House :drink milk))</code></pre></div>
+<ol class="line-notes"><li>The two arguments to <code>at</code> have different jobs. The number <code>3</code> chooses the house to check.</li><li>The inner parentheses enclose the entire second argument. In this house the drink must be <code>milk</code>. The last two parentheses close <code>House</code> and then <code>at</code>.</li></ol>
+<p>If milk already occupies position 2, this candidate fails. If milk occupies 3, the check succeeds. If its position is still free, the goal assigns it house 3.</p>
+</section>
+
+<section id="offset"><div class="num">07</div><h2>Reading offset</h2>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset 1 (House :color green) (House :color white))
+(offset (-1 1) (House :nation norwegian) (House :color blue))</code></pre></div>
+<p>Call the first pattern’s position <code>i</code> and the second’s <code>j</code>. The solver checks <strong>j − i</strong>. If green is fourth, white fits at 5 because 5 − 4 = 1. Swapping the two gives −1.</p>
+<p>Choose a starting position and allowed offsets. The highlighted positions show where the second pattern can go.</p>
+<div class="experiment"><label>First position <select id="pos"><option >1</option><option >2</option><option >3</option><option selected>4</option><option >5</option></select></label> <label>offset <select id="distance"><option>1</option><option>-1</option><option>(-1 1)</option><option>2</option><option>0</option><option>(-2 2)</option></select></label><div class="street" id="track"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div><output id="pairs" aria-live="polite">From position 4 an offset of 1 takes us to position 5.</output></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">offset</th><th scope="col">Pairs (i, j)</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>1</td><td>(1,2) (2,3) (3,4) (4,5)</td><td>Immediately right</td></tr><tr><td>-1</td><td>(2,1) (3,2) (4,3) (5,4)</td><td>Immediately left</td></tr><tr><td>(-1 1)</td><td>(1,2) (2,1) (2,3) (3,2) (3,4) (4,3) (4,5) (5,4)</td><td>Either neighbor</td></tr><tr><td>0</td><td>(1,1) (2,2) (3,3) (4,4) (5,5)</td><td>Same house</td></tr></tbody></table></div>
+<p>The list <code>(-1 1)</code> contains two numbers. Zero is excluded. Offset <code>2</code> leaves exactly one house in between. On this street <code>(1 2 3 4)</code> means anywhere to the right. There is no wraparound from the right edge to house 1.</p>
+<h3>Mapping left_of and next_to</h3><div class="codebox"><div class="codehead"><span>logic/einstein.glue</span></div><pre><code>    (rule left_of
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (_ | ?tail))
+            (left_of ?left ?right ?tail)))
+
+    (rule next_to
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (?right ?left | _)))
+        ((?left ?right (_ | ?tail))
+            (next_to ?left ?right ?tail)))</code></pre></div><p>The first <code>left_of</code> clause matches the first two list entries. The second drops the head and retries with the tail. The two base cases of <code>next_to</code> cover the two directions.</p><div class="codebox"><div class="codehead"><span>Two ways to state each clue</span></div><pre><code>(left_of (green _ _ _ _) (white _ _ _ _) ?houses)
+(offset 1 (House :color green) (House :color white))
+
+(next_to (_ _ water _ _) (_ _ _ blends _) ?houses)
+(offset (-1 1) (House :drink water) (House :brand blends))</code></pre></div><p>The first pair requires consecutive elements in one order. The second allows either order. In <code>solve House</code> the query already specifies the shared sequence. Each alternative has one position variable, so we can compare positions directly.</p>
+</section>
+
+<section id="clues"><div class="num">08</div><h2>All 15 clues in order</h2>
+<h3 id="permute-order">When to place permute</h3><p>Why does <code>(permute drink)</code> appear halfway through the query? By that point only 12 arrangements of colors and residents remain. For each one we can now try drinks and immediately check the coffee, tea and milk clues.</p><p>Move a single line and see what changes. Start with the order in the program.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute color)
+(permute nation)
+(House :color red :nation brit)
+(at 1 (House :nation norwegian))</code></pre></div><p>Colors have 120 permutations. For each we try 120 resident orders, giving 14,400 pairs. The Brit clue leaves 2,880 pairs and the Norwegian clue leaves 576.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute color)
+(at 1 (House :nation norwegian))
+(permute nation)
+(House :color red :nation brit)</code></pre></div><p>Can we place the Norwegian before arranging the residents? Yes. Every alternative already has a position variable. <code>at</code> binds the Norwegian to position 1. When <code>permute nation</code> runs, only 4! = 24 of the 120 permutations fit that choice. This goal leaves 120 × 24 = 2,880 pairs. The Brit clue again leaves 576.</p><p><strong>How should you order the goals?</strong> You can fix a known position immediately. When a clue relates fields already in play, check it before the next <code>permute</code>. Adding drinks immediately after colors and residents would produce 14,400 × 120 = 1,728,000 combinations. After four clues there are just 12 × 120 = 1,440 to consider.</p><p>These counts describe surviving candidates. Even when only 24 permutations fit, an engine may try all 120. Comparing run times requires timing both versions.</p><details open id="goal-cost"><summary>Estimating the cost of goal order</summary><h3>How to compare two goal orders</h3>
+<p>Suppose we are choosing between two goals. First count how often each goal will have to run. Keep just the nationalities and the clue about the first house.</p>
+<div class="codebox"><pre><code>(at 1 (House :nation norwegian))
+(permute nation)</code></pre></div>
+<p>Count one attempt to match a table row as one unit of work. The <code>at</code> table has one row. A permutation of five values has 120. Suppose each call tries every row and we request all solutions.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Order</th><th scope="col">First goal</th><th scope="col">Second goal</th><th scope="col">Total attempts</th><th scope="col">Solutions</th></tr></thead><tbody><tr><td>at → permute</td><td>1</td><td>1 × 120</td><td>121</td><td>24</td></tr><tr><td>permute → at</td><td>120</td><td>120 × 1</td><td>240</td><td>24</td></tr></tbody></table></div><p>Why does the second row contain 120 × 1? The permutation produces 120 resident orders. Each requires a separate check that the Norwegian is first. In the first row we fix that position once and carry the binding forward. Both orders leave 4! = 24 arrangements.</p>
+<h3>A formula for two adjacent goals</h3>
+<p>Let <code>S</code> contain the partial assignments reaching this point in the program. For each assignment <code>s</code>, goal <code>A</code> produces extensions <code>A(s)</code>. Write <code>c(A, s)</code> for the cost of trying the goal on that assignment.</p>
+<div class="codebox"><pre><code>C(A → B | S) = Σ[s ∈ S] [ c(A, s) + Σ[t ∈ A(s)] c(B, t) ]</code></pre></div>
+<p>First pay for trying <code>A</code>. Then pay for <code>B</code> once per extension. If <code>A</code> rejects the assignment, the inner sum is zero. Swap <code>A</code> and <code>B</code> and choose the smaller total.</p>
+<p>If each goal has a constant cost per call, use its average number of extensions <code>b</code> per incoming assignment. Include zeroes for failures. Putting <code>A</code> before <code>B</code> costs less when the following inequality holds.</p>
+<div class="codebox"><pre><code>cA + bA × cB &lt; cB + bB × cA</code></pre></div>
+<p>When both goals only test known values, each produces zero or one extension. Then <code>b</code> is the fraction that passes. For positive costs this gives a simple criterion.</p>
+<div class="codebox"><pre><code>(1 − bA) / cA &gt; (1 − bB) / cB</code></pre></div>
+<p>Each side measures the fraction rejected per unit of work. This criterion is useful for filters. For a goal that produces many extensions, use the preceding inequality.</p>
+<h3>Estimating permute before running it</h3>
+<p>Suppose a field has <code>n</code> alternatives and <code>k</code> of them already occupy distinct valid positions. With no other restrictions, <code>(n − k)!</code> permutations fit. If two different colors already occupy the same position, zero permutations fit.</p>
+<p>The estimate for adjacency depends on the current bindings. On five houses <code>offset (-1 1)</code> admits eight ordered pairs. Once the first position is known, there is one neighbor at an edge or two in the interior. With both positions known we only check the difference. Reassess the remaining goals after each step.</p>
+<p>Comparing adjacent goals gives a local rule. Choosing the order for the full program requires accounting for all subsequent work. The counts 121 and 240 belong to the row-attempt model. Actual cost depends on how the engine matches rows and when search stops.</p>
+</details><h3 id="planned">Letting the planner choose the order</h3><p>In manual mode <code>solve</code> follows the written order. Give <code>solve-planned</code> the type and the clues. It adds one permutation per field. Both queries require every alternative of each field to occur once.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color red blue)
+    (type Nation brit swede)
+    (type House (:color Color :nation Nation))
+    (solve-planned House
+        (House :color red :nation brit)
+        (at 1 (House :nation brit))))</code></pre></div>
+<p>The Brit occupies house 1. That places red first and leaves blue and the Swede in house 2. Replace the last form in <code>do</code> with the following expression to inspect the steps.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(explain
+    (solve-planned House
+        (House :color red :nation brit)
+        (at 1 (House :nation brit))))</code></pre></div>
+<p>The planner picks <code>at</code> first. It now knows the Brit’s position. The clue linking red to the Brit fixes another position. Each permutation has just one compatible extension.</p>
+<h3>Reading explain</h3>
+<p>Each list item gives the goal in <code>:goal</code> and the number of surviving partial assignments in <code>:remaining</code>. To inspect manual order, wrap the whole <code>solve</code> expression, including explicit permutations, in <code>explain</code>.</p>
+<p>Here are the two five-house plans. Compare the peaks in each column. The same step number can refer to different clues.</p>
+<div class="table-scroll"><table><thead><tr><th>№</th><th>solve</th><th>Survivors</th><th>solve-planned</th><th>Survivors</th></tr></thead><tbody><tr><td>1</td><td><code>(permute color)</code></td><td>120</td><td><code>(at 1 (House :nation norwegian))</code></td><td>1</td></tr><tr><td>2</td><td><code>(permute nation)</code></td><td>14400</td><td><code>(at 3 (House :drink milk))</code></td><td>1</td></tr><tr><td>3</td><td><code>(House :color red :nation brit)</code></td><td>2880</td><td><code>(offset (-1 1) (House :nation norwegian) (House :color blue))</code></td><td>1</td></tr><tr><td>4</td><td><code>(at 1 (House :nation norwegian))</code></td><td>576</td><td><code>(offset 1 (House :color green) (House :color white))</code></td><td>4</td></tr><tr><td>5</td><td><code>(offset (-1 1) (House :nation norwegian) (House :color blue))</code></td><td>108</td><td><code>(House :color green :drink coffee)</code></td><td>4</td></tr><tr><td>6</td><td><code>(offset 1 (House :color green) (House :color white))</code></td><td>12</td><td><code>(permute color)</code></td><td>4</td></tr><tr><td>7</td><td><code>(permute drink)</code></td><td>1440</td><td><code>(House :color red :nation brit)</code></td><td>4</td></tr><tr><td>8</td><td><code>(House :color green :drink coffee)</code></td><td>288</td><td><code>(House :brand dunhill :color yellow)</code></td><td>4</td></tr><tr><td>9</td><td><code>(House :drink tea :nation dane)</code></td><td>48</td><td><code>(offset (-1 1) (House :pet horses) (House :brand dunhill))</code></td><td>5</td></tr><tr><td>10</td><td><code>(at 3 (House :drink milk))</code></td><td>8</td><td><code>(House :drink tea :nation dane)</code></td><td>25</td></tr><tr><td>11</td><td><code>(permute brand)</code></td><td>960</td><td><code>(permute drink)</code></td><td>18</td></tr><tr><td>12</td><td><code>(House :brand dunhill :color yellow)</code></td><td>192</td><td><code>(House :brand blue_master :drink beer)</code></td><td>18</td></tr><tr><td>13</td><td><code>(House :brand blue_master :drink beer)</code></td><td>24</td><td><code>(offset (-1 1) (House :drink water) (House :brand blends))</code></td><td>24</td></tr><tr><td>14</td><td><code>(House :brand prince :nation german)</code></td><td>4</td><td><code>(offset (-1 1) (House :brand blends) (House :pet cats))</code></td><td>42</td></tr><tr><td>15</td><td><code>(permute pet)</code></td><td>480</td><td><code>(permute brand)</code></td><td>40</td></tr><tr><td>16</td><td><code>(House :brand pall_mall :pet birds)</code></td><td>96</td><td><code>(House :brand prince :nation german)</code></td><td>40</td></tr><tr><td>17</td><td><code>(House :nation swede :pet dogs)</code></td><td>24</td><td><code>(House :brand pall_mall :pet birds)</code></td><td>40</td></tr><tr><td>18</td><td><code>(offset (-1 1) (House :brand blends) (House :pet cats))</code></td><td>8</td><td><code>(permute nation)</code></td><td>2</td></tr><tr><td>19</td><td><code>(offset (-1 1) (House :pet horses) (House :brand dunhill))</code></td><td>1</td><td><code>(House :nation swede :pet dogs)</code></td><td>2</td></tr><tr><td>20</td><td><code>(offset (-1 1) (House :drink water) (House :brand blends))</code></td><td>1</td><td><code>(permute pet)</code></td><td>1</td></tr></tbody></table></div><p>The manual plan peaks at 14,400 assignments and the automatic plan at 42. <code>explain</code> enumerates compatible partial assignments separately. Counting them can itself be expensive. Call the chosen solver directly for ordinary search.</p>
+<h3>Choosing the next goal</h3>
+<p>The plan is built once before search. For each goal the planner counts how many distinct position variables it shares with earlier goals. Call this count <code>k</code>, the street size <code>n</code> and the table size <code>r</code>.</p>
+<p>The estimated number of extensions for a permutation is <code>(n − k)!</code>. For a table it is <code>r / nᵏ</code>, assuming independent uniform positions. The planner picks the smaller estimate. Ties favor fewer rows, then earlier source order.</p>
+<p>Estimates can be off. The Norwegian at the edge has one neighbor, while the average estimate for adjacency with one known position is 8 / 5 = 1.6. The table shows actual surviving assignments. Multiple solutions can appear in different orders.</p>
+<h3>How many candidates survive each goal</h3><p>Read down the table. The last column counts distinct assignments of the fields introduced so far that satisfy every line up to and including this one. Drinks contribute no choices until the drink field enters the search.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">№</th><th scope="col">Goal and consequence</th><th scope="col">Survivors</th></tr></thead><tbody><tr><td>↻</td><td><code>(permute color)</code><br>Introduce colors. All 120 orders are possible.</td><td>120</td></tr><tr><td>↻</td><td><code>(permute nation)</code><br>Each color order admits 120 nationality orders.</td><td>14400</td></tr><tr><td>1</td><td><code>(House :color red :nation brit)</code><br>The Brit lives in red. Each coloring fixes one of the Brit’s five possible positions.</td><td>2880</td></tr><tr><td>2</td><td><code>(at 1 (House :nation norwegian))</code><br>The Norwegian lives first. Red can no longer be first.</td><td>576</td></tr><tr><td>3</td><td><code>(offset (-1 1) (House :nation norwegian) (House :color blue))</code><br>Blue neighbors the Norwegian. Blue is second, excluding red there too.</td><td>108</td></tr><tr><td>4</td><td><code>(offset 1 (House :color green) (House :color white))</code><br>Green is immediately left of white. Only 3–4 and 4–5 remain because blue occupies 2.</td><td>12</td></tr><tr><td>↻</td><td><code>(permute drink)</code><br>Try 120 drink orders for each of the 12 candidates.</td><td>1440</td></tr><tr><td>5</td><td><code>(House :color green :drink coffee)</code><br>The resident of green drinks coffee. The two positions coincide.</td><td>288</td></tr><tr><td>6</td><td><code>(House :nation dane :drink tea)</code><br>The Dane drinks tea, ruling out the green house for the Dane.</td><td>48</td></tr><tr><td>7</td><td><code>(at 3 (House :drink milk))</code><br>The middle house serves milk. Green cannot be third, so green is fourth and white fifth.</td><td>8</td></tr><tr><td>↻</td><td><code>(permute brand)</code><br>Extend each surviving street with brands.</td><td>960</td></tr><tr><td>8</td><td><code>(House :color yellow :brand dunhill)</code><br>Yellow goes with Dunhill. Yellow is already first, fixing the first brand.</td><td>192</td></tr><tr><td>9</td><td><code>(House :drink beer :brand blue_master)</code><br>The beer drinker smokes Blue Master. Beer is excluded from house 1.</td><td>24</td></tr><tr><td>10</td><td><code>(House :nation german :brand prince)</code><br>The German smokes Prince. Four arrangements of four fields survive.</td><td>4</td></tr><tr><td>↻</td><td><code>(permute pet)</code><br>Extend each of the four arrangements with 120 pet orders.</td><td>480</td></tr><tr><td>11</td><td><code>(House :brand pall_mall :pet birds)</code><br>The Pall Mall smoker keeps birds. This fixes one pet position per arrangement.</td><td>96</td></tr><tr><td>12</td><td><code>(House :nation swede :pet dogs)</code><br>The Swede keeps dogs. The position for dogs must still be free.</td><td>24</td></tr><tr><td>13</td><td><code>(offset (-1 1) (House :brand blends) (House :pet cats))</code><br>The Blends smoker lives next to the cat owner. Either order works.</td><td>8</td></tr><tr><td>14</td><td><code>(offset (-1 1) (House :pet horses) (House :brand dunhill))</code><br>Horses live next to Dunhill. House 1 has just one neighbor, so horses occupy house 2. One street survives.</td><td>1</td></tr><tr><td>15</td><td><code>(offset (-1 1) (House :drink water) (House :brand blends))</code><br>Water is next to Blends. The sole surviving street has water first and Blends second.</td><td>1</td></tr></tbody></table></div>
+<p>A ↻ marks the introduction of a field. Five such rows and 15 clues make 20 goals. The counts come from a separate enumeration of permutations in file order. They count consistent partial streets. Unification attempts depend on the engine.</p>
+</section>
+
+<section id="branch"><div class="num">09</div><h2>Where a branch fails</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">House</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th></tr></thead><tbody><tr><td>Branch A</td><td>yellow</td><td>blue</td><td>green</td><td>white</td><td>red</td></tr><tr><td>Branch B</td><td>yellow</td><td>blue</td><td>red</td><td>green</td><td>white</td></tr></tbody></table></div>
+<p>Both rows have blue second and white immediately right of green. In branch A the coffee clue puts coffee in house 3. Milk must occupy that position too. The drink column would assign two different alternatives to one row. <code>permute drink</code> rules that out.</p>
+<p>In branch B coffee occupies 4 and milk 3. The Brit occupies red and the Norwegian lives first. Together these clues determine all five colors. Can you explain why yellow came first?</p>
+<details><summary>Check the deduction</summary><p>After blue, green and white, positions 1 and 3 remain. The Norwegian and the Brit are distinct, so red can only be third. That leaves yellow first.</p></details>
+<h3>Why the last clue gives 1 → 1</h3>
+<p>Eight candidates after the cats clue shrink to one when we place horses next to Dunhill. Removing only the final water clue preserves this version’s solution. Keeping the water clue and removing the horses clue calls for a fresh count.</p>
+<h3>Four streets before assigning pets</h3><p>After the Prince clue all candidates have the same colors. Each cell below runs from house 1 to house 5. Does any candidate put the Swede in the same house as the Pall Mall smoker?</p><div class="table-scroll"><table><thead><tr><th scope="col">№</th><th scope="col">nation</th><th scope="col">drink</th><th scope="col">brand</th></tr></thead><tbody><tr><td>1</td><td>norwegian · swede · brit · german · dane</td><td>water · beer · milk · coffee · tea</td><td>dunhill · blue_master · pall_mall · prince · blends</td></tr><tr><td>2</td><td>norwegian · swede · brit · german · dane</td><td>water · beer · milk · coffee · tea</td><td>dunhill · blue_master · blends · prince · pall_mall</td></tr><tr><td>3</td><td>norwegian · dane · brit · german · swede</td><td>water · tea · milk · coffee · beer</td><td>dunhill · pall_mall · blends · prince · blue_master</td></tr><tr><td>4</td><td>norwegian · dane · brit · german · swede</td><td>water · tea · milk · coffee · beer</td><td>dunhill · blends · pall_mall · prince · blue_master</td></tr></tbody></table></div><details><summary>Check positions</summary><p>All four candidates place the Swede and the Pall Mall smoker in different houses. The Swede must have dogs and the Pall Mall smoker must have birds. A single house cannot have both pets.</p></details><h3>Eight attempts to place the horses</h3><p>After clue 13 every surviving candidate has cats next to Blends. House 1 has Dunhill. Compare the horses’ positions with the only available neighbor, position 2.</p><div class="table-scroll"><table><thead><tr><th scope="col">№</th><th scope="col">Pets from left to right</th><th scope="col">Horses</th><th scope="col">Water</th><th scope="col">Blends</th><th scope="col">Clue 14</th></tr></thead><tbody><tr><td>1</td><td>horses · dogs · birds · cats · zebra</td><td>1</td><td>1</td><td>5</td><td>×</td></tr><tr><td>2</td><td>zebra · dogs · birds · cats · horses</td><td>5</td><td>1</td><td>5</td><td>×</td></tr><tr><td>3</td><td>horses · dogs · zebra · cats · birds</td><td>1</td><td>1</td><td>3</td><td>×</td></tr><tr><td>4</td><td>zebra · dogs · horses · cats · birds</td><td>3</td><td>1</td><td>3</td><td>×</td></tr><tr><td>5</td><td>horses · birds · zebra · cats · dogs</td><td>1</td><td>1</td><td>3</td><td>×</td></tr><tr><td>6</td><td>zebra · birds · horses · cats · dogs</td><td>3</td><td>1</td><td>3</td><td>×</td></tr><tr><td>7</td><td>cats · horses · birds · zebra · dogs</td><td>2</td><td>1</td><td>2</td><td>✓</td></tr><tr><td>8</td><td>cats · zebra · birds · horses · dogs</td><td>4</td><td>1</td><td>2</td><td>×</td></tr></tbody></table></div><p>Swap the final two clues. Checking water first retains 2 of the eight candidates. The horses clue then leaves one. This shows how goal order changes intermediate results.</p>
+</section>
+
+<section id="answers"><div class="num">10</div><h2>Who drinks water and who owns the zebra?</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">House</th><th scope="col">:color</th><th scope="col">:nation</th><th scope="col">:drink</th><th scope="col">:brand</th><th scope="col">:pet</th></tr></thead><tbody><tr><td>1</td><td>yellow</td><td>norwegian</td><td>water</td><td>dunhill</td><td>cats</td></tr><tr><td>2</td><td>blue</td><td>dane</td><td>tea</td><td>blends</td><td>horses</td></tr><tr><td>3</td><td>red</td><td>brit</td><td>milk</td><td>pall_mall</td><td>birds</td></tr><tr><td>4</td><td>green</td><td>german</td><td>coffee</td><td>prince</td><td>zebra</td></tr><tr><td>5</td><td>white</td><td>swede</td><td>beer</td><td>blue_master</td><td>dogs</td></tr></tbody></table></div>
+<h3>Why does head appear three times?</h3>
+<p>The table shows one street. That street occupies one item in <code>solutions</code>. The expression <code>(head solutions)</code> takes all five houses together. We call this list <code>houses</code>.</p>
+<p>Now <code>select</code> takes those five houses and returns a list of all matches. Even a single matching house is still inside a list. That is why we use <code>head</code> on each selection before reading <code>.nation</code>.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>    (def houses (head solutions))
+    (def drinker (head (select (House :drink water) houses)))
+    (def owner (head (select (House :pet zebra) houses)))
+
+    (
+        :solutions solutions
+        :water_drinker drinker.nation
+        :zebra_owner owner.nation
+    )</code></pre></div>
+<ol class="line-notes"><li>The outer list contains all solutions. <code>head</code> takes the first street. The runner checks uniqueness separately.</li><li>The first selection returns a one-row list. Read the nationality of the resident of house 1.</li><li>The second selection finds house 4. The pattern specifies the pet and we read the nationality.</li><li>The resulting object keeps the entire list of solutions alongside both answers.</li></ol>
+<div class="codebox"><div class="codehead"><span>Each engine’s output</span></div><pre><code>(:solutions ((
+    (:brand dunhill :color yellow :drink water :nation norwegian :pet cats)
+    (:brand blends :color blue :drink tea :nation dane :pet horses)
+    (:brand pall_mall :color red :drink milk :nation brit :pet birds)
+    (:brand prince :color green :drink coffee :nation german :pet zebra)
+    (:brand blue_master :color white :drink beer :nation swede :pet dogs)))
+ :water_drinker norwegian
+ :zebra_owner german)</code></pre></div>
+<p><strong>The Norwegian drinks water. The German owns the zebra.</strong> Read row 4 across. The white house is immediately to the right of green. Coffee belongs to green, and the German smokes Prince. You can verify all three clues directly in the table.</p>
+<h3>How select works</h3>
+<p>The function validates the requested fields against a partial schema, checks each complete row against the entire schema and compares the requested key values. It preserves order. An empty selection produces an empty list. In a general program check for a match before taking <code>head</code>.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(select (House :nation german) houses)
+(select (House :drink water :pet zebra) houses)</code></pre></div>
+<p>The first selection returns the fourth record in a one-element list. The second returns <code>()</code>. The house with water has cats.</p>
+<h3>Taking an answer out of nested lists</h3>
+<p>We have the completed table above. Trace one cell from the moment <code>solve</code> returns.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>solutions
+(head solutions)
+(select (House :drink water) houses)
+(head (select (House :drink water) houses))
+drinker.nation</code></pre></div>
+<ol class="line-notes"><li>Each item in <code>solutions</code> is a whole street. Here the list contains one item.</li><li>After the first <code>head</code> there are five items. The program binds this list to <code>houses</code>.</li><li>Now <code>select</code> visits the houses of that street. One house remains in the list.</li><li>The second <code>head</code> takes the record out of the list. This value receives the name <code>drinker</code>.</li><li>The dot reads one field, giving <code>norwegian</code>. Search has already finished by this point.</li></ol>
+<p>If the clues contradict each other, <code>solve</code> returns the empty list <code>()</code>. Then <code>(head solutions)</code> gives <code>#&lt;void&gt;</code>. Check for at least one street before calling <code>select</code>. Likewise, check for a matching house before reading <code>.nation</code>.</p></section>
+
+<section id="source"><div class="num">11</div><h2>Complete program</h2>
+<p>This is <code>haskell/types/einstein.glue</code>. Download it to experiment with clues. It retains the comments and identifiers used in the three-engine run.</p>
+<a href="einstein-types.glue" download="einstein.glue">Download einstein.glue</a>
+<div class="codebox"><div class="codehead"><span>haskell/types/einstein.glue</span></div><pre><code id="program">(do
+    (type Color red green white yellow blue)
+    (type Nation brit swede dane norwegian german)
+    (type Drink tea coffee milk beer water)
+    (type Brand pall_mall dunhill blends blue_master prince)
+    (type Pet birds cats horses dogs zebra)
+
+    (type House (
+            :color Color
+            :nation Nation
+            :drink Drink
+            :brand Brand
+            :pet Pet)
+    )
+
+    ; Rows are numbered from one, in street order.
+    (def solutions
+        (solve House
+            (permute color)
+            (permute nation)
+            (House :color red :nation brit)
+            (at 1 (House :nation norwegian))
+            (offset (-1 1) (House :nation norwegian) (House :color blue))
+            (offset 1 (House :color green) (House :color white))
+
+            (permute drink)
+            (House :color green :drink coffee)
+            (House :nation dane :drink tea)
+            (at 3 (House :drink milk))
+
+            (permute brand)
+            (House :color yellow :brand dunhill)
+            (House :drink beer :brand blue_master)
+            (House :nation german :brand prince)
+
+            (permute pet)
+            (House :brand pall_mall :pet birds)
+            (House :nation swede :pet dogs)
+            (offset (-1 1) (House :brand blends) (House :pet cats))
+            (offset (-1 1) (House :pet horses) (House :brand dunhill))
+            (offset (-1 1) (House :drink water) (House :brand blends))))
+
+    (def houses (head solutions))
+    (def drinker (head (select (House :drink water) houses)))
+    (def owner (head (select (House :pet zebra) houses)))
+
+    (
+        :solutions solutions
+        :water_drinker drinker.nation
+        :zebra_owner owner.nation
+    )
+)
+</code></pre></div>
+<h3>Run and verify</h3>
+<div class="codebox"><div class="codehead"><span>From the glue repository root</span></div><pre><code>cabal run einstein-types
+cabal test types:types-glue types:einstein-engines</code></pre></div>
+<p>The runner locates the file with <code>getDataFileName "einstein.glue"</code>. For experiments edit the copy in <code>haskell/types</code>. The executable loads types, lists, builtins and two search forms. A plain environment without these bindings cannot resolve <code>solve</code>.</p>
+<p>The check compares complete results across runs, the solution count, street length and both answers. A shared translation error could pass a cross-engine comparison. Check each resulting row against the clues and the independent count above.</p>
+<h3>Complete program with the planner</h3>
+<a href="einstein-planned.glue" download="einstein-planned.glue">Download einstein-planned.glue</a><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color red green white yellow blue)
+    (type Nation brit swede dane norwegian german)
+    (type Drink tea coffee milk beer water)
+    (type Brand pall_mall dunhill blends blue_master prince)
+    (type Pet birds cats horses dogs zebra)
+
+    (type House (
+            :color Color
+            :nation Nation
+            :drink Drink
+            :brand Brand
+            :pet Pet)
+    )
+
+    ; Rows are numbered from one, in street order.
+    (def solutions
+        (solve-planned House
+            (House :color red :nation brit)
+            (at 1 (House :nation norwegian))
+            (offset (-1 1) (House :nation norwegian) (House :color blue))
+            (offset 1 (House :color green) (House :color white))
+
+            (House :color green :drink coffee)
+            (House :nation dane :drink tea)
+            (at 3 (House :drink milk))
+
+            (House :color yellow :brand dunhill)
+            (House :drink beer :brand blue_master)
+            (House :nation german :brand prince)
+
+            (House :brand pall_mall :pet birds)
+            (House :nation swede :pet dogs)
+            (offset (-1 1) (House :brand blends) (House :pet cats))
+            (offset (-1 1) (House :pet horses) (House :brand dunhill))
+            (offset (-1 1) (House :drink water) (House :brand blends))))
+
+    (def houses (head solutions))
+    (def drinker (head (select (House :drink water) houses)))
+    (def owner (head (select (House :pet zebra) houses)))
+
+    (
+        :solutions solutions
+        :water_drinker drinker.nation
+        :zebra_owner owner.nation
+    )
+)
+</code></pre></div>
+</section>
+
+<section id="compiler"><div class="num">12</div><h2>How patterns become goals</h2>
+<p>In <code>app/Types/Glue/Lib/Search.hs</code>, <code>solve</code> receives the record name and a list of expressions. It resolves the schema and assigns an ID to each field and alternative pair. Fields follow Map key order. Alternatives within each field retain their declaration order.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">ID</th><th scope="col">Field</th><th scope="col">Values in ID order</th><th scope="col">Positions in the answer</th></tr></thead><tbody><tr><td>0–4</td><td>brand</td><td>pall_mall dunhill blends blue_master prince</td><td>3 1 2 5 4</td></tr><tr><td>5–9</td><td>color</td><td>red green white yellow blue</td><td>3 4 5 1 2</td></tr><tr><td>10–14</td><td>drink</td><td>tea coffee milk beer water</td><td>2 4 3 5 1</td></tr><tr><td>15–19</td><td>nation</td><td>brit swede dane norwegian german</td><td>3 5 2 1 4</td></tr><tr><td>20–24</td><td>pet</td><td>birds cats horses dogs zebra</td><td>3 1 2 5 4</td></tr></tbody></table></div>
+<div class="codebox"><div class="codehead"><span>Types.Search.Query</span></div><pre><code>-- Each variable denotes the row occupied by one alternative of a field.
+-- A table lists allowed tuples for its variables in the same order.
+data Constraint = Permute [Int] | Table [Int] [[Int]]
+
+data Query = Query
+    { size :: Int
+    , columns :: [(Text, [Text])]
+    , constraints :: [Constraint]
+    }
+
+type Engine = Query -&gt; [[Int]]</code></pre></div>
+<p>In <code>Table ids rows</code> each row gives one permitted joint assignment. The equalities within a row must all hold. The solver can choose among rows. All tables in the query apply together.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color red :nation brit)</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Allowed positions</span></div><pre><code>Table [5, 15]
+    [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 1 (House :nation norwegian))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Allowed positions</span></div><pre><code>Table [18]
+    [[1]]</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset 1 (House :color green) (House :color white))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Allowed positions</span></div><pre><code>Table [6, 7]
+    [[1, 2], [2, 3], [3, 4], [4, 5]]</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset (-1 1) (House :nation norwegian) (House :color blue))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Allowed positions</span></div><pre><code>Table [18, 9]
+    [[1, 2], [2, 1], [2, 3], [3, 2], [3, 4], [4, 3], [4, 5], [5, 4]]</code></pre></div>
+<p>The first list picks variables. Numbers in each row of the second list give their positions. Red and the Brit have five ways to share a position. A directed neighbor pair admits four placements. Allowing both directions gives eight.</p>
+<h3>Where the allowed pairs come from</h3>
+<div class="codebox"><div class="codehead"><span>Types.Glue.Lib.Solve</span></div><pre><code>constraint :: Text -&gt; Int -&gt; Index -&gt; Expr -&gt; Eval Constraint
+constraint name n indices = \case
+    List [Symbol &quot;permute&quot;, Symbol field] -&gt;
+        pure (Permute [i | ((key, _), i) &lt;- Map.toList indices, key == field])
+    List [Symbol &quot;at&quot;, Integer i, item] | i &gt;= 1 &amp;&amp; i &lt;= n -&gt; do
+        ids &lt;- patternIds item
+        pure (Table ids [replicate (length ids) i])
+    List [Symbol &quot;offset&quot;, distance, left, right] -&gt; do
+        offsets &lt;- case distance of
+            Integer d -&gt; pure [d]
+            List ds@(_ : _) -&gt; traverse integer ds
+            _ -&gt; failure &quot;Expected an offset or a list of offsets&quot;
+        a &lt;- patternIds left
+        b &lt;- patternIds right
+        pure $ Table (a &lt;&gt; b)
+            [replicate (length a) i &lt;&gt; replicate (length b) j
+            | i &lt;- [1..n], j &lt;- [1..n], j - i `elem` offsets]
+    item -&gt; do
+        ids &lt;- patternIds item
+        pure (Table ids [replicate (length ids) i | i &lt;- [1..n]])</code></pre></div>
+<p>Both patterns can contain multiple keys. The function repeats <code>i</code> for every field in the first pattern and <code>j</code> for every field in the second. If a variable occurs in both halves, the engine requires the same value at both occurrences.</p>
+</section>
+
+<section id="engines"><div class="num">13</div><h2>One query, three engines</h2>
+<p>In <code>app/Types/Search/Run.hs</code> the file is parsed once. Each environment gets its own engine behind <code>solve</code>. Each run evaluates the declarations and goals afresh. In the three modules below, look for the operation that chooses one table row.</p>
+<h3>Prolog</h3>
+<p>The solver receives goals with an empty program. Permutation has its own goal. Membership matches the variable list against a row of allowed tuples. The engine then reifies each answer variable.</p>
+<div class="codebox"><div class="codehead"><span>Types.Search.Prolog</span></div><pre><code>prolog :: Engine
+prolog (Query n fields goals) = do
+    answer &lt;- solve (Program []) (map compile goals)
+    traverse (\i -&gt; readCell (reify (variable i) answer)) [0 .. n * length fields - 1]
+  where
+    variable = var . show
+    compile (Permute ids) = P.Permute (closed (map Atom [1..n])) (closed (map variable ids))
+    compile (Table ids rows) = P.Member (closed (map variable ids)) (closed (map (closed . map Atom) rows))
+    readCell (Atom i) = [i]
+    readCell _ = []</code></pre></div>
+<h3>miniKanren</h3>
+<p>Permutations expand into a table. Each row becomes a conjunction of equalities. A disjunction explores the rows. Variable 0 holds the answer, so data variables start at 1.</p>
+<div class="codebox"><div class="codehead"><span>Types.Search.Kanren</span></div><pre><code>kanren :: Engine
+kanren (Query n fields goals) = do
+    K.KStruct 0 items &lt;- K.runKanren maxBound $ \answer -&gt;
+        K.conj (map compile goals &lt;&gt; [K.eq answer (K.KStruct 0 variables)])
+    traverse readCell items
+  where
+    variables = map variable [0 .. n * length fields - 1]
+    variable i = K.KVar (i + 1)
+    compile (Permute ids) = compile (Table ids (permutations [1..n]))
+    compile (Table ids rows) = K.disj [K.conj (zipWith bind ids row) | row &lt;- rows]
+    bind i x = K.eq (variable i) (K.KAtom x)
+    readCell (K.KAtom x) = [x]
+    readCell _ = []</code></pre></div>
+<h3>typedKanren</h3>
+<p>Each position receives a fresh variable. The engine relates it to an integer through typed equality. The answer goal constructs a list of integers from which concrete positions are extracted.</p>
+<div class="codebox"><div class="codehead"><span>Types.Search.TypedKanren</span></div><pre><code>typedKanren :: Engine
+typedKanren (Query n fields goals) = mapMaybe extract&#x27; (run search)
+  where
+    search :: Term [Int] -&gt; Goal ()
+    search answer = do
+        cells &lt;- replicateM (n * length fields) fresh
+        let compile (Permute ids) = compile (Table ids (permutations [1..n]))
+            compile (Table ids rows) =
+                disjMany [conjMany (zipWith bind ids row) | row &lt;- rows]
+            bind i x = cells !! i === inject&#x27; x
+        conjMany (map compile goals)
+        answer === foldr cons nil cells
+    cons x xs = Value (LogicCons x xs)
+    nil = Value LogicNil</code></pre></div>
+<p>Identical complete answers on this puzzle let us check constraint translation and row construction. Comparing search order for programs with several solutions requires a separate experiment.</p>
+</section>
+
+<section id="materialize"><div class="num">14</div><h2>Reconstructing the houses</h2>
+<p>Follow one column. The color vector stores a house number per color. To display the street we need one color per house. Pair positions with names, sort by the first element, then read the second.</p>
+<div class="codebox"><div class="codehead"><span>One column</span></div><pre><code>red   green   white   yellow   blue
+ 3      4       5       1       2
+
+1 yellow   2 blue   3 red   4 green   5 white</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Types.Glue.Lib.Solve</span></div><pre><code>materialize :: [(Text, [Text])] -&gt; Int -&gt; [Int] -&gt; Eval Expr
+materialize fields n positions = do
+    columns &lt;- build fields positions
+    pure (List (map Object (transposeRows columns)))
+  where
+    build [] [] = pure []
+    build ((key, options) : rest) xs = do
+        let (column, more) = splitAt n xs
+        unless (sort column == [1..n]) $
+            failure (&quot;Invalid permutation returned for &quot; &lt;&gt; key)
+        let values = map (Symbol . snd) (sortOn fst (zip column options))
+        ((key, values) :) &lt;$&gt; build rest more
+    build [] _ = failure &quot;Unexpected extra solver values&quot;
+    transposeRows = foldr insertColumn (replicate n Map.empty)
+    insertColumn (key, values) = zipWith (Map.insert key) values</code></pre></div>
+<p>For every column we check that sorting its positions gives exactly 1…5. Then we merge values by house number. The resulting list contains Glue objects with named fields and symbolic values. Each object’s place in the list gives its house number.</p>
+</section>
+
+<section id="small"><div class="num">15</div><h2>A two-row experiment</h2>
+<p>Reduce the example to two fields with two values each. Try to predict both streets before running it. This fragment returns the list of solutions itself.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color red blue)
+    (type Drink tea water)
+    (type Row (:color Color :drink Drink))
+    (solve Row
+        (permute color)
+        (permute drink)
+        (Row :color red :drink tea)))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Two answers in either order</span></div><pre><code>(((:color blue :drink water) (:color red :drink tea))
+ ((:color red :drink tea)   (:color blue :drink water)))</code></pre></div>
+<p>Red is tied to tea. Blue gets water by elimination. Either row can come first. Try the following goals inside <code>solve</code> one at a time.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Change</th><th scope="col">Answers</th><th scope="col">Reason</th></tr></thead><tbody><tr><td><code>(at 1 (Row :color red))</code></td><td>1</td><td>Red comes first</td></tr><tr><td><code>(offset 1 (Row :drink tea) (Row :color blue))</code></td><td>1</td><td>Blue follows tea</td></tr><tr><td><code>(offset (-1 1) (Row :color red) (Row :drink tea))</code></td><td>0</td><td>A row cannot be its own neighbor</td></tr><tr><td><code>(offset 2 (Row :color red) (Row :color blue))</code></td><td>0</td><td>Two positions differ by at most 1</td></tr></tbody></table></div>
+<p>For this exercise evaluate the expression with the bindings loaded. The bundled puzzle runner checks specifically for a result object with five houses and two answers.</p>
+<h3>Check a changed clue</h3><p>Change the offset between green and white from <code>1</code> to <code>-1</code>. What does the resulting clue say?</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset -1 (House :color green) (House :color white))</code></pre></div><details><summary>Answer and equivalent form</summary><p>White is immediately left of green. Swapping the arguments reverses the sign of the difference.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset 1 (House :color white) (House :color green))</code></pre></div></details>
+</section>
+
+<section id="limits"><div class="num">16</div><h2>Errors and search limits</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Input</th><th scope="col">Effect</th><th scope="col">Remedy</th></tr></thead><tbody><tr><td><code>(permute :color)</code></td><td>The parser expects a property value.</td><td><code>(permute color)</code></td></tr><tr><td><code>(House :drink red)</code></td><td>Drink has no red.</td><td><code>(House :color red)</code></td></tr><tr><td><code>(at 0 (House :drink tea))</code></td><td>Position out of range.</td><td>Use 1…5.</td></tr><tr><td><code>(offset 5 …)</code></td><td>No valid pair, zero solutions.</td><td>Check the street size.</td></tr><tr><td><code>(House :color red :color blue)</code></td><td>The compiled object holds one value per key.</td><td>Use two patterns for two houses.</td></tr><tr><td><code>(House :nation ?n)</code></td><td>Nation has no such alternative.</td><td>Select a row and access its field.</td></tr><tr><td><code>(permute color)</code> × 2</td><td>The duplicate goal is rejected.</td><td>List each field once.</td></tr></tbody></table></div>
+<p>A record constructor can accept primitive and nested types. Search requires every column to have a finite symbol domain of the same size. Adding <code>:position Integer</code> fails before search begins. The enumerations determine street size.</p>
+<p>Contradictory clues in a well-formed query yield an empty solution list. To diagnose this, return <code>solutions</code> directly after <code>solve</code>. If several solutions survive, inspect them before selecting the first.</p>
+</section>
+
+<section id="reference"><div class="num">17</div><h2>Choosing a form</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Intent</th><th scope="col">Glue</th></tr></thead><tbody><tr><td>Use every value once</td><td><code>(permute nation)</code></td></tr><tr><td>Share one house</td><td><code>(House :color red :nation brit)</code></td></tr><tr><td>Fix a position</td><td><code>(at 1 (House :nation norwegian))</code></td></tr><tr><td>Specify direction</td><td><code>(offset 1 (House :color green) (House :color white))</code></td></tr><tr><td>Allow either neighbor</td><td><code>(offset (-1 1) (House :nation norwegian) (House :color blue))</code></td></tr><tr><td>Read existing rows</td><td><code>(select (House :pet zebra) houses)</code></td></tr></tbody></table></div>
+<p>To follow the same neighbor search through recursion over a list tail, open the <code>left_of</code> walkthrough. To compare engines, pick one clue and trace which variables each version binds.</p>
+<ul><li><a href="prolog-glue.en.html">Prolog in Glue</a></li><li><a href="minikanren-glue.en.html">miniKanren in Glue</a></li><li><a href="prolog-vs-kanren-glue.en.html">Prolog and miniKanren in Glue</a></li><li><a href="logic-implementations.en.html">Implementation map</a></li></ul>
+</section>
+</main></div><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a><a href="prolog-glue.en.html">Prolog in Glue</a></nav></footer><script src="types-glue.js" defer></script></body></html>
