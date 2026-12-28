@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090d16">
+<title>Prolog and miniKanren in Glue: relations and search</title>
+<meta name="description" content="Compare Prolog and miniKanren using the same Glue syntax and Einstein puzzle.">
+<link rel="alternate" hreflang="ru" href="prolog-vs-kanren-glue.ru.html">
+<link rel="alternate" hreflang="en" href="prolog-vs-kanren.en.html">
+<link rel="stylesheet" href="einstein-prolog-haskell.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="glue-site-header">
+  <a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a>
+  <nav class="glue-site-nav" aria-label="Site navigation">
+    <a href="index.en.html">Home</a><a href="index.en.html">Guides</a>
+    <details class="glue-site-sections"><summary>On this page</summary><div class="glue-site-section-list" role="group" aria-label="Page sections"><a href="#common">01 · One Glue language, two engines</a><a href="#api">02 · Shared relational notation</a><a href="#rules">03 · The same rule and query</a><a href="#answers">04 · Compare answers, including their Glue values</a><a href="#search">06 · Search and termination</a><a href="#equivalence">07 · Are they isomorphic?</a><a href="#einstein">08 · One Einstein puzzle for all three backends</a><a href="#choice">09 · Choosing a backend</a></div></details><a class="glue-site-language" href="prolog-vs-kanren-glue.ru.html" lang="ru" hreflang="ru">RU</a>
+  </nav>
+</header>
+
+<div class="hero" id="top"><div class="eyebrow">Glue · Prolog · miniKanren</div><h1>One syntax, two engines</h1><p class="lead">Compare relational meaning, the shared Einstein example and the limits of equivalence.</p><div class="path"><a href="prolog-vs-kanren.en.html">Read the classic Prolog vs miniKanren comparison</a></div></div>
+<div class="layout">
+<aside class="toc"><nav><strong>Contents</strong><a href="#common">01 · One Glue language, two engines</a><a href="#api">02 · Shared relational notation</a><a href="#rules">03 · The same rule and query</a><a href="#answers">04 · Compare answers, including their Glue values</a><a href="#search">06 · Search and termination</a><a href="#equivalence">07 · Are they isomorphic?</a><a href="#einstein">08 · One Einstein puzzle for all three backends</a><a href="#choice">09 · Choosing a backend</a></nav></aside>
+<main id="content"><section id="common"><div class="num">01</div><h2>One Glue language, two engines</h2><p>The current Glue bindings let Prolog and miniKanren execute the same Einstein puzzle source. Both use <code>rule</code>, <code>solve</code>, <code>equal</code>, <code>member</code> and <code>permute</code>. The example returns the same houses and the same two nationalities on Prolog, Kanren and typedKanren.</p><p>This is a shared surface syntax and an observed agreement on the example. Whether two engines are equivalent for every query requires a definition of the supported fragment and of what counts as an answer.</p></section>
+<section id="api"><div class="num">02</div><h2>Shared relational notation</h2><div class="table-scroll"><table><thead><tr><th>Glue form</th><th>Shared meaning</th></tr></thead><tbody><tr><td><code>rule</code></td><td>Named clauses with argument patterns and a conjunction of body goals.</td></tr><tr><td><code>solve</code></td><td>Projects named variables from successful answers.</td></tr><tr><td><code>equal</code></td><td>Unifies two terms.</td></tr><tr><td><code>member</code></td><td>Relates an element to a list.</td></tr><tr><td><code>permute</code></td><td>Relates permutations of a finite list.</td></tr></tbody></table></div><p>Query named rules directly with <code>solve</code>.</p></section>
+<section id="rules"><div class="num">03</div><h2>The same rule and query</h2><p>The first clause of <code>left_of</code> matches adjacent elements. The second skips a list element and recurses. The two clauses of <code>next_to</code> try both directions.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule left_of
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (_ | ?tail))
+            (left_of ?left ?right ?tail)))
+
+(rule next_to
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (?right ?left | _)))
+        ((?left ?right (_ | ?tail))
+            (next_to ?left ?right ?tail)))</code></pre></div><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(rule neighbor
+    ((?x) (next_to first ?x (first second third))))
+(solve (?x) (neighbor ?x))</code></pre></div><p>The answer is <code>(:x second)</code>. Clause variables are fresh on each call. Repeated variables in a pattern must unify.</p></section>
+<section id="answers"><div class="num">04</div><h2>Compare answers, including their Glue values</h2><p>Both backends return an object for one answer, a list for several answers and <code>()</code> when no answer is found. The projected variable names become fields. Answer atoms can be evaluated through Glue definitions.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (def red 'ruby)
+    (rule pick ((red)))
+    (solve (?x) (pick ?x)))</code></pre></div><p>The result is <code>(:x ruby)</code>. The Einstein example defines values such as <code>(def red 'red)</code> so the output uses the intended Glue values.</p></section>
+
+<section id="search"><div class="num">06</div><h2>Search and termination</h2><p>The Prolog kernel uses SLD resolution. It selects goals left to right and tries clauses in order with depth-first backtracking. The small Kanren kernel also uses depth-first state streams. Its scheduler can starve later branches when an earlier branch runs forever.</p><p>miniKanren implementations can use interleaving, and typedKanren is a separate backend. Do not infer the scheduling policy from the name alone. Goal order, answer order, duplicates and termination matter when comparing actual runs.</p></section>
+<section id="equivalence"><div class="num">07</div><h2>Are they isomorphic?</h2><p>The supported Glue forms have a direct correspondence in syntax. For a finite query, one can compare the sets of projected answers after choosing how to treat duplicates and unbound variables. The shared puzzle supplies evidence for this case.</p><p>A mathematical isomorphism requires specified structures and a bijection preserving their operations. We have no such proof for the complete engines. A precise description is “shared Glue syntax with matching answers on the tested relational examples.”</p></section>
+<section id="einstein"><div class="num">08</div><h2>One Einstein puzzle for all three backends</h2><p>The shared file <code>einstein.glue</code> defines <code>solution</code> as a rule over five house rows. Each row contains color, nationality, drink, cigarettes and pet. Permutations assign each value once; the remaining goals enforce the clues.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(solve
+            (?houses)
+            (solution ?houses))
+
+(solve
+            (?water_drinker ?zebra_owner)
+            (solution ?houses)
+            (member (_ ?water_drinker water _ _) ?houses)
+            (member (_ ?zebra_owner _ _ zebra) ?houses))</code></pre></div><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(:water_drinker norwegian :zebra_owner german)</code></pre></div><p>Run <code>cabal run logic</code> from the Glue repository root. The executable runs the same file with Prolog, Kanren and typedKanren.</p><p><a href="prolog-glue.en.html">Prolog guide</a> · <a href="minikanren-glue.en.html">miniKanren guide</a></p></section>
+<section id="choice"><div class="num">09</div><h2>Choosing a backend</h2><p>For shared rules, start with the common API and run the same queries on both engines. Choose based on measured behavior for your workload. When studying disequality or alternatives, specify the semantics of the constraints and the search strategy used in the experiment.</p><p>Compare full answer sets for finite searches, and check ordering and termination separately. One matching puzzle result does not establish equivalence for all recursive queries.</p></section></main>
+</div>
+<footer><a class="top" href="#top">Back to top</a><a href="index.en.html">Glue guides</a> · A comparison of Prolog and miniKanren</footer>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html">Home</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-glue.en.html">Prolog in Glue</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a></nav></footer></body>
+</html>
