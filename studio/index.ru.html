@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Группа света · Studio · Glue</title>
+<meta name="description" content="На примере гостиной разбираем группу света, реле, автомат, три жилы кабеля и проверку схемы в Glue.">
+<meta name="theme-color" content="#07121c"><meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="studio.css">
+<script defer src="studio.js"></script>
+</head>
+<body id="top" class="overview">
+<header class="glue-site-header"><span class="glue-site-logo">GL<span>U</span>E</span><div class="crumb">Studio</div>
+<button id="menu" aria-expanded="false" aria-controls="tree">Разделы</button></header>
+<div class="shell"><aside id="tree"><nav aria-label="Дерево разделов"><a class="home" href="index.ru.html" aria-current="page">Обзор схемы</a><div class="tree-label">Проект</div><div class="simple"><a href="lighting/index.ru.html">lighting</a></div><div class="tree-label">Оборудование</div><div class="simple"><a href="electrical/index.ru.html">electrical</a></div><div class="simple"><a href="automation/index.ru.html">automation</a></div><div class="simple"><a href="protection/index.ru.html">protection</a></div><div class="simple"><a href="wiring/index.ru.html">wiring</a></div><div class="tree-label">Общие модули</div><div class="simple"><a href="marking/index.ru.html">marking</a></div><div class="simple"><a href="validation/index.ru.html">validation</a></div><div class="simple"><a href="common/index.ru.html">common</a></div><div class="tree-label">Проверки</div><details><summary><span class="arr"></span><a href="tests/index.ru.html">tests</a></summary><div class="children"><div class="simple"><a href="tests/lighting/index.ru.html">lighting</a></div></div></details></nav></aside><main><div class="eyebrow">Studio <i></i> Проект освещения</div>
+<h1>Группа света</h1>
+<p class="lead">Гостиная, одна люстра и первый канал реле. Проследим путь трёх жил от группы света до щита и проверим по схеме, на какие клеммы они приходят.</p>
+<figure class="scheme" data-focus="all">
+<div class="schemetop"><h2>Схема соединений</h2><div class="switch" role="group" aria-label="Выделить проводник">
+<button type="button" aria-pressed="true" data-group="all">Все</button><button type="button" aria-pressed="false" data-group="l"><i></i>L</button><button type="button" aria-pressed="false" data-group="n"><i></i>N</button><button type="button" aria-pressed="false" data-group="pe"><i></i>PE</button></div></div>
+<div class="drawing"><svg class="plan" viewBox="0 0 1000 403" role="img" aria-labelledby="planTitle planDesc" xmlns="http://www.w3.org/2000/svg">
+<title id="planTitle">Группа L1, реле A1 и автомат QF1</title>
+<desc id="planDesc">Фаза проходит через первый канал реле, нейтраль и защитный проводник идут к разным шинам. Перед автоматом показана отдельная перемычка.</desc>
+<defs>
+ <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#90d5d9" stroke-opacity=".065" fill="none"/></pattern>
+ <linearGradient id="box" x2="0" y2="1"><stop stop-color="#1b3240"/><stop offset="1" stop-color="#10212e"/></linearGradient>
+ <linearGradient id="dome" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#7e8d95"/><stop offset=".27" stop-color="#c1d4d7"/><stop offset=".55" stop-color="#69888f"/><stop offset="1" stop-color="#344859"/></linearGradient>
+ <linearGradient id="din" x1="0" x2=".85" y1="0" y2="1"><stop stop-color="#eff4ee"/><stop offset=".62" stop-color="#c6d1d2"/><stop offset="1" stop-color="#8ba0a9"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#3374ac"/><stop offset="1" stop-color="#1c456f"/></linearGradient>
+ <linearGradient id="green" x2="0" y2="1"><stop stop-color="#2a846c"/><stop offset="1" stop-color="#185343"/></linearGradient>
+ <radialGradient id="lamp"><stop stop-color="#fff5c3" stop-opacity=".85"/><stop offset=".5" stop-color="#ffbf51" stop-opacity=".27"/><stop offset="1" stop-color="#ffb745" stop-opacity="0"/></radialGradient>
+ <pattern id="teeth" width="22" height="52" patternUnits="userSpaceOnUse" x="539" y="256">
+ <path d="M0 0V38" stroke="#051e2b" stroke-width="2"/><circle fill="#0c2532" cx="11" cy="19" r="7.5"/><circle fill="#90aaaf" cx="11" cy="19" r="5.6"/><path d="m8 22 6-6" stroke="#263b49" stroke-width="2"/></pattern>
+</defs>
+<rect width="1000" height="403" fill="url(#grid)"/>
+<rect x="431" y="23" width="544" height="357" rx="18" stroke="#3b5f6e" fill="#133247" fill-opacity=".29" stroke-dasharray="6 6"/>
+<g class="legend"><text x="34" y="49">ГОСТИНАЯ</text><text x="454" y="49">ЭЛЕКТРОЩИТ</text><text x="949" y="49" text-anchor="end">220 В · AC</text></g>
+<rect x="29" y="76" width="212" height="277" rx="14" fill="url(#box)" stroke="#486274"/>
+<g text-anchor="middle"><text class="name" x="135" y="108">L1 · Группа света</text><text class="info" x="135" y="133">500 Вт</text></g>
+<g class="lamp">
+<path d="M107 154v49" stroke="#9fb4b6" stroke-width="3"/><rect x="90" y="149" width="34" height="8" fill="#96a9b0" rx="3"/>
+<ellipse cx="107" cy="258" rx="84" ry="83" fill="url(#lamp)"/>
+<circle cx="107" cy="251" r="15" fill="#fff3ba"/>
+<path d="M48 241H166L128 204H86Z" fill="url(#dome)" stroke="#b1c9c7"/>
+<rect x="91" y="194" width="32" height="12" rx="4" fill="url(#dome)"/><ellipse cx="107" cy="241" rx="59" ry="6" fill="#ffe89a"/>
+<path d="M64 265l-11 7m54 7v13m43-27 11 7m-85 8-7 12m69-12 7 12" stroke="#fcce79" stroke-width="2" stroke-linecap="round"/>
+</g>
+<rect x="463" y="76" width="231" height="149" rx="13" fill="url(#box)" stroke="#476576"/>
+<text class="name" x="579" y="106" text-anchor="middle">A1 · Реле</text>
+<image x="419" y="82" width="320" height="162" preserveAspectRatio="xMidYMid meet" href="relay-front.png"/>
+<rect x="837" y="76" width="116" height="277" rx="13" fill="url(#box)" stroke="#466374"/>
+<text class="name" x="895" y="107" text-anchor="middle">QF1</text>
+<g transform="translate(860 128)">
+<path d="M0 5 5 0H66L72 5V161L66 169H4L0 164Z" fill="url(#din)" stroke="#6c818d"/>
+<rect x="3" y="27" width="66" height="114" rx="3" fill="#e1e9e9" stroke="#879aaa"/>
+<rect x="9" y="35" width="53" height="6" rx="1" fill="#4284ac"/><path d="M11 45H60M11 49H60" stroke="#9fadb3"/>
+<rect x="13" y="73" width="46" height="47" rx="5" fill="#435663"/><rect x="9" y="82" width="54" height="22" rx="4" fill="#2c98c1" stroke="#143e5f"/>
+<path d="M13 86H58M13 90H58" stroke="#97d1de"/><g fill="#4a5e69"><circle cx="36" cy="14" r="9"/><circle cx="36" cy="155" r="9"/></g><path d="m31 19 10-10m-10 151 10-10" stroke="#d4dcdc" stroke-width="3"/>
+<text x="11" y="65" font-size="16" font-family="monospace" font-weight="bold" fill="#23394d">C10</text>
+<text x="35" y="133" font-size="12" text-anchor="middle" fill="#335467">10 A</text></g>
+<text class="info" text-anchor="middle" x="895" y="330">Автомат</text>
+<g class="route phase">
+<g class="wire" stroke="#f8b765"><path d="M241 178H463M694 178H837"/></g>
+<g class="point" stroke="#f8b765"><circle cx="241" cy="178" r="6"/><circle cx="463" cy="178" r="6"/><circle cx="694" cy="178" r="6"/><circle cx="837" cy="178" r="6"/></g>
+<g class="tagline" text-anchor="middle"><text x="351" y="148">L1-A1.1</text><text x="764" y="148">A1.1-QF1</text></g>
+<g class="tiny"><text x="258" y="201">C1 · 1</text><text x="447" y="201" text-anchor="end">вход</text><text x="709" y="201">выход</text><text x="822" y="201" text-anchor="end">кл. 2</text></g>
+<text class="pin" x="219" y="184" fill="#ffd392">L</text>
+<text class="tiny" x="766" y="127" text-anchor="middle">Провод W1</text>
+<rect x="505" y="227" width="147" height="26" rx="13" fill="#183d3b" stroke="#315956"/><text x="578.5" y="245" text-anchor="middle" fill="#8deec8" class="chan">Канал 1 · A1.1</text></g>
+<g class="route neutral"><path d="M241 275H520" class="wire" stroke="#53bcff"/>
+<g class="point" stroke="#53bcff"><circle cx="241" cy="275" r="6"/><circle cx="520" cy="275" r="6"/></g><text class="pin" x="219" y="281" fill="#89d6ff">N</text>
+<text class="tiny" x="258" y="264">C1 · 2</text>
+<rect x="539" y="262" width="132" height="26" rx="5" fill="url(#blue)" stroke="#56bbff"/>
+<rect x="539" y="262" width="132" height="26" rx="5" fill="url(#teeth)"/>
+<path d="M527 275h12" stroke="#53bcff" stroke-width="3"/>
+<text class="bus" x="695" y="281">N1</text></g>
+<g class="route earth"><path d="M241 327H520" class="wire" stroke="#76e291"/><path d="M241 327H520" class="wire" stroke="#f3e474" stroke-dasharray="9 10"/>
+<g class="point" stroke="#86edac"><circle cx="241" cy="327" r="6"/><circle cx="520" cy="327" r="6"/></g><text class="pin" x="208" y="333" fill="#96efad">PE</text>
+<text class="tiny" x="258" y="316">C1 · 3</text>
+<rect x="539" y="314" width="132" height="26" rx="5" fill="url(#green)" stroke="#7ee092"/>
+<rect x="539" y="314" width="132" height="26" rx="5" fill="url(#teeth)"/>
+<path d="M527 327h12" stroke="#76e291" stroke-width="3"/>
+<text class="bus" x="695" y="333">PE1</text></g>
+<path d="M326 164H338V340H326" stroke="#b0cddc" fill="none" stroke-opacity=".6" stroke-dasharray="3 4"/>
+<rect x="295" y="209" width="119" height="34" fill="#10212f" stroke="#3d5868" rx="7"/><text text-anchor="middle" class="tiny" x="355" y="231">Кабель C1</text>
+</svg>
+<svg class="plan compact" viewBox="0 0 360 412" role="img" aria-labelledby="smallTitle smallDesc" xmlns="http://www.w3.org/2000/svg">
+<title id="smallTitle">Схема гостиной</title><desc id="smallDesc">От группы света фаза идёт на вход первого канала. Выход соединён с автоматом, N и PE идут на шины.</desc>
+<defs>
+ <pattern id="small-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#90d5d9" stroke-opacity=".065" fill="none"/></pattern>
+ <linearGradient id="small-box" x2="0" y2="1"><stop stop-color="#1b3240"/><stop offset="1" stop-color="#10212e"/></linearGradient>
+ <linearGradient id="small-dome" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#7e8d95"/><stop offset=".27" stop-color="#c1d4d7"/><stop offset=".55" stop-color="#69888f"/><stop offset="1" stop-color="#344859"/></linearGradient>
+ <linearGradient id="small-din" x1="0" x2=".85" y1="0" y2="1"><stop stop-color="#eff4ee"/><stop offset=".62" stop-color="#c6d1d2"/><stop offset="1" stop-color="#8ba0a9"/></linearGradient>
+ <linearGradient id="small-blue" x2="0" y2="1"><stop stop-color="#3374ac"/><stop offset="1" stop-color="#1c456f"/></linearGradient>
+ <linearGradient id="small-green" x2="0" y2="1"><stop stop-color="#2a846c"/><stop offset="1" stop-color="#185343"/></linearGradient>
+ <radialGradient id="small-lamp"><stop stop-color="#fff5c3" stop-opacity=".85"/><stop offset=".5" stop-color="#ffbf51" stop-opacity=".27"/><stop offset="1" stop-color="#ffb745" stop-opacity="0"/></radialGradient>
+ <pattern id="small-teeth" width="22" height="52" patternUnits="userSpaceOnUse" x="539" y="256">
+ <path d="M0 0V38" stroke="#051e2b" stroke-width="2"/><circle fill="#0c2532" cx="11" cy="19" r="7.5"/><circle fill="#90aaaf" cx="11" cy="19" r="5.6"/><path d="m8 22 6-6" stroke="#263b49" stroke-width="2"/></pattern>
+</defs>
+<rect width="360" height="412" fill="url(#small-grid)"/>
+<g fill="url(#small-box)" stroke="#486274">
+<rect x="13" y="24" width="118" height="193" rx="12"/><rect x="223" y="24" width="124" height="193" rx="12"/><rect x="212" y="294" width="135" height="96" rx="12"/>
+</g>
+<g text-anchor="middle" fill="#ecf8f2" font-size="15" font-weight="660">
+<text x="72" y="50">L1 · Свет</text>
+<text x="285" y="50">A1 · Реле</text>
+<text x="279" y="324">QF1 · C10</text>
+</g>
+<g class="lamp">
+<path d="M56 70v38" stroke="#adc1c6" stroke-width="2"/><ellipse cx="56" cy="142" rx="45" ry="57" fill="url(#small-lamp)"/>
+<circle cx="56" cy="135" r="10" fill="#fff3ba"/><path d="M20 130h72L69 106H43Z" fill="url(#small-dome)" stroke="#bdced8"/><ellipse cx="56" cy="130" rx="36" ry="4" fill="#ffe89a"/>
+</g>
+<image x="197" y="58" width="176" height="125" href="relay-front.png"/>
+<g class="route phase">
+<path class="wire" d="M131 119H223M284 217V294" stroke="#efb765"/>
+<g class="point" stroke="#ffbf68"><circle cx="131" cy="119" r="4"/><circle cx="223" cy="119" r="4"/><circle cx="284" cy="217" r="4"/><circle cx="284" cy="294" r="4"/></g>
+<g fill="#ffd291" font-size="13" font-weight="600">
+<text x="115" y="123">L</text><text x="177" y="108" text-anchor="middle">L1-A1.1</text>
+<text x="177" y="139" text-anchor="middle">Жила 1</text>
+<text x="266" y="251" text-anchor="end">A1.1-QF1</text><text x="266" y="269" text-anchor="end">Провод W1</text>
+</g>
+<text x="285" y="176" fill="#74e6bd" font-size="13" text-anchor="middle">Канал 1</text>
+<text x="285" y="197" fill="#a2c3ce" font-size="13" text-anchor="middle">вход / выход</text>
+</g>
+<g font-size="13.5" text-anchor="middle" fill="#c4dbe2"><text x="61" y="190">220 В</text><text x="279" y="349">Клемма 2</text><text x="279" y="372">Автомат</text><text x="95" y="250">Кабель C1</text></g>
+<g class="route neutral" fill="#8ad7ff" font-size="14" font-weight="600">
+<path d="M131 165H155V309H106" class="wire" stroke="#53bcff"/>
+<circle cx="131" cy="165" r="4" fill="#53bcff"/><text x="111" y="170">N</text>
+<text x="82" y="295">Жила 2</text><rect x="51" y="300" width="56" height="18" rx="4" fill="url(#small-blue)" stroke="#73bfe9"/>
+<text x="17" y="314">N1</text></g>
+<g class="route earth" fill="#a3efb8" font-size="14" font-weight="600">
+<path d="M131 199H181V371H106" class="wire" stroke="#76e291"/>
+<path d="M131 199H181V371H106" class="wire" stroke="#f3e474" stroke-dasharray="8 10"/>
+<circle cx="131" cy="199" r="4" fill="#76e291"/><text x="101" y="204">PE</text>
+<text x="82" y="356">Жила 3</text><rect x="51" y="362" width="56" height="18" rx="4" fill="url(#small-green)" stroke="#76e291"/>
+<text x="14" y="376">PE1</text></g>
+</svg>
+</div>
+<figcaption aria-live="polite">
+<span data-caption="all">У кабеля <b>C1</b> три жилы. Только фаза проходит через контакт реле. Провод <b>W1</b> соединяет этот контакт с автоматом.</span>
+<span data-caption="l" hidden>Жила <b>C1 · 1</b> соединяет фазу группы с входом канала 1. От выхода канала провод <b>W1</b> идёт к клемме 2 автомата QF1.</span>
+<span data-caption="n" hidden>Жила <b>C1 · 2</b> идёт от контакта N группы до нейтральной шины <b>N1</b>. В модели она обходит канал реле.</span>
+<span data-caption="pe" hidden>Жила <b>C1 · 3</b> связывает контакт PE группы с защитной шиной <b>PE1</b>. Валидатор сверяет и адрес шины, и её роль.</span>
+</figcaption></figure>
+<section><h2>Что входит в линию</h2>
+<p>Studio описывает люстру или несколько светильников, которые включаются вместе, одной записью. В гостиной у группы <b>L1</b> суммарная мощность 500 Вт и питание 220 В переменного тока. В щите ей выделен канал 1 модуля A1. Обозначение <code>A1.1</code> указывает именно на эту пару контактов.</p>
+<p>Ветка проекта задаёт состав оборудования. Монтажная таблица хранит фактические соединения отдельно. Например, если назначить группе второй канал и оставить в таблице первый, проверка найдёт сразу два расхождения: у фазной жилы и у перемычки.</p><div class="scroll"><table><thead><tr><th>Участок</th><th>Назначение</th><th>Пара клемм</th></tr></thead><tbody><tr><td><code>C1 · 1</code></td><td>Фаза L</td><td>L1 · L ↔ A1.1 · вход</td></tr><tr><td><code>C1 · 2</code></td><td>Нейтраль N</td><td>L1 · N ↔ N1 · отвод</td></tr><tr><td><code>C1 · 3</code></td><td>Защитная жила PE</td><td>L1 · PE ↔ PE1 · отвод</td></tr><tr><td><code>W1 · 1</code></td><td>Перемычка</td><td>A1.1 · выход ↔ QF1 · клемма 2</td></tr></tbody></table></div><h2>Как читать результат</h2>
+<p>Сначала Studio строит ожидаемые адреса из ветки и каталога. Затем для каждой жилы ищет одну строку с тем же номером и сравнивает оба конца. Перестановка концов допустима. Если удалить третью строку, появится нарушение по PE, а список маркировки для печати окажется пустым.</p>
+<p>Для исходной схемы все четыре пары совпали. В каталоге у автомата QF1 указан номинал 10 А, а для отключающей способности в кА ещё нужна карточка конкретной модели. Такое замечание выводится отдельно. На обоих концах кабеля будет <code>L1-A1.1</code>, на обоих концах провода — <code>A1.1-QF1</code>.</p>
+<p class="fine">Схема показывает связи в учебном проекте. Проверки охватывают выбранные характеристики и адреса клемм. Расчёт токов и согласование защиты выходят за рамки примера.</p>
+</section>
+<section><h2>Откуда запускается проверка</h2>
+<p>В файле <code>main.glue</code> соединяются три входа: список веток, фактические связи и способ маркировки. Каждую часть проекта можно изучить в своём пакете.</p><div class="snippet"><div class="bar"><span>main.glue</span><button class="copy" aria-label="Скопировать код">Копировать</button></div><pre tabindex="0"><code>(<span class="fn">module</span> main
+    (<span class="fn">export</span> main)
+    (<span class="fn">import</span> lighting.project)
+    (<span class="fn">import</span> lighting.rules)
+    (<span class="fn">def</span> main (<span class="fn">report</span> (# branch) connections marking)))</code></pre></div></section><h2>Пакеты Studio</h2><div class="foldergrid"><a class="item" href="lighting/index.ru.html"><small>lighting</small><strong>Схема и проверка</strong><span>Группа света, её канал и ожидаемые соединения.</span></a><a class="item" href="electrical/index.ru.html"><small>electrical</small><strong>Питание и клеммы</strong><span>Адрес каждого контакта и роль шины.</span></a><a class="item" href="automation/index.ru.html"><small>automation</small><strong>Реле</strong><span>Паспорт модуля и проверка занятости канала.</span></a><a class="item" href="protection/index.ru.html"><small>protection</small><strong>Автоматы</strong><span>Кривая, номинальный ток и отключающая способность.</span></a><a class="item" href="wiring/index.ru.html"><small>wiring</small><strong>Кабель и провод</strong><span>Жилы, прокладка и проверка двух концов.</span></a><a class="item" href="marking/index.ru.html"><small>marking</small><strong>Маркировка</strong><span>Обозначения устройств и тексты для печати.</span></a><a class="item" href="validation/index.ru.html"><small>validation</small><strong>Результаты</strong><span>Коды нарушений и пробелы в каталоге.</span></a><a class="item" href="common/index.ru.html"><small>common</small><strong>Списки записей</strong><span>Обход, фильтрация и поиск совпадений.</span></a><a class="item" href="tests/index.ru.html"><small>tests</small><strong>Тесты</strong><span>Примеры исправных и ошибочных схем.</span></a></div>
+<footer>Studio · Проект освещения на Glue</footer></main></div>
+</body></html>
