@@ -1,0 +1,7 @@
+/* Studio token palette. Scope names to source blocks, away from page controls. */
+:is(pre,code,.code-block).studio-syntax .fn  { color: #71e6bb }
+:is(pre,code,.code-block).studio-syntax .ty  { color: #9bcfff }
+:is(pre,code,.code-block).studio-syntax .key { color: #b5b2ff }
+:is(pre,code,.code-block).studio-syntax .str { color: #ffc884 }
+:is(pre,code,.code-block).studio-syntax .val { color: #f3a5cc }
+:is(pre,code,.code-block).studio-syntax .comment { color: #98a8bb }

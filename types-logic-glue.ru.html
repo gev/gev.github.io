@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Типы в Glue на примере задачи Эйнштейна</title><meta name="description" content="Кто пьёт воду и у кого живёт зебра? Решим задачу о пяти домах в Glue, шаг за шагом переведём 15 подсказок в программу и проверим ответ на трёх движках.">
+<link rel="alternate" hreflang="en" href="types-glue.en.html"><link rel="stylesheet" href="prolog-glue.css"><link rel="stylesheet" href="site.css"><style>.line-notes{margin:0 0 1.6em;padding-left:2em;font-size:.95em}.line-notes li{margin:.3em 0}.line-notes li::marker{color:#65e8c1;font-weight:700}</style><link rel="stylesheet" href="types-glue.css">
+<link rel="stylesheet" href="article-syntax.css">
+<script src="article-syntax.js" defer></script>
+</head>
+<body id="top"><header class="glue-site-header"><a class="glue-site-logo" href="index.ru.html" aria-label="Главная Glue">GL<span>U</span>E</a><nav class="glue-site-nav" aria-label="Навигация по сайту"><a href="index.ru.html">Главная</a><a href="index.ru.html">Материалы</a><details class="glue-site-sections"><summary>На странице</summary><div class="glue-site-section-list" role="group"><a href="#quiz">Задача Эйнштейна</a><a href="#street">Пять домов</a><a href="#reading">Как читать запись дома в Glue</a><a href="#schema">Как читать type</a><a href="#patterns">Запись и образец</a><a href="#positions">Что ищет решатель</a><a href="#at">Как работает at</a><a href="#offset">Как читать offset</a><a href="#clues">Все 15 подсказок по шагам</a><a href="#branch">Где обрывается ветвь</a><a href="#answers">Кто пьёт воду и у кого зебра</a><a href="#source">Полная программа</a><a href="#compiler">Как образец превращается в цель</a><a href="#engines">Один запрос, три движка</a><a href="#materialize">Как из позиций собрать дома</a><a href="#small">Эксперимент с двумя строками</a><a href="#limits">Ошибки и границы поиска</a><a href="#reference">Какую запись выбрать</a></div></details><a class="glue-site-language" href="types-glue.en.html" lang="en" hreflang="en">EN</a></nav></header>
+<div class="hero"><div class="eyebrow">GLUE · TYPES</div><h1>Типы в Glue на примере задачи Эйнштейна</h1><p>Кто пьёт воду и у кого живёт зебра? Решим задачу о пяти домах в Glue, шаг за шагом переведём 15 подсказок в программу и проверим ответ на трёх движках.</p><a href="#source">К полной программе ↓</a></div><div class="layout"><aside class="toc"><b>НА ЭТОЙ СТРАНИЦЕ</b><a href="#quiz">Задача Эйнштейна</a><a href="#street">Пять домов</a><a href="#reading">Как читать запись дома в Glue</a><a href="#schema">Как читать type</a><a href="#patterns">Запись и образец</a><a href="#positions">Что ищет решатель</a><a href="#at">Как работает at</a><a href="#offset">Как читать offset</a><a href="#clues">Все 15 подсказок по шагам</a><a href="#branch">Где обрывается ветвь</a><a href="#answers">Кто пьёт воду и у кого зебра</a><a href="#source">Полная программа</a><a href="#compiler">Как образец превращается в цель</a><a href="#engines">Один запрос, три движка</a><a href="#materialize">Как из позиций собрать дома</a><a href="#small">Эксперимент с двумя строками</a><a href="#limits">Ошибки и границы поиска</a><a href="#reference">Какую запись выбрать</a></aside><main>
+<section id="quiz"><h2>Задача Эйнштейна</h2><p>На одной улице стоят в ряд пять домов. Пронумеруем их слева направо от 1 до 5. В каждом доме живёт один человек. Про каждого нужно выяснить, в каком доме он живёт, что пьёт, какие сигареты курит и кого держит дома.</p><div class="table-scroll"><table><thead><tr><th>Что известно</th><th>Все варианты в задаче</th></tr></thead><tbody><tr><th scope="row">Цвет дома</th><td>красный, зелёный, белый, жёлтый, синий</td></tr><tr><th scope="row">Жилец</th><td>британец, швед, датчанин, норвежец, немец</td></tr><tr><th scope="row">Напиток</th><td>чай, кофе, молоко, пиво, вода</td></tr><tr><th scope="row">Марка сигарет</th><td>Pall Mall, Dunhill, Blends, Blue Master, Prince</td></tr><tr><th scope="row">Питомец</th><td>птицы, кошки, лошади, собаки, зебра</td></tr></tbody></table></div><p>В каждой строке таблицы пять вариантов. Каждый используется ровно один раз. Например, если один жилец пьёт чай, остальным четырём достаются кофе, молоко, пиво и вода. Значит, кто-то из пятерых обязательно пьёт воду. По тому же правилу у одного из них живёт зебра.</p><p>Нужно определить национальность того, кто пьёт воду, и национальность владельца зебры. Ответы могут совпасть. Чтобы их найти, используйте все 15 подсказок. Два дома считаются соседними, если между ними нет другого дома.</p><h3>15 подсказок</h3><ol><li>Британец живёт в красном доме.</li><li>Норвежец живёт в первом доме.</li><li>Норвежец живёт рядом с синим домом.</li><li>Зелёный дом стоит непосредственно слева от белого.</li><li>В зелёном доме пьют кофе.</li><li>Датчанин пьёт чай.</li><li>В третьем доме пьют молоко.</li><li>В жёлтом доме курят Dunhill.</li><li>Тот, кто курит Blue Master, пьёт пиво.</li><li>Немец курит Prince.</li><li>Тот, кто курит Pall Mall, держит птиц.</li><li>Швед держит собак.</li><li>Тот, кто курит Blends, живёт рядом с хозяином кошек.</li><li>Хозяин лошадей живёт рядом с тем, кто курит Dunhill.</li><li>Любитель воды живёт рядом с тем, кто курит Blends.</li></ol><form id="guesses"><p><label>Кто пьёт воду? <select required style="font:inherit;padding:5px;background:#152039;color:white"><option value="">Выберите</option><option value="0">Британец</option><option value="1">Швед</option><option value="2">Датчанин</option><option value="3">Норвежец</option><option value="4">Немец</option></select></label></p><p><label>У кого живёт зебра? <select required style="font:inherit;padding:5px;background:#152039;color:white"><option value="">Выберите</option><option value="0">Британец</option><option value="1">Швед</option><option value="2">Датчанин</option><option value="3">Норвежец</option><option value="4">Немец</option></select></label></p><button style="font:inherit;padding:7px 16px;border-radius:8px;background:#65e8c1;color:#102030">Проверить</button><p aria-live="polite"></p></form></section>
+
+<section id="street"><div class="num">01</div><h2>Пять домов</h2>
+<p>Начнём с подсказок 2 и 3. Слева стоит дом 1, справа — дом 5. Норвежец занимает первый дом, а синий дом стоит рядом с ним. Нажмите на дом, который вы бы закрасили синим.</p>
+<div class="street" id="guess"><button type="button" data-i="1" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>1</button><button type="button" data-i="2" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>2</button><button type="button" data-i="3" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>3</button><button type="button" data-i="4" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>4</button><button type="button" data-i="5" aria-pressed="false"><svg viewBox="0 0 90 83" aria-hidden="true"><path d="M12 37V77H78V37L45 9Z" fill="currentColor"/><path d="M3 42L45 6L87 42M37 77V53H53V77" stroke="#101825" fill="none" stroke-width="6"/><path d="M19 48H30V60H19ZM60 48H71V60H60Z" fill="#101825"/></svg>5</button></div><p id="feedback" aria-live="polite">Считаем слева направо.</p>
+<p>От дома 1 можно сделать один шаг вправо. Слева домов нет. Значит, дом 2 синий. С этой пары условий мы уже знаем две клетки будущей таблицы.</p>
+<div class="table-scroll"><table><thead><tr><th>Свойство</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody><tr><td>Жилец</td><td>norwegian</td><td>?</td><td>?</td><td>?</td><td>?</td></tr><tr><td>Цвет</td><td>?</td><td>blue</td><td>?</td><td>?</td><td>?</td></tr></tbody></table></div><p>Знак вопроса в таблице означает, что мы пока не заполнили клетку. Программа будет искать значения для всех клеток. Сначала научимся записывать один дом, потом свяжем несколько домов условиями.</p>
+</section>
+
+<section id="reading"><div class="num">02</div><h2>Как читать запись дома в Glue</h2>
+<h3>Как прочитать карточку одного дома</h3>
+<p>Придумаем для тренировки жильца. Датчанин живёт в синем доме, пьёт чай, курит Blends и держит лошадей. Дадим каждому из пяти свойств своё имя.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(
+    :color 'blue
+    :nation 'dane
+    :drink 'tea
+    :brand 'blends
+    :pet 'horses)</code></pre></div>
+<ol class="line-notes"><li>Скобки объединяют поля в объект Glue. Апостроф в <code>'blue</code> сохраняет символ как значение. Закрывающая скобка после <code>horses</code> завершает его.</li><li>Двоеточие отмечает имя поля. Читаем пару <code>:color 'blue</code> как «цвет дома — синий».</li><li>В паре <code>:nation 'dane</code> записана национальность жильца. У слова <code>dane</code> есть своё место благодаря ключу <code>:nation</code>.</li><li>В поле <code>:drink</code> стоит напиток жильца.</li><li>В поле <code>:brand</code> указана марка сигарет.</li><li>Последняя пара задаёт питомца. Пробелы и переносы строк разделяют части записи. Все пять пар принадлежат одному дому.</li></ol>
+<h3>Зачем полям имена</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(:color 'blue :nation 'dane :drink 'tea :brand 'blends :pet 'horses)
+(:pet 'horses :drink 'tea :nation 'dane :brand 'blends :color 'blue)</code></pre></div>
+<p>Обе строки описывают один и тот же дом. Найдите <code>:drink</code> в каждой строке. Напиток остался тем же, хотя пара переместилась с третьего места на второе. Попробуйте поменять местами значения <code>tea</code> и <code>blue</code>, сохранив ключи. Вы получите чай в поле цвета и синий в поле напитка. Объявление типа позволяет поймать обе ошибки.</p>
+<h3>Что делать, когда известны только два свойства</h3>
+<p>Первая подсказка связывает жильца с цветом дома. Напиток, марку и питомца ещё предстоит узнать. Внутри запроса оставим только два известных поля.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color 'red :nation 'brit)</code></pre></div>
+<p>Поставьте палец на любой дом. Проверьте его цвет. Если он красный, оставьте палец на месте и проверьте национальность жильца. Условие выполнено, когда обе проверки прошли в этом доме. Именно это требование сохраняет общая пара скобок.</p>
+<h3>Что теряется при разделении</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color 'red)
+(House :nation 'brit)</code></pre></div>
+<p>Пусть в доме 1 живёт швед и дом красный, а дом 2 синий и в нём живёт британец. Первая строка подходит дому 1. Вторая подходит дому 2. Обе цели выполнены, хотя британец живёт в синем доме.</p>
+<h3>Как это записано в двух других версиях</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(member (red brit _ _ _) ?houses)
+(House :color 'red :nation 'brit)</code></pre></div>
+<ol class="line-notes"><li>В примерах Prolog и miniKanren первое место в списке занимает цвет, второе — национальность. Три пропуска сохраняют длину строки.</li><li>Внутри <code>solve House</code> вторая строка задаёт одно условие. Оба свойства должны встретиться в одной записи. Порядок ключей можно поменять.</li></ol><p>В первой строке <code>member</code> ищет карточку в списке домов <code>?houses</code>. Каждый знак <code>_</code> пропускает одно поле. Во второй строке можно перечислить только известные свойства. В обоих случаях красный цвет и британец относятся к одной строке.</p>
+Подробнее о списках и образцах в <a href="prolog-glue.ru.html#notation">Prolog</a> и <a href="minikanren-glue.ru.html#notation">miniKanren</a>.</section>
+
+<section id="schema"><div class="num">03</div><h2>Как читать type</h2>
+<p>В примере используется <a href="types-glue.ru.html">модуль типов Glue</a>. Апостроф перед каждым вариантом нужен, потому что <code>type</code> вычисляет свои аргументы. Имя <code>Color</code> вводит новый тип, а <code>'red</code> передаёт символ. Без апострофа Glue будет искать переменную <code>red</code>. Теперь запишем, какие слова разрешены в каждом поле. Внешние скобки объединяют вызов с его аргументами. В выражении <code>(type Color 'red 'green 'white 'yellow 'blue)</code> первым аргументом идёт имя нового типа, за ним пять вариантов.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>    (type Color 'red 'green 'white 'yellow 'blue)
+    (type Nation 'brit 'swede 'dane 'norwegian 'german)
+    (type Drink 'tea 'coffee 'milk 'beer 'water)
+    (type Brand 'pall_mall 'dunhill 'blends 'blue_master 'prince)
+    (type Pet 'birds 'cats 'horses 'dogs 'zebra)
+
+    (type House (
+            :color Color
+            :nation Nation
+            :drink Drink
+            :brand Brand
+            :pet Pet)
+    )</code></pre></div>
+<p>В первой строке <code>Color</code> получает пять допустимых символов. В объявлении <code>House</code> ключ <code>:color</code> ссылается на это перечисление. Цвет дома можно выбрать из пяти вариантов. Слово <code>Color</code> обозначает само определение, а <code>red</code> одно из его значений.</p>
+<p>Парсер собирает пары с двоеточиями в объект. Внешняя форма <code>type</code> принимает имя и этот объект, поэтому вокруг полей есть ещё одна пара скобок. Ссылки на типы полей разрешаются при объявлении. Сначала определите перечисления, потом запись.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(list (valid? Color 'red)
+      (valid? Color 'purple)
+      (valid? Color "red"))</code></pre></div><p>Результат — <code>(true false false)</code>. Первый символ входит в перечисление, второго в нём нет, а строка в двойных кавычках отличается от одноимённого символа.</p>
+
+<h3>Что связывает поле с перечислением</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color 'red 'blue)
+    (type Card (:color Color))
+    (def card (construct Card (:color 'red)))
+    card.color)</code></pre></div>
+<ol class="line-notes"><li>Форма <code>do</code> выполняет выражения по порядку и отдаёт последнее значение. Этот пример можно прочесть отдельно от задачи.</li><li>Перечисление <code>Color</code> даёт два допустимых символа.</li><li>У карточки одно поле. Ключ <code>:color</code> задаёт имя поля, а <code>Color</code> указывает, где брать допустимые значения.</li><li>Выражение с полем создаёт объект. Функция <code>construct</code> проверяет его по типу <code>Card</code> и возвращает тот же объект. Затем <code>def</code> даёт ему имя <code>card</code>.</li><li>Точка даёт доступ к полю. Результат всего выражения — символ <code>red</code>.</li></ol>
+</section>
+
+<section id="patterns"><div class="num">04</div><h2>Запись и образец</h2>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(def home (:color 'blue :nation 'dane :drink 'tea
+           :brand 'blends :pet 'horses))
+(valid? House home)
+(construct House home)</code></pre></div>
+<p>После объявления типов первая строка программы создаёт обычную запись. Проверка даёт <code>true</code>. Последний вызов возвращает саму запись. Если убрать поле, проверка даст <code>false</code>, а <code>construct</code> завершится ошибкой.</p>
+<div class="table-scroll"><table><thead><tr><th>Задача</th><th>Выражение</th><th>Результат</th></tr></thead><tbody>
+<tr><td>Проверить объект</td><td><code>(valid? House (:color 'blue))</code></td><td><code>false</code>, не хватает четырёх полей</td></tr>
+<tr><td>Задать условие в solve</td><td><code>(House :color 'blue)</code></td><td>Подходит любая позиция синего дома</td></tr>
+<tr><td>Отобрать готовые записи</td><td><code>(select (House :color 'blue) houses)</code></td><td>Список синих домов</td></tr></tbody></table></div>
+<p>Внутри <code>solve</code> и <code>select</code> запись <code>(House :color 'blue)</code> служит образцом. Внешняя спецформа читает его до обычного вычисления. Само значение <code>House</code> вызвать как функцию нельзя.</p>
+<p>В образце можно опустить поля. Значение каждого указанного поля вычисляется. Например, после <code>(def shade 'blue)</code> можно записать <code>(House :color shade)</code>. Имя <code>?who</code> здесь не связывается автоматически, как в <code>match</code>. Чтобы узнать национальность, выберем строку и прочитаем поле <code>:nation</code>.</p>
+
+<h3>Как прочитать начало запроса</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(def solutions
+    (solve House
+        (permute color)
+        (permute nation)
+        (House :color 'red :nation 'brit)
+        ; ...
+    ))</code></pre></div>
+<p>Прочитаем запрос как просьбу к решателю. «Найди все улицы, где каждый цвет и каждая национальность встречаются ровно один раз, а британец живёт в красном доме». В полной программе на месте <code>; ...</code> стоят остальные условия.</p>
+<h3>Зачем после solve стоит House</h3>
+<p>Представьте пустую таблицу. Одна строка описывает один дом. Первым аргументом <code>solve</code> мы передаём имя типа <code>House</code>. По его объявлению решатель узнаёт, какие столбцы нужны и чем можно заполнить каждый из них.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(type Color 'red 'green 'white 'yellow 'blue)
+(type Nation 'brit 'swede 'dane 'norwegian 'german)
+
+(type House (
+    :color Color
+    :nation Nation
+    :drink Drink
+    :brand Brand
+    :pet Pet))</code></pre></div>
+<p>Здесь повторены две строки перечислений и объявление дома из §3. Определения <code>Drink</code>, <code>Brand</code> и <code>Pet</code> остаются в силе. Прочитаем первые два поля слева направо.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Имя поля</th><th scope="col">Тип поля</th><th scope="col">Допустимые значения</th></tr></thead><tbody><tr><td><code>color</code></td><td><code>Color</code></td><td>red, green, white, yellow, blue</td></tr><tr><td><code>nation</code></td><td><code>Nation</code></td><td>brit, swede, dane, norwegian, german</td></tr></tbody></table></div>
+<p>В объявлении <code>:color Color</code> двоеточие отмечает ключ записи. В цели <code>(permute color)</code> решатель читает имя поля без двоеточия и по нему находит перечисление <code>Color</code>. В подсказке <code>(House :color 'red)</code> мы указываем конкретное значение этого поля. Так же устроена цепочка <code>nation</code> → <code>Nation</code> → <code>brit</code>.</p>
+<p>Почему в таблице пять строк? В каждом перечислении пять значений, и каждое займёт своё место. Если взять по два значения на поле, получим два дома. Ниже проверим это на короткой программе.</p>
+<h3>Что такое цель и что делает permute</h3>
+<p>Здесь мы сами задаём порядок целей через <code>solve</code>. В <a href="#planned">§8</a> сравним этот запрос с <code>solve-planned</code>, где расстановку целей берёт на себя планировщик.</p>
+<p><strong>Цель</strong> — одно условие внутри <code>solve</code>, которое должно выполняться для решения. Цель может дать несколько вариантов продолжения. Следующая цель проверяет каждый из них. Если она не подходит ни к одному, поиск возвращается к другим вариантам.</p>
+<p>Слово <code>permute</code> означает «переставить». Цель <code>(permute color)</code> предлагает все способы раздать цвета домам так, чтобы каждый дом получил один цвет, а каждый цвет встретился ровно один раз. Цель <code>(permute nation)</code> так же распределяет жильцов. Остаётся указать, какие пары цветов и жильцов допускают подсказки.</p>
+<p><strong>Можно ли пропустить <code>(permute color)</code>, если подсказки уже определили все цвета?</strong> Даже в этом случае <code>solve</code> требует ровно один <code>permute</code> для каждого поля. В задаче пять полей, поэтому в полной программе пять таких целей.</p>
+<p>Перед поиском <code>solve</code> проверяет, что для каждого поля можно получить конечный набор допустимых значений и что все наборы имеют одинаковую ненулевую мощность. Например, если цветов пять, а напитков четыре, одному дому не хватит напитка. Такой запрос сразу вернёт ошибку. То же произойдёт, если пропустить <code>(permute color)</code> или написать его дважды.</p>
+<h3>Проследим три цели на двух домах</h3>
+<p>Уменьшим задачу до двух домов и оставим в типе только два поля. Теперь фрагмент запроса можно выполнить целиком.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color 'red 'blue)
+    (type Nation 'brit 'swede)
+    (type House (:color Color :nation Nation))
+
+    (solve House
+        (permute color)
+        (permute nation)
+        (House :color 'red :nation 'brit)))</code></pre></div>
+<p>Первая цель даёт два порядка цветов. Для каждого порядка вторая цель даёт два порядка жильцов. Перед третьей целью у нас 2 × 2 = 4 варианта. В последнем столбце проверяем, живёт ли британец в красном доме.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Дом 1</th><th scope="col">Дом 2</th><th scope="col">Проверка третьей цели</th></tr></thead><tbody><tr><td>red · brit</td><td>blue · swede</td><td>Да, в доме 1</td></tr><tr><td>red · swede</td><td>blue · brit</td><td>Нет, красный дом 1, британец в доме 2</td></tr><tr><td>blue · brit</td><td>red · swede</td><td>Нет, британец в доме 1, красный дом 2</td></tr><tr><td>blue · swede</td><td>red · brit</td><td>Да, в доме 2</td></tr></tbody></table></div>
+<p>Прочитайте результат снаружи внутрь. Внешние скобки содержат два решения. В каждом решении лежат две записи <code>House</code> в порядке домов.</p>
+<div class="codebox"><div class="codehead"><span>Результат</span></div><pre><code>(((:color red :nation brit) (:color blue :nation swede))
+ ((:color blue :nation swede) (:color red :nation brit)))</code></pre></div>
+<p>Теперь замените последнюю цель двумя отдельными образцами из §2. Все четыре варианта пройдут проверку, ведь у каждого есть и красный дом, и британец. Именно общая запись <code>(House :color 'red :nation 'brit)</code> исключает две средние строки.</p>
+<p>Вернёмся к пяти домам. В полной программе <code>def</code> даёт списку решений имя <code>solutions</code>. Чтобы понять, как решатель перебирает варианты, проследим, какие номера домов он присваивает каждому цвету.</p>
+<h3>Что возвращает solve и зачем нужен head</h3>
+<p>В примере выше <code>solve</code> вернул список из двух улиц. Порядок решений может меняться. Прочитаем первую строку показанного результата. На ней помещается целая улица из двух домов. Если дать результату имя <code>solutions</code>, выражение <code>(head solutions)</code> вернёт эту улицу целиком.</p><div class="codebox"><div class="codehead"><span>(head solutions)</span></div><pre><code>((:color red :nation brit) (:color blue :nation swede))</code></pre></div><p><code>head</code> берёт первый элемент списка. Если применить его ещё раз, получим первый дом этой улицы.</p><div class="codebox"><div class="codehead"><span>(head (head solutions))</span></div><pre><code>(:color red :nation brit)</code></pre></div><p>В задаче Эйнштейна подходит одна улица. <code>solve</code> всё равно помещает её в список. В §10 мы возьмём эту улицу целиком, чтобы найти на ней дом с водой и дом с зеброй. Если решений несколько, <code>head</code> выберет первое и пропустит остальные. Уникальность нужно проверять отдельно.</p></section>
+
+<section id="positions"><div class="num">05</div><h2>Что ищет решатель</h2>
+<p>Представьте пять карточек с названиями цветов. На обороте каждой напишите номер дома. Красный в третьем доме означает, что на карточке red написано 3. Такую же пачку подготовим для каждого из пяти полей.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Цвет</th><th scope="col">red</th><th scope="col">green</th><th scope="col">white</th><th scope="col">yellow</th><th scope="col">blue</th></tr></thead><tbody><tr><td>Позиция</td><td>3</td><td>4</td><td>5</td><td>1</td><td>2</td></tr></tbody></table></div>
+<p>У нас 25 переменных. Для чтения будем обозначать позицию значения через <code>p(поле, значение)</code>. Это математическая запись для разбора. Например, <code>p(color, red) = p(nation, brit)</code>. Обе переменные могут иметь значение 3.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute color)</code></pre></div>
+<p>Пять мест распределяются между пятью цветами без повторений. Для первого цвета есть пять мест, для второго четыре, далее три, два и одно. Итого 5! = 120. Пять независимых полей дали бы 120⁵ = 24 883 200 000 улиц. Условия программы отбрасывают варианты по мере добавления полей.</p>
+<h3>Разложим три карточки по трём местам</h3>
+<p>Для наглядности оставим красный, зелёный и синий. Закрепим зелёный на месте 2. Сравните записи в последнем столбце. Каждая тройка показывает позиции в порядке <code>red green blue</code>.</p>
+<div class="table-scroll"><table><thead><tr><th>red</th><th>green</th><th>blue</th><th><code>(at 2 (House :color 'green))</code></th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td><td>✓</td></tr><tr><td>1</td><td>3</td><td>2</td><td>×</td></tr><tr><td>2</td><td>1</td><td>3</td><td>×</td></tr><tr><td>2</td><td>3</td><td>1</td><td>×</td></tr><tr><td>3</td><td>1</td><td>2</td><td>×</td></tr><tr><td>3</td><td>2</td><td>1</td><td>✓</td></tr></tbody></table></div><p>Зелёный занял середину. Теперь красный и синий могут поменяться местами. Посмотрите на тройку <code>(3 2 1)</code>. Читаем её слева направо по названиям цветов. Красный третий, зелёный второй, синий первый. Если идти по улице от дома 1, увидим синий, зелёный, красный.</p>
+</section>
+
+<section id="at"><div class="num">06</div><h2>Как работает at</h2>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 1 (House :nation 'norwegian))
+(at 3 (House :drink 'milk))</code></pre></div>
+<p>Первый аргумент фиксирует номер строки. Для норвежца допустима только строка 1, для молока только 3. Нумерация переменных внутри запроса начинается с нуля. Дома нумеруются с единицы.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 3 (House :color 'red :drink 'milk))</code></pre></div>
+<p>Здесь сразу две переменные получают 3. Это усиленная подсказка для эксперимента. В исходной задаче цвет третьего дома ещё предстоит вывести. Если вместо 3 написать 6, разбор запроса завершится ошибкой.</p>
+<h3>Разберём вложенные скобки</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 3
+    (House :drink 'milk))</code></pre></div>
+<ol class="line-notes"><li>У <code>at</code> два аргумента. Число <code>3</code> выбирает дом, который будем проверять.</li><li>Второй аргумент целиком помещается во внутренние скобки. В этом доме поле напитка должно иметь значение <code>milk</code>. Последние две скобки закрывают сначала <code>House</code>, потом <code>at</code>.</li></ol>
+<p>Если молоко уже поставлено на место 2, пробная расстановка отпадает. Если оно на месте 3, проверка проходит. Если позиция пока свободна, цель закрепляет за молоком дом 3.</p>
+</section>
+
+<section id="offset"><div class="num">07</div><h2>Как читать offset</h2>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset 1 (House :color 'green) (House :color 'white))
+(offset (-1 1) (House :nation 'norwegian) (House :color 'blue))</code></pre></div>
+<p>Обозначим позицию первого образца через <code>i</code>, второго через <code>j</code>. Решатель вычисляет <strong>j − i</strong> и проверяет, входит ли разность в список допустимых сдвигов. Если зелёный стоит четвёртым, то для белого подходит 5 − 4 = 1. При обратном порядке получается −1.</p>
+<p>Выберите исходную позицию и допустимые сдвиги. Подсветка показывает, куда можно поставить второй образец.</p>
+<div class="experiment"><label>Первый дом в паре <select id="pos"><option >1</option><option >2</option><option >3</option><option selected>4</option><option >5</option></select></label> <label>offset <select id="distance"><option>1</option><option>-1</option><option>(-1 1)</option><option>2</option><option>0</option><option>(-2 2)</option></select></label><div class="street" id="track"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div><output id="pairs" aria-live="polite">Из позиции 4 со сдвигом 1 попадаем в позицию 5.</output></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">offset</th><th scope="col">Пары (i, j)</th><th scope="col">Смысл</th></tr></thead><tbody><tr><td>1</td><td>(1,2) (2,3) (3,4) (4,5)</td><td>Сразу справа</td></tr><tr><td>-1</td><td>(2,1) (3,2) (4,3) (5,4)</td><td>Сразу слева</td></tr><tr><td>(-1 1)</td><td>(1,2) (2,1) (2,3) (3,2) (3,4) (4,3) (4,5) (5,4)</td><td>Любой сосед</td></tr><tr><td>0</td><td>(1,1) (2,2) (3,3) (4,4) (5,5)</td><td>В одном доме</td></tr></tbody></table></div>
+<p>Список <code>(-1 1)</code> перечисляет два числа. Ноль в него не входит. Смещение <code>2</code> оставляет между домами ровно один дом. Вариант «где угодно правее» на этой улице задаётся списком <code>(1 2 3 4)</code>. За правым краем возврата к дому 1 нет.</p>
+<h3>Сопоставление с left_of и next_to</h3><div class="codebox"><div class="codehead"><span>logic/einstein.glue</span></div><pre><code>    (rule left_of
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (_ | ?tail))
+            (left_of ?left ?right ?tail)))
+
+    (rule next_to
+        ((?left ?right (?left ?right | _)))
+        ((?left ?right (?right ?left | _)))
+        ((?left ?right (_ | ?tail))
+            (next_to ?left ?right ?tail)))</code></pre></div><p>В правиле <code>left_of</code> первая ветвь сопоставляет первые две записи списка. Вторая отбрасывает голову и повторяет проверку с хвостом. У <code>next_to</code> два базовых случая, по одному для каждого направления.</p><div class="codebox"><div class="codehead"><span>Два способа записать каждое условие</span></div><pre><code>(left_of (green _ _ _ _) (white _ _ _ _) ?houses)
+(offset 1 (House :color 'green) (House :color 'white))
+
+(next_to (_ _ water _ _) (_ _ _ blends _) ?houses)
+(offset (-1 1) (House :drink 'water) (House :brand 'blends))</code></pre></div><p>В первой паре выражений ищем два последовательных элемента. Во второй допускаем оба порядка. При переходе к <code>solve House</code> общий ряд уже задан контекстом запроса. Для каждого значения известна одна переменная позиции, так что можно сравнить номера напрямую.</p>
+</section>
+
+<section id="clues"><div class="num">08</div><h2>Все 15 подсказок по шагам</h2>
+<h3 id="permute-order">Когда ставить permute</h3><p>Почему <code>(permute drink)</code> стоит в середине запроса? К этому моменту у нас осталось 12 способов расставить цвета и жильцов. Теперь для каждого из них можно перебрать напитки и сразу проверить подсказки про кофе, чай и молоко.</p><p>Проследим, что изменится, если передвинуть одну строку. Сначала рассмотрим порядок из программы.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute color)
+(permute nation)
+(House :color 'red :nation 'brit)
+(at 1 (House :nation 'norwegian))</code></pre></div><p>У цветов 120 перестановок. Для каждой пробуем 120 перестановок жильцов. Получаем 14 400 пар. Условие о британце оставляет 2 880 пар, условие о норвежце — 576.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(permute color)
+(at 1 (House :nation 'norwegian))
+(permute nation)
+(House :color 'red :nation 'brit)</code></pre></div><p>Можно ли указать дом норвежца, пока жильцы ещё не расставлены? Да. У каждого значения уже есть переменная позиции. <code>at</code> закрепляет за норвежцем место 1. Когда приходит очередь <code>permute nation</code>, только 4! = 24 перестановки из 120 совместимы с этим выбором. После этой цели остаётся 120 × 24 = 2 880 пар. Условие о британце снова оставляет 576.</p><p><strong>Как выбрать порядок?</strong> Если место известно, его можно закрепить сразу. Когда подсказка связывает уже введённые поля, проверьте её до следующего <code>permute</code>. Например, если добавить напитки сразу после цветов и жильцов, получится 14 400 × 120 = 1 728 000 сочетаний. После четырёх подсказок остаётся перебрать 12 × 120 = 1 440.</p><p>Эти числа показывают, сколько вариантов прошло проверку. Даже когда подходят только 24 перестановки, движок может попробовать все 120. Чтобы сравнить время работы, нужно измерить оба запуска.</p><details open id="goal-cost"><summary>Как оценить стоимость порядка целей</summary><h3>Как сравнить два порядка целей</h3>
+<p>Предположим, мы выбираем между двумя целями. Сначала посчитаем, сколько раз придётся проверить каждую из них. Пусть в задаче остались только национальности и условие о первом доме.</p>
+<div class="codebox"><pre><code>(at 1 (House :nation 'norwegian))
+(permute nation)</code></pre></div>
+<p>Для простоты считаем одну попытку сопоставить строку таблицы за единицу работы. У <code>at</code> одна строка, у перестановки пяти значений их 120. Предположим, что при каждом вызове цель пробует все свои строки и мы запрашиваем все решения.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Порядок</th><th scope="col">Первая цель</th><th scope="col">Вторая цель</th><th scope="col">Всего попыток</th><th scope="col">Решений</th></tr></thead><tbody><tr><td>at → permute</td><td>1</td><td>1 × 120</td><td>121</td><td>24</td></tr><tr><td>permute → at</td><td>120</td><td>120 × 1</td><td>240</td><td>24</td></tr></tbody></table></div><p>Откуда взялось 120 × 1 во второй строке? Перестановка даёт 120 расстановок жильцов. Для каждой приходится заново проверять, первый ли норвежец. В первой строке мы закрепили его место один раз и передали это значение дальше. В обоих случаях остаются 4! = 24 расстановки.</p>
+<h3>Формула для двух соседних целей</h3>
+<p>Обозначим через <code>S</code> все частичные расстановки, дошедшие до этого места программы. Для каждой расстановки <code>s</code> цель <code>A</code> порождает продолжения <code>A(s)</code>. Стоимость её проверки на этой расстановке обозначим <code>c(A, s)</code>.</p>
+<div class="codebox"><pre><code>C(A → B | S) = Σ[s ∈ S] [ c(A, s) + Σ[t ∈ A(s)] c(B, t) ]</code></pre></div>
+<p>Сначала платим за проверку <code>A</code>. Затем платим за <code>B</code> по одному разу для каждого продолжения. Если <code>A</code> отвергла расстановку, внутренняя сумма равна нулю. Чтобы сравнить порядки, поменяйте <code>A</code> и <code>B</code> местами и выберите меньшую сумму.</p>
+<p>Если стоимость каждой цели постоянна, достаточно знать среднее число продолжений <code>b</code> на одну входную расстановку. Включайте в среднее и те случаи, когда цель дала ноль продолжений. Ставить <code>A</code> раньше <code>B</code> выгодно при следующем условии.</p>
+<div class="codebox"><pre><code>cA + bA × cB &lt; cB + bB × cA</code></pre></div>
+<p>Когда обе цели только проверяют уже известные значения, каждая даёт ноль или одно продолжение. Тогда <code>b</code> — доля прошедших проверку. При положительной стоимости получаем простой критерий.</p>
+<div class="codebox"><pre><code>(1 − bA) / cA &gt; (1 − bB) / cB</code></pre></div>
+<p>Слева и справа — доля отброшенных вариантов на единицу работы. Этот критерий удобен для фильтров. Для цели, которая порождает много продолжений, используйте предыдущее неравенство.</p>
+<h3>Как оценить permute до запуска</h3>
+<p>Пусть у поля <code>n</code> значений, из них <code>k</code> уже закреплены за разными допустимыми местами. Остаётся <code>(n − k)!</code> совместимых перестановок при отсутствии других ограничений. Если два разных цвета уже заняли одно место, совместимых перестановок ноль.</p>
+<p>У соседства оценка зависит от того, что уже известно. Для <code>offset (-1 1)</code> на пяти домах есть восемь направленных пар. Когда первый дом пары известен, остаётся один сосед на краю или два в середине. Когда известны оба дома, достаточно проверить разность позиций. Поэтому после каждой цели полезно заново оценивать оставшиеся.</p>
+<p>Сравнение двух соседних целей даёт локальное правило. Для выбора порядка всей программы нужно учитывать работу всех последующих целей. Числа 121 и 240 относятся к модели перебора строк. Реальная стоимость зависит от того, как движок сопоставляет строки и когда останавливает поиск.</p>
+</details><h3 id="planned">Как передать выбор порядка планировщику</h3><p>В ручном варианте <code>solve</code> выполняет цели в порядке записи. В <code>solve-planned</code> передайте тип и подсказки. Для каждого поля планировщик сам добавит одну перестановку. Оба запроса требуют, чтобы каждое значение поля встретилось один раз.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color 'red 'blue)
+    (type Nation 'brit 'swede)
+    (type House (:color Color :nation Nation))
+    (solve-planned House
+        (House :color 'red :nation 'brit)
+        (at 1 (House :nation 'brit))))</code></pre></div>
+<p>Британец занимает первый дом. Значит, первый дом красный, а второй — синий, со шведом. Замените последнюю форму в <code>do</code> следующей, чтобы увидеть шаги поиска.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(explain
+    (solve-planned House
+        (House :color 'red :nation 'brit)
+        (at 1 (House :nation 'brit))))</code></pre></div>
+<p>Сначала планировщик выбирает <code>at</code>. Теперь он знает позицию британца. Связь между британцем и красным цветом фиксирует ещё одну позицию. Обе перестановки получают по одному совместимому продолжению.</p>
+<h3>Как читать explain</h3>
+<p>Каждая запись в списке содержит цель <code>:goal</code> и число частичных расстановок <code>:remaining</code> после неё. Для ручного порядка оберните в <code>explain</code> весь вызов <code>solve</code> вместе с явными <code>permute</code>.</p>
+<p>Ниже приведены два плана для пяти домов. Сравнивайте максимумы каждого столбца. Строки с одинаковым номером шага могут проверять разные подсказки.</p>
+<div class="table-scroll"><table><thead><tr><th>№</th><th>solve</th><th>Осталось</th><th>solve-planned</th><th>Осталось</th></tr></thead><tbody><tr><td>1</td><td><code>(permute color)</code></td><td>120</td><td><code>(at 1 (House :nation 'norwegian))</code></td><td>1</td></tr><tr><td>2</td><td><code>(permute nation)</code></td><td>14400</td><td><code>(at 3 (House :drink 'milk))</code></td><td>1</td></tr><tr><td>3</td><td><code>(House :color 'red :nation 'brit)</code></td><td>2880</td><td><code>(offset (-1 1) (House :nation 'norwegian) (House :color 'blue))</code></td><td>1</td></tr><tr><td>4</td><td><code>(at 1 (House :nation 'norwegian))</code></td><td>576</td><td><code>(offset 1 (House :color 'green) (House :color 'white))</code></td><td>4</td></tr><tr><td>5</td><td><code>(offset (-1 1) (House :nation 'norwegian) (House :color 'blue))</code></td><td>108</td><td><code>(House :color 'green :drink 'coffee)</code></td><td>4</td></tr><tr><td>6</td><td><code>(offset 1 (House :color 'green) (House :color 'white))</code></td><td>12</td><td><code>(permute color)</code></td><td>4</td></tr><tr><td>7</td><td><code>(permute drink)</code></td><td>1440</td><td><code>(House :color 'red :nation 'brit)</code></td><td>4</td></tr><tr><td>8</td><td><code>(House :color 'green :drink 'coffee)</code></td><td>288</td><td><code>(House :brand 'dunhill :color 'yellow)</code></td><td>4</td></tr><tr><td>9</td><td><code>(House :drink 'tea :nation 'dane)</code></td><td>48</td><td><code>(offset (-1 1) (House :pet 'horses) (House :brand 'dunhill))</code></td><td>5</td></tr><tr><td>10</td><td><code>(at 3 (House :drink 'milk))</code></td><td>8</td><td><code>(House :drink 'tea :nation 'dane)</code></td><td>25</td></tr><tr><td>11</td><td><code>(permute brand)</code></td><td>960</td><td><code>(permute drink)</code></td><td>18</td></tr><tr><td>12</td><td><code>(House :brand 'dunhill :color 'yellow)</code></td><td>192</td><td><code>(House :brand 'blue_master :drink 'beer)</code></td><td>18</td></tr><tr><td>13</td><td><code>(House :brand 'blue_master :drink 'beer)</code></td><td>24</td><td><code>(offset (-1 1) (House :drink 'water) (House :brand 'blends))</code></td><td>24</td></tr><tr><td>14</td><td><code>(House :brand 'prince :nation 'german)</code></td><td>4</td><td><code>(offset (-1 1) (House :brand 'blends) (House :pet 'cats))</code></td><td>42</td></tr><tr><td>15</td><td><code>(permute pet)</code></td><td>480</td><td><code>(permute brand)</code></td><td>40</td></tr><tr><td>16</td><td><code>(House :brand 'pall_mall :pet 'birds)</code></td><td>96</td><td><code>(House :brand 'prince :nation 'german)</code></td><td>40</td></tr><tr><td>17</td><td><code>(House :nation 'swede :pet 'dogs)</code></td><td>24</td><td><code>(House :brand 'pall_mall :pet 'birds)</code></td><td>40</td></tr><tr><td>18</td><td><code>(offset (-1 1) (House :brand 'blends) (House :pet 'cats))</code></td><td>8</td><td><code>(permute nation)</code></td><td>2</td></tr><tr><td>19</td><td><code>(offset (-1 1) (House :pet 'horses) (House :brand 'dunhill))</code></td><td>1</td><td><code>(House :nation 'swede :pet 'dogs)</code></td><td>2</td></tr><tr><td>20</td><td><code>(offset (-1 1) (House :drink 'water) (House :brand 'blends))</code></td><td>1</td><td><code>(permute pet)</code></td><td>1</td></tr></tbody></table></div><p>На самом широком шаге ручного плана остаётся 14 400 расстановок, автоматического — 42. <code>explain</code> отдельно перечисляет совместимые частичные присваивания. Этот подсчёт сам может оказаться дорогим. Для обычного поиска достаточно вызвать выбранную функцию напрямую.</p>
+<h3>Как выбирается следующая цель</h3>
+<p>План строится один раз до поиска. Для каждой цели планировщик считает, сколько разных переменных позиции уже затронуто предыдущими целями. Обозначим это число через <code>k</code>, размер улицы через <code>n</code>, а число строк таблицы через <code>r</code>.</p>
+<p>Для перестановки оценка числа продолжений равна <code>(n − k)!</code>. Для таблицы она равна <code>r / nᵏ</code> при допущении независимых равномерных позиций. Планировщик выбирает меньшую оценку. При равенстве он предпочитает меньшую таблицу, затем более раннюю цель.</p>
+<p>Оценка может ошибаться. Например, у норвежца на краю улицы один сосед, хотя средняя оценка соседства при одной известной позиции даёт 8 / 5 = 1,6. Поэтому в таблице приведены фактические числа продолжений. Порядок выдачи нескольких решений может отличаться.</p>
+<h3>Сколько вариантов остаётся после каждой цели</h3><p>Читайте сверху вниз. В третьем столбце посчитаны разные заполнения уже введённых полей, которые выдержали всё до этой строки включительно. До ввода напитков варианты напитков в счёт не входят.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">№</th><th scope="col">Цель и её следствие</th><th scope="col">Осталось</th></tr></thead><tbody><tr><td>↻</td><td><code>(permute color)</code><br>Добавляем пять цветов. Все 120 порядков допустимы.</td><td>120</td></tr><tr><td>↻</td><td><code>(permute nation)</code><br>Каждому порядку цветов соответствуют 120 порядков жильцов.</td><td>14400</td></tr><tr><td>1</td><td><code>(House :color 'red :nation 'brit)</code><br>Британец в красном доме. Из пяти возможных мест британца остаётся одно при каждой раскраске.</td><td>2880</td></tr><tr><td>2</td><td><code>(at 1 (House :nation 'norwegian))</code><br>Норвежец в первом. Красный дом теперь исключён с первого места.</td><td>576</td></tr><tr><td>3</td><td><code>(offset (-1 1) (House :nation 'norwegian) (House :color 'blue))</code><br>Синий соседствует с норвежцем. Он второй, значит, красный также исключён со второго места.</td><td>108</td></tr><tr><td>4</td><td><code>(offset 1 (House :color 'green) (House :color 'white))</code><br>Зелёный непосредственно слева от белого. Пара занимает 3–4 или 4–5. Место 2 уже занято синим.</td><td>12</td></tr><tr><td>↻</td><td><code>(permute drink)</code><br>Для каждого из 12 вариантов пробуем 120 порядков напитков.</td><td>1440</td></tr><tr><td>5</td><td><code>(House :color 'green :drink 'coffee)</code><br>Житель зелёного дома пьёт кофе. Позиция кофе совпадает с позицией зелёного.</td><td>288</td></tr><tr><td>6</td><td><code>(House :nation 'dane :drink 'tea)</code><br>Датчанин пьёт чай. Он уже не может жить в зелёном доме.</td><td>48</td></tr><tr><td>7</td><td><code>(at 3 (House :drink 'milk))</code><br>В середине пьют молоко. Зелёный дом исключён с места 3, поэтому зелёный четвёртый, белый пятый.</td><td>8</td></tr><tr><td>↻</td><td><code>(permute brand)</code><br>Каждую оставшуюся улицу дополняем марками.</td><td>960</td></tr><tr><td>8</td><td><code>(House :color 'yellow :brand 'dunhill)</code><br>В жёлтом доме курят Dunhill. Жёлтый уже первый, значит, марка первого дома известна.</td><td>192</td></tr><tr><td>9</td><td><code>(House :drink 'beer :brand 'blue_master)</code><br>Любитель пива курит Blue Master. Пиво исключено из первого дома.</td><td>24</td></tr><tr><td>10</td><td><code>(House :nation 'german :brand 'prince)</code><br>Немец курит Prince. После проверки остаются четыре расстановки четырёх полей.</td><td>4</td></tr><tr><td>↻</td><td><code>(permute pet)</code><br>К каждой из четырёх расстановок добавляем 120 вариантов питомцев.</td><td>480</td></tr><tr><td>11</td><td><code>(House :brand 'pall_mall :pet 'birds)</code><br>У курильщика Pall Mall птицы. Фиксируем одно место в каждом порядке питомцев.</td><td>96</td></tr><tr><td>12</td><td><code>(House :nation 'swede :pet 'dogs)</code><br>Швед держит собак. Ему подходит только свободная позиция для собак.</td><td>24</td></tr><tr><td>13</td><td><code>(offset (-1 1) (House :brand 'blends) (House :pet 'cats))</code><br>Курильщик Blends живёт рядом с владельцем кошек. Порядок пары свободный.</td><td>8</td></tr><tr><td>14</td><td><code>(offset (-1 1) (House :pet 'horses) (House :brand 'dunhill))</code><br>Лошади по соседству с Dunhill. У первого дома сосед один, поэтому лошади во втором. Остаётся одна улица.</td><td>1</td></tr><tr><td>15</td><td><code>(offset (-1 1) (House :drink 'water) (House :brand 'blends))</code><br>Вода рядом с Blends. В единственном оставшемся варианте вода в первом доме, Blends во втором.</td><td>1</td></tr></tbody></table></div>
+<p>Знак ↻ отмечает введение поля. Пять таких строк и 15 подсказок дают 20 целей. Числа получены отдельным перебором перестановок в порядке файла. Они описывают допустимые частичные улицы. Число попыток унификации зависит от движка.</p>
+</section>
+
+<section id="branch"><div class="num">09</div><h2>Где обрывается ветвь</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Дом</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th></tr></thead><tbody><tr><td>Ветка A</td><td>yellow</td><td>blue</td><td>green</td><td>white</td><td>red</td></tr><tr><td>Ветка B</td><td>yellow</td><td>blue</td><td>red</td><td>green</td><td>white</td></tr></tbody></table></div>
+<p>В обеих строках синий второй и белый сразу справа от зелёного. В ветви A подсказка о кофе требует кофе в доме 3. Но там уже должно быть молоко. На одну позицию претендуют два разных напитка. <code>permute drink</code> делает такое совпадение невозможным.</p>
+<p>В ветви B кофе занимает место 4, молоко 3. Красный занят британцем, в первом доме норвежец. Из четырёх исходных подсказок о цветах и жильцах и правила о молоке вместе с кофе выводим все пять цветов. Попробуйте объяснить, почему жёлтый оказался первым.</p>
+<details><summary>Проверить рассуждение</summary><p>После синего, зелёного и белого остаются места 1 и 3. Норвежец и британец различны, поэтому красный может стоять только третьим. Первым остаётся жёлтый.</p></details>
+<h3>Почему последнее условие даёт 1 → 1</h3>
+<p>Восемь вариантов после условия о кошках сокращаются до одного, когда мы ставим лошадей рядом с Dunhill. Если убрать только последнюю строку с водой, решение этой версии сохранится. Если оставить воду и убрать условие о лошадях, нужно пересчитать оставшиеся ветви заново.</p>
+<h3>Четыре улицы перед выбором питомцев</h3><p>После условия о Prince порядок цветов одинаков во всех четырёх вариантах. В каждой ячейке ниже значения идут от дома 1 к дому 5. Совпадут ли в каком-нибудь варианте дом шведа и дом курильщика Pall Mall?</p><div class="table-scroll"><table><thead><tr><th scope="col">№</th><th scope="col">nation</th><th scope="col">drink</th><th scope="col">brand</th></tr></thead><tbody><tr><td>1</td><td>norwegian · swede · brit · german · dane</td><td>water · beer · milk · coffee · tea</td><td>dunhill · blue_master · pall_mall · prince · blends</td></tr><tr><td>2</td><td>norwegian · swede · brit · german · dane</td><td>water · beer · milk · coffee · tea</td><td>dunhill · blue_master · blends · prince · pall_mall</td></tr><tr><td>3</td><td>norwegian · dane · brit · german · swede</td><td>water · tea · milk · coffee · beer</td><td>dunhill · pall_mall · blends · prince · blue_master</td></tr><tr><td>4</td><td>norwegian · dane · brit · german · swede</td><td>water · tea · milk · coffee · beer</td><td>dunhill · blends · pall_mall · prince · blue_master</td></tr></tbody></table></div><details><summary>Сверить позиции</summary><p>Во всех четырёх вариантах швед и курильщик Pall Mall живут в разных домах. У шведа должны быть собаки, а у курильщика Pall Mall птицы. Один дом не может получить сразу двух питомцев.</p></details><h3>Восемь попыток поставить лошадей</h3><p>После подсказки 13 у каждого из восьми кандидатов есть кошки рядом с Blends. В первом доме курят Dunhill. Сравните номера домов с лошадьми с единственной доступной позицией 2.</p><div class="table-scroll"><table><thead><tr><th scope="col">№</th><th scope="col">Питомцы слева направо</th><th scope="col">Лошади</th><th scope="col">Вода</th><th scope="col">Blends</th><th scope="col">Условие 14</th></tr></thead><tbody><tr><td>1</td><td>horses · dogs · birds · cats · zebra</td><td>1</td><td>1</td><td>5</td><td>×</td></tr><tr><td>2</td><td>zebra · dogs · birds · cats · horses</td><td>5</td><td>1</td><td>5</td><td>×</td></tr><tr><td>3</td><td>horses · dogs · zebra · cats · birds</td><td>1</td><td>1</td><td>3</td><td>×</td></tr><tr><td>4</td><td>zebra · dogs · horses · cats · birds</td><td>3</td><td>1</td><td>3</td><td>×</td></tr><tr><td>5</td><td>horses · birds · zebra · cats · dogs</td><td>1</td><td>1</td><td>3</td><td>×</td></tr><tr><td>6</td><td>zebra · birds · horses · cats · dogs</td><td>3</td><td>1</td><td>3</td><td>×</td></tr><tr><td>7</td><td>cats · horses · birds · zebra · dogs</td><td>2</td><td>1</td><td>2</td><td>✓</td></tr><tr><td>8</td><td>cats · zebra · birds · horses · dogs</td><td>4</td><td>1</td><td>2</td><td>×</td></tr></tbody></table></div><p>Поменяем две последние подсказки местами. Условие о воде первым пропустит 2 из восьми вариантов. Условие о лошадях затем оставит один. Так можно проверить, как порядок целей меняет промежуточные результаты.</p>
+</section>
+
+<section id="answers"><div class="num">10</div><h2>Кто пьёт воду и у кого зебра</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Дом</th><th scope="col">:color</th><th scope="col">:nation</th><th scope="col">:drink</th><th scope="col">:brand</th><th scope="col">:pet</th></tr></thead><tbody><tr><td>1</td><td>yellow</td><td>norwegian</td><td>water</td><td>dunhill</td><td>cats</td></tr><tr><td>2</td><td>blue</td><td>dane</td><td>tea</td><td>blends</td><td>horses</td></tr><tr><td>3</td><td>red</td><td>brit</td><td>milk</td><td>pall_mall</td><td>birds</td></tr><tr><td>4</td><td>green</td><td>german</td><td>coffee</td><td>prince</td><td>zebra</td></tr><tr><td>5</td><td>white</td><td>swede</td><td>beer</td><td>blue_master</td><td>dogs</td></tr></tbody></table></div>
+<h3>Почему head встречается три раза</h3>
+<p>В таблице показана одна улица. Внутри <code>solutions</code> она занимает один элемент. Выражение <code>(head solutions)</code> достаёт сразу все пять домов. Сохраним их под именем <code>houses</code>.</p>
+<p>Теперь <code>select</code> получает эти пять домов и возвращает список всех совпадений. Даже если совпал один дом, он остаётся внутри списка. Поэтому перед чтением поля <code>.nation</code> берём <code>head</code> каждой выборки.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>    (def houses (head solutions))
+    (def drinker (head (select (House :drink 'water) houses)))
+    (def owner (head (select (House :pet 'zebra) houses)))
+
+    (
+        :solutions solutions
+        :water_drinker drinker.nation
+        :zebra_owner owner.nation
+    )</code></pre></div>
+<ol class="line-notes"><li>Внешний список содержит все решения. <code>head</code> выбирает первую улицу. Уникальность отдельно проверяет программа запуска.</li><li>Первая выборка возвращает список из одной строки. Читаем поле национальности жильца дома 1.</li><li>Вторая выборка находит дом 4. Имя поля в образце задаёт питомца, а читаем мы национальность.</li><li>Итоговый объект сохраняет весь список решений вместе с двумя отдельными ответами.</li></ol>
+<div class="codebox"><div class="codehead"><span>Вывод каждого движка</span></div><pre><code>(:solutions ((
+    (:brand dunhill :color yellow :drink water :nation norwegian :pet cats)
+    (:brand blends :color blue :drink tea :nation dane :pet horses)
+    (:brand pall_mall :color red :drink milk :nation brit :pet birds)
+    (:brand prince :color green :drink coffee :nation german :pet zebra)
+    (:brand blue_master :color white :drink beer :nation swede :pet dogs)))
+ :water_drinker norwegian
+ :zebra_owner german)</code></pre></div>
+<p><strong>Воду пьёт норвежец. Зебру держит немец.</strong> Прочитайте строку 4 целиком. Зелёный дом соседствует с белым справа от него. В зелёном пьют кофе, а немец курит Prince. Эти три проверки можно провести прямо по таблице.</p>
+<h3>Как работает select</h3>
+<p>Функция проверяет указанные поля по сокращённой схеме, затем проверяет каждую полную строку по всей схеме и сравнивает значения ключей. Она сохраняет порядок. Пустая выборка даёт пустой список. Перед <code>head</code> в произвольной программе проверьте, что есть ответ.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(select (House :nation 'german) houses)
+(select (House :drink 'water :pet 'zebra) houses)</code></pre></div>
+<p>Первая выборка вернёт четвёртую запись в списке из одного элемента. Вторая вернёт <code>()</code>. В доме с водой живут кошки.</p>
+<h3>Как взять ответ из вложенных списков</h3>
+<p>Выше мы видели готовую таблицу. Проследим путь к одной ячейке с момента, когда <code>solve</code> вернул результат.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>solutions
+(head solutions)
+(select (House :drink 'water) houses)
+(head (select (House :drink 'water) houses))
+drinker.nation</code></pre></div>
+<ol class="line-notes"><li>Элемент списка <code>solutions</code> — целая улица. В этой задаче он один.</li><li>После первого <code>head</code> у нас пять элементов. В программе этот список назвали <code>houses</code>.</li><li>Теперь <code>select</code> проходит по домам этой улицы. В списке остаётся один дом.</li><li>Второй <code>head</code> достаёт запись из списка. Это значение получило имя <code>drinker</code>.</li><li>Через точку читаем одно поле и получаем <code>norwegian</code>. Решатель к этому моменту уже закончил поиск.</li></ol>
+<p>Если условия противоречат друг другу, <code>solve</code> возвращает пустой список <code>()</code>. Тогда <code>(head solutions)</code> даёт <code>#&lt;void&gt;</code>. Перед вызовом <code>select</code> в таком случае стоит проверить, есть ли хотя бы одна улица. То же правило действует для пустой выборки перед чтением <code>.nation</code>.</p></section>
+
+<section id="source"><div class="num">11</div><h2>Полная программа</h2>
+<p>Ниже приведён полный текст <code>haskell/types/einstein.glue</code>. Объявления типов обрабатывает <code>Glue.Lib.Types</code>. Приложение из пакета <code>types</code> добавляет <code>solve</code>, <code>solve-planned</code>, <code>select</code> и <code>explain</code>.</p>
+
+<div class="codebox"><div class="codehead"><span>haskell/types/einstein.glue</span></div><pre><code id="program">(do
+    (type Color 'red 'green 'white 'yellow 'blue)
+    (type Nation 'brit 'swede 'dane 'norwegian 'german)
+    (type Drink 'tea 'coffee 'milk 'beer 'water)
+    (type Brand 'pall_mall 'dunhill 'blends 'blue_master 'prince)
+    (type Pet 'birds 'cats 'horses 'dogs 'zebra)
+
+    (type House (
+            :color Color
+            :nation Nation
+            :drink Drink
+            :brand Brand
+            :pet Pet)
+    )
+
+    ; Rows are numbered from one, in street order.
+    (def solutions
+        (solve House
+            (permute color)
+            (permute nation)
+            (House :color 'red :nation 'brit)
+            (at 1 (House :nation 'norwegian))
+            (offset (-1 1) (House :nation 'norwegian) (House :color 'blue))
+            (offset 1 (House :color 'green) (House :color 'white))
+
+            (permute drink)
+            (House :color 'green :drink 'coffee)
+            (House :nation 'dane :drink 'tea)
+            (at 3 (House :drink 'milk))
+
+            (permute brand)
+            (House :color 'yellow :brand 'dunhill)
+            (House :drink 'beer :brand 'blue_master)
+            (House :nation 'german :brand 'prince)
+
+            (permute pet)
+            (House :brand 'pall_mall :pet 'birds)
+            (House :nation 'swede :pet 'dogs)
+            (offset (-1 1) (House :brand 'blends) (House :pet 'cats))
+            (offset (-1 1) (House :pet 'horses) (House :brand 'dunhill))
+            (offset (-1 1) (House :drink 'water) (House :brand 'blends))))
+
+    (def houses (head solutions))
+    (def drinker (head (select (House :drink 'water) houses)))
+    (def owner (head (select (House :pet 'zebra) houses)))
+
+    (
+        :solutions solutions
+        :water_drinker drinker.nation
+        :zebra_owner owner.nation
+    )
+)
+</code></pre></div>
+<h3>Запуск и проверка</h3>
+<div class="codebox"><div class="codehead"><span>Из корня репозитория glue</span></div><pre><code>cabal run einstein-types
+cabal test types:types-glue types:einstein-engines</code></pre></div>
+<p>Команда запускает обе программы из каталога <code>haskell/types</code>. Измените в нём <code>einstein.glue</code> для ручного порядка или <code>einstein-planned.glue</code> для автоматического. Если эксперимент меняет ответ, встроенная проверка исходной задачи сообщит о расхождении.</p>
+<p>Проверка сравнивает целые объекты трёх запусков, число решений, длину улицы и оба ответа. Одинаковая ошибка в общей части перевода могла бы пройти сравнение движков. Сверьте каждую строку результата с подсказками и независимым подсчётом выше.</p>
+<h3>Полная программа с планировщиком</h3>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color 'red 'green 'white 'yellow 'blue)
+    (type Nation 'brit 'swede 'dane 'norwegian 'german)
+    (type Drink 'tea 'coffee 'milk 'beer 'water)
+    (type Brand 'pall_mall 'dunhill 'blends 'blue_master 'prince)
+    (type Pet 'birds 'cats 'horses 'dogs 'zebra)
+
+    (type House (
+            :color Color
+            :nation Nation
+            :drink Drink
+            :brand Brand
+            :pet Pet)
+    )
+
+    ; Rows are numbered from one, in street order.
+    (def solutions
+        (solve-planned House
+            (House :color 'red :nation 'brit)
+            (at 1 (House :nation 'norwegian))
+            (offset (-1 1) (House :nation 'norwegian) (House :color 'blue))
+            (offset 1 (House :color 'green) (House :color 'white))
+
+            (House :color 'green :drink 'coffee)
+            (House :nation 'dane :drink 'tea)
+            (at 3 (House :drink 'milk))
+
+            (House :color 'yellow :brand 'dunhill)
+            (House :drink 'beer :brand 'blue_master)
+            (House :nation 'german :brand 'prince)
+
+            (House :brand 'pall_mall :pet 'birds)
+            (House :nation 'swede :pet 'dogs)
+            (offset (-1 1) (House :brand 'blends) (House :pet 'cats))
+            (offset (-1 1) (House :pet 'horses) (House :brand 'dunhill))
+            (offset (-1 1) (House :drink 'water) (House :brand 'blends))))
+
+    (def houses (head solutions))
+    (def drinker (head (select (House :drink 'water) houses)))
+    (def owner (head (select (House :pet 'zebra) houses)))
+
+    (
+        :solutions solutions
+        :water_drinker drinker.nation
+        :zebra_owner owner.nation
+    )
+)
+</code></pre></div>
+</section>
+
+<section id="compiler"><div class="num">12</div><h2>Как образец превращается в цель</h2>
+<p>В <code>app/Types/Glue/Lib/Search.hs</code> форма <code>solve</code> получает имя записи и список выражений. Сначала она разрешает схему, затем нумерует пары «поле, вариант». Поля упорядочены по алфавиту, а варианты внутри поля сохраняют порядок перечисления.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">ID</th><th scope="col">Поле</th><th scope="col">Значения в порядке ID</th><th scope="col">Позиции в ответе</th></tr></thead><tbody><tr><td>0–4</td><td>brand</td><td>pall_mall dunhill blends blue_master prince</td><td>3 1 2 5 4</td></tr><tr><td>5–9</td><td>color</td><td>red green white yellow blue</td><td>3 4 5 1 2</td></tr><tr><td>10–14</td><td>drink</td><td>tea coffee milk beer water</td><td>2 4 3 5 1</td></tr><tr><td>15–19</td><td>nation</td><td>brit swede dane norwegian german</td><td>3 5 2 1 4</td></tr><tr><td>20–24</td><td>pet</td><td>birds cats horses dogs zebra</td><td>3 1 2 5 4</td></tr></tbody></table></div>
+<div class="codebox"><div class="codehead"><span>Types.Search.Query</span></div><pre><code>-- Each variable denotes the row occupied by one alternative of a field.
+-- A table lists allowed tuples for its variables in the same order.
+data Constraint = Permute [Int] | Table [Int] [[Int]]
+
+data Query = Query
+    { size :: Int
+    , columns :: [(Text, [Expr])]
+    , constraints :: [Constraint]
+    }
+
+type Engine = Query -&gt; [[Int]]</code></pre></div>
+<p>В <code>Table ids rows</code> каждый элемент <code>rows</code> задаёт одно допустимое совместное присваивание. Внутри строки выполняются все равенства. Между строками есть выбор. Все таблицы запроса действуют одновременно.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(House :color 'red :nation 'brit)</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Допустимые позиции</span></div><pre><code>Table [5, 15]
+    [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(at 1 (House :nation 'norwegian))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Допустимые позиции</span></div><pre><code>Table [18]
+    [[1]]</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset 1 (House :color 'green) (House :color 'white))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Допустимые позиции</span></div><pre><code>Table [6, 7]
+    [[1, 2], [2, 3], [3, 4], [4, 5]]</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset (-1 1) (House :nation 'norwegian) (House :color 'blue))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Допустимые позиции</span></div><pre><code>Table [18, 9]
+    [[1, 2], [2, 1], [2, 3], [3, 2], [3, 4], [4, 3], [4, 5], [5, 4]]</code></pre></div>
+<p>Числа в первом списке выбирают переменные. Числа в каждой строке второго списка задают их позиции. Для красного и британца есть пять способов выбрать одно и то же место. Для направленной пары остаётся четыре способа. Для двух направлений соседства получается восемь.</p>
+<h3>Откуда берутся допустимые пары</h3>
+<div class="codebox"><div class="codehead"><span>Types.Glue.Lib.Search</span></div><pre><code>constraint :: Text -&gt; Int -&gt; Index -&gt; Expr -&gt; Eval Constraint
+constraint name n indices = \case
+    List [Symbol "permute", Symbol field] -&gt;
+        pure (Permute [i | ((key, _), i) &lt;- indices, key == field])
+    List [Symbol "at", Integer i, item] | i &gt;= 1 &amp;&amp; i &lt;= n -&gt; do
+        ids &lt;- patternIds item
+        pure (Table ids [replicate (length ids) i])
+    List [Symbol "offset", distance, left, right] -&gt; do
+        offsets &lt;- case distance of
+            Integer d -&gt; pure [d]
+            List ds@(_ : _) -&gt; traverse integer ds
+            _ -&gt; failure "Expected an offset or a list of offsets"
+        a &lt;- patternIds left
+        b &lt;- patternIds right
+        pure $ Table (a &lt;&gt; b)
+            [replicate (length a) i &lt;&gt; replicate (length b) j
+            | i &lt;- [1..n], j &lt;- [1..n], j - i `elem` offsets]
+    item -&gt; do
+        ids &lt;- patternIds item
+        pure (Table ids [replicate (length ids) i | i &lt;- [1..n]])
+  where
+    integer (Integer d) = pure d
+    integer _ = failure "Expected an integer offset"
+    patternIds (List [Symbol tag, Object props]) | tag == name =
+        traverse lookupCell (Map.toList props)
+    patternIds _ = failure ("Expected a partial " &lt;&gt; name &lt;&gt; " record")
+    lookupCell (field, raw) = do
+        value &lt;- eval raw
+        case lookup (field, value) indices of
+            Just i -&gt; pure i
+            Nothing -&gt; failure (name &lt;&gt; "." &lt;&gt; field &lt;&gt; " has no such alternative")</code></pre></div>
+<p>Оба образца могут содержать несколько ключей. Функция повторяет номер <code>i</code> для всех полей первого образца и <code>j</code> для всех полей второго. Если одна переменная попала в обе половины, движок потребует для неё одного значения.</p>
+</section>
+
+<section id="engines"><div class="num">13</div><h2>Один запрос, три движка</h2>
+<p>В <code>app/Types/Search/Run.hs</code> один файл разбирается один раз. В каждом окружении имя <code>solve</code> получает свой движок. Для каждого запуска программа заново вычисляет объявления и цели. В каждом из трёх модулей ниже найдите место, где выбирается одна строка таблицы.</p>
+<h3>Prolog</h3>
+<p>Список целей передаётся решателю с пустой программой. Для перестановки есть отдельная цель. При выборе строки проверяется принадлежность списка переменных списку разрешённых кортежей. Движок подставляет значения в каждую переменную ответа.</p>
+<div class="codebox"><div class="codehead"><span>Types.Search.Prolog</span></div><pre><code>prolog :: Engine
+prolog (Query n fields goals) = do
+    answer &lt;- solve (Program []) (map compile goals)
+    traverse (\i -&gt; readCell (reify (variable i) answer)) [0 .. n * length fields - 1]
+  where
+    variable = var . show
+    compile (Permute ids) = P.Permute (closed (map Atom [1..n])) (closed (map variable ids))
+    compile (Table ids rows) = P.Member (closed (map variable ids)) (closed (map (closed . map Atom) rows))
+    readCell (Atom i) = [i]
+    readCell _ = []</code></pre></div>
+<h3>miniKanren</h3>
+<p>Перестановки разворачиваются в таблицу. Для каждой строки собирается конъюнкция равенств. Дизъюнкция перебирает строки. Переменная 0 отведена ответу, поэтому номера переменных данных начинаются с 1.</p>
+<div class="codebox"><div class="codehead"><span>Types.Search.Kanren</span></div><pre><code>kanren :: Engine
+kanren (Query n fields goals) = do
+    K.KStruct 0 items &lt;- K.runKanren maxBound $ \answer -&gt;
+        K.conj (map compile goals &lt;&gt; [K.eq answer (K.KStruct 0 variables)])
+    traverse readCell items
+  where
+    variables = map variable [0 .. n * length fields - 1]
+    variable i = K.KVar (i + 1)
+    compile (Permute ids) = compile (Table ids (permutations [1..n]))
+    compile (Table ids rows) = K.disj [K.conj (zipWith bind ids row) | row &lt;- rows]
+    bind i x = K.eq (variable i) (K.KAtom x)
+    readCell (K.KAtom x) = [x]
+    readCell _ = []</code></pre></div>
+<h3>typedKanren</h3>
+<p>Для каждой позиции выделяется свежая переменная. Движок связывает её с целым числом через типизированное равенство. Цель для результата собирает список целых чисел. Из него извлекаются конкретные позиции.</p>
+<div class="codebox"><div class="codehead"><span>Types.Search.TypedKanren</span></div><pre><code>typedKanren :: Engine
+typedKanren (Query n fields goals) = mapMaybe extract&#x27; (run search)
+  where
+    search :: Term [Int] -&gt; Goal ()
+    search answer = do
+        cells &lt;- replicateM (n * length fields) fresh
+        let compile (Permute ids) = compile (Table ids (permutations [1..n]))
+            compile (Table ids rows) =
+                disjMany [conjMany (zipWith bind ids row) | row &lt;- rows]
+            bind i x = cells !! i === inject&#x27; x
+        conjMany (map compile goals)
+        answer === foldr cons nil cells
+    cons x xs = Value (LogicCons x xs)
+    nil = Value LogicNil</code></pre></div>
+<p>Одинаковые полные ответы на этой задаче позволяют проверить перевод ограничений и сборку строк. Для сравнения порядка поиска на программах с несколькими ответами нужен отдельный опыт.</p>
+</section>
+
+<section id="materialize"><div class="num">14</div><h2>Как из позиций собрать дома</h2>
+<p>Проследим один столбец. Вектор цветов хранит для каждого цвета номер дома. Для вывода нужен цвет каждого дома. Соединим позиции с названиями, упорядочим пары по первому элементу и прочитаем второй.</p>
+<div class="codebox"><div class="codehead"><span>Один столбец</span></div><pre><code>red   green   white   yellow   blue
+ 3      4       5       1       2
+
+1 yellow   2 blue   3 red   4 green   5 white</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Types.Glue.Lib.Search</span></div><pre><code>materialize :: [(Text, [Expr])] -&gt; Int -&gt; [Int] -&gt; Eval Expr
+materialize fields n positions = do
+    columns &lt;- build fields positions
+    pure (List (map Object (transposeRows columns)))
+  where
+    build [] [] = pure []
+    build ((key, options) : rest) xs = do
+        let (column, more) = splitAt n xs
+        unless (sort column == [1..n]) $
+            failure ("Invalid permutation returned for " &lt;&gt; key)
+        let values = map snd (sortOn fst (zip column options))
+        ((key, values) :) &lt;$&gt; build rest more
+    build [] _ = failure "Unexpected extra solver values"
+    transposeRows = foldr insertColumn (replicate n Map.empty)
+    insertColumn (key, values) = zipWith (Map.insert key) values</code></pre></div>
+<p>Для каждого столбца проверяем, что отсортированные номера дают ровно 1…5. Затем объединяем значения по номеру дома. Получаем список объектов Glue. У объектов есть имена полей и символьные значения. Номер дома определяется местом объекта в списке.</p>
+</section>
+
+<section id="small"><div class="num">15</div><h2>Эксперимент с двумя строками</h2>
+<p>Сократим пример до двух полей по два значения. Попробуйте предсказать обе улицы до запуска. В этом фрагменте результатом служит сам список решений.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Color 'red 'blue)
+    (type Drink 'tea 'water)
+    (type Row (:color Color :drink Drink))
+    (solve Row
+        (permute color)
+        (permute drink)
+        (Row :color 'red :drink 'tea)))</code></pre></div>
+<div class="codebox"><div class="codehead"><span>Два ответа в произвольном порядке</span></div><pre><code>(((:color blue :drink water) (:color red :drink tea))
+ ((:color red :drink tea)   (:color blue :drink water)))</code></pre></div>
+<p>Красный связан с чаем. Синий получает воду по исключению. Начало ряда свободно, поэтому строки можно поменять местами. Добавьте по очереди следующие цели внутрь <code>solve</code>.</p>
+<div class="table-scroll"><table><thead><tr><th scope="col">Изменение</th><th scope="col">Ответов</th><th scope="col">Причина</th></tr></thead><tbody><tr><td><code>(at 1 (Row :color 'red))</code></td><td>1</td><td>Красный первый</td></tr><tr><td><code>(offset 1 (Row :drink 'tea) (Row :color 'blue))</code></td><td>1</td><td>Синий следует за чаем</td></tr><tr><td><code>(offset (-1 1) (Row :color 'red) (Row :drink 'tea))</code></td><td>0</td><td>Общая строка не может соседствовать сама с собой</td></tr><tr><td><code>(offset 2 (Row :color 'red) (Row :color 'blue))</code></td><td>0</td><td>Разница двух позиций по модулю не превышает 1</td></tr></tbody></table></div>
+<p>Для этого опыта запускайте само выражение с подключёнными биндингами. Встроенная проверка примера ожидает объект с пятью домами и двумя ответами.</p>
+<h3>Проверка с изменённой подсказкой</h3><p>Замените сдвиг <code>1</code> между зелёным и белым домами на <code>-1</code>. Какое утверждение вы записали?</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset -1 (House :color 'green) (House :color 'white))</code></pre></div><details><summary>Ответ и равносильная запись</summary><p>Белый дом непосредственно слева от зелёного. При перестановке аргументов меняется знак разности.</p><div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(offset 1 (House :color 'white) (House :color 'green))</code></pre></div></details>
+</section>
+
+<section id="limits"><div class="num">16</div><h2>Ошибки и границы поиска</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Запись</th><th scope="col">Что произойдёт</th><th scope="col">Как исправить</th></tr></thead><tbody><tr><td><code>(permute :color)</code></td><td>Парсер ожидает значение ключа.</td><td><code>(permute color)</code></td></tr><tr><td><code>(House :drink 'red)</code></td><td>В Drink отсутствует red.</td><td><code>(House :color 'red)</code></td></tr><tr><td><code>(at 0 (House :drink 'tea))</code></td><td>Позиция вне диапазона.</td><td>Используйте 1…5.</td></tr><tr><td><code>(offset 5 …)</code></td><td>Ни одной пары, пустой ответ.</td><td>Проверьте размер улицы.</td></tr><tr><td><code>(House :color 'red :color 'blue)</code></td><td>При компиляции объект хранит одно значение на ключ.</td><td>Для двух домов запишите два образца.</td></tr><tr><td><code>(House :nation ?n)</code></td><td>Без предварительного связывания имя ?n неизвестно.</td><td>Выберите запись и прочитайте поле.</td></tr><tr><td><code>(permute color)</code> × 2</td><td>Повтор цели запрещён.</td><td>Укажите каждое поле один раз.</td></tr></tbody></table></div>
+<h3>Откуда решатель берёт варианты</h3>
+<p>Для проверки готового дома достаточно уметь проверить каждое поле. Поиску нужен ещё и конечный набор кандидатов. В <code>Search.hs</code> функция <code>candidates</code> читает перечисление напрямую. Для объединения она собирает оба набора и удаляет повторы. Для пересечения достаточно одного конечного набора, для разности нужен левый. Затем <code>accepts</code> отбрасывает кандидатов, которые не проходят полную проверку типа.</p>
+<p>Например, у <code>Integer</code> нет такого списка. А для <code>(intersection Integer Places)</code> его можно получить из перечисления <code>Places</code>. В следующей программе цвет и номер имеют по два варианта. После фиксирования первого дома остаётся одна улица.</p>
+<div class="codebox"><div class="codehead"><span>Glue</span></div><pre><code>(do
+    (type Places 1 2)
+    (type Position (intersection Integer Places))
+    (type Color 'red 'blue)
+    (type Row (:position Position :color Color))
+    (def rows (head (solve-planned Row
+        (at 1 (Row :position 1 :color 'red)))))
+    (valid? (List Row) rows))</code></pre></div><p>Результат — <code>true</code>. Решатель сохраняет числа числами и символы символами. Проверка <code>(List Row)</code> проходит для всех полученных записей.</p>
+<p>Если две подсказки противоречат друг другу, корректный запрос даст пустой список решений. Для диагностики выведите <code>solutions</code> сразу после <code>solve</code>. При нескольких решениях проверьте все улицы перед выбором первой.</p>
+</section>
+
+<section id="reference"><div class="num">17</div><h2>Какую запись выбрать</h2>
+<div class="table-scroll"><table><thead><tr><th scope="col">Задача</th><th scope="col">Glue</th></tr></thead><tbody><tr><td>Обязать каждое значение встретиться один раз</td><td><code>(permute nation)</code></td></tr><tr><td>Связать два признака одного дома</td><td><code>(House :color 'red :nation 'brit)</code></td></tr><tr><td>Занять известное место</td><td><code>(at 1 (House :nation 'norwegian))</code></td></tr><tr><td>Задать направление</td><td><code>(offset 1 (House :color 'green) (House :color 'white))</code></td></tr><tr><td>Задать соседство</td><td><code>(offset (-1 1) (House :nation 'norwegian) (House :color 'blue))</code></td></tr><tr><td>Прочитать готовые строки</td><td><code>(select (House :pet 'zebra) houses)</code></td></tr></tbody></table></div>
+<p>Если хочется проследить, как поиск того же соседа записывается рекурсией по хвосту списка, откройте разбор <code>left_of</code>. Для сопоставления движков начните с одного условия и сравните, какие переменные связывает каждый вариант.</p>
+<ul><li><a href="prolog-glue.ru.html">Prolog в Glue</a></li><li><a href="minikanren-glue.ru.html">miniKanren в Glue</a></li><li><a href="prolog-vs-kanren-glue.ru.html">Сравнение Prolog и miniKanren в Glue</a></li><li><a href="logic-implementations.ru.html">Карта реализаций</a></li></ul>
+</section>
+</main></div><footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.ru.html">GLUE</a><span class="glue-site-footer-title">Все материалы</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.ru.html">Главная</a><a href="autolith-lispm-glue.ru.html">Autolith, LispM и Glue</a><a href="glue-live.ru.html">Glue Studio</a><a href="glue-the-hyper-app.ru.html">Гиперприложение</a><a href="catalyst-vs-glue.ru.html">Catalyst vs Glue</a><a href="vision-3d.ru.html">Vision 3D</a><a href="automation-use-cases.ru.html">Автоматизация проектирования</a><a href="logic-implementations.ru.html">Логические ядра</a><a href="prolog-vs-kanren.ru.html">Prolog vs miniKanren</a><a href="minikanren-glue.ru.html">miniKanren в Glue</a><a href="einstein-prolog-haskell.ru.html">Prolog на Haskell</a><a href="minikanren-haskell.ru.html">miniKanren на Haskell</a><a href="prolog-glue.ru.html">Prolog в Glue</a><a href="types-glue.ru.html">Система типов Glue</a></nav></footer><script src="types-glue.js" defer></script></body></html>
