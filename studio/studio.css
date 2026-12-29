@@ -175,3 +175,36 @@ section.entity:target,.scroll tr:target{border-color:var(--mint);background:line
 section.entity:target h2 code,.scroll tr:target td:first-child code{color:var(--mint)}
 .binding:target{color:#ffe49e;background:#563d15;outline:2px solid #eabb6b;border-radius:3px}
 @media print{a.symbol-link{text-decoration:none}.permalink{display:none}}
+
+/* Research questions on the Studio overview. */
+.research{margin:2rem 0 2.4rem}
+.research h2{margin-top:0}
+.research-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:26px 40px;margin-top:24px}
+.research-cols>div{border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start}
+.research-cols h3{margin:16px 0 0;font-size:22px}
+.research-cols ul{padding-left:1.15em;margin:.6em 0 1em;font-size:16px;line-height:1.5}
+.research-cols li+li{margin-top:.38em}
+.research-cols li::marker{color:var(--mint)}
+.research-cols a{margin-top:auto;font-size:15px;font-weight:600}
+
+.compare{margin:1.6rem 0 1rem;padding:0;min-width:0;border:0}
+.compare legend{font-weight:600;color:var(--ink);margin:0 0 .7em;padding:0}
+.compare input{position:absolute;opacity:0;width:1px;height:1px}
+.compare label{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;margin:0 5px 8px 0;font-size:15px}
+.compare input:checked+label{color:#e0fff1;border-color:var(--mint);background:#173932}
+.compare input:focus-visible+label{outline:2px solid var(--blue);outline-offset:3px}
+#complete:checked~.omitted,#omitted:checked~.complete{display:none}
+.case-note{margin-top:14px;padding:4px 0 4px 16px;border-left:3px solid var(--mint)}
+.omitted .case-note{border-color:#ffbf78}
+.omitted .case-note strong{color:#ffcf94}
+.case-note p{font-size:15px;margin:.2rem 0 0}
+.case-result table{table-layout:fixed}
+.case-result th:last-child{width:22%}
+.case-result td{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:680px){
+ .case-result table,.case-result tbody,.case-result td{display:block;width:100%}
+ .case-result tr{display:block;padding:14px 0;border-top:1px solid var(--line)}
+ .case-result td{padding:3px 0;border:0}
+ .case-result td:first-child{font-weight:600;color:var(--ink)}
+ .case-result thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}

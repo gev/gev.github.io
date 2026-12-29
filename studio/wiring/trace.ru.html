@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поиск пути по клеммам · Studio · Glue</title>
+<meta name="description" content="У каждого проводника есть два конца. Чтобы выйти за их пределы, Studio находит строки с общей клеммой и переходит к противоположному концу каждой строки.">
+<meta name="theme-color" content="#07121c"><meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="../../site.css">
+<link rel="stylesheet" href="../studio.css">
+<script defer src="../studio.js"></script>
+</head>
+<body id="top" class="module">
+<header class="glue-site-header"><a class="glue-site-logo" href="../../index.ru.html">GL<span>U</span>E</a><div class="crumb"><a href="../index.ru.html">Studio</a><span class="slash">/</span><a href="index.ru.html">wiring</a><span class="slash">/</span>trace</div>
+<button id="menu" aria-expanded="false" aria-controls="tree">Разделы</button></header>
+<div class="shell"><aside id="tree"><nav aria-label="Дерево разделов"><a class="home" href="../index.ru.html">Обзор схемы</a><div class="tree-label">Проект</div><details><summary><span class="arr"></span><a href="../lighting/index.ru.html">lighting</a></summary><div class="children"><a href="../lighting/project.ru.html"><span>project</span></a><a href="../lighting/types.ru.html"><span>types</span></a><a href="../lighting/catalog.ru.html"><span>catalog</span></a><a href="../lighting/connections.ru.html"><span>connections</span></a><a href="../lighting/marking.ru.html"><span>marking</span></a><a href="../lighting/rules.ru.html"><span>rules</span></a><a href="../lighting/queries.ru.html"><span>queries</span></a></div></details><a class="entry" href="../main.ru.html">main</a><a class="entry" href="../query.ru.html">query</a><div class="tree-label">Оборудование</div><details><summary><span class="arr"></span><a href="../electrical/index.ru.html">electrical</a></summary><div class="children"><a href="../electrical/types.ru.html"><span>types</span></a></div></details><details><summary><span class="arr"></span><a href="../automation/index.ru.html">automation</a></summary><div class="children"><a href="../automation/types.ru.html"><span>types</span></a><a href="../automation/catalog.ru.html"><span>catalog</span></a><a href="../automation/rules.ru.html"><span>rules</span></a></div></details><details><summary><span class="arr"></span><a href="../protection/index.ru.html">protection</a></summary><div class="children"><a href="../protection/types.ru.html"><span>types</span></a><a href="../protection/catalog.ru.html"><span>catalog</span></a><a href="../protection/rules.ru.html"><span>rules</span></a></div></details><details open><summary><span class="arr"></span><a href="index.ru.html">wiring</a></summary><div class="children"><a href="types.ru.html"><span>types</span></a><a href="catalog.ru.html"><span>catalog</span></a><a href="connections.ru.html"><span>connections</span></a><a href="rules.ru.html"><span>rules</span></a><a href="trace.ru.html" aria-current="page"><span>trace</span></a></div></details><div class="tree-label">Общие модули</div><details><summary><span class="arr"></span><a href="../marking/index.ru.html">marking</a></summary><div class="children"><a href="../marking/types.ru.html"><span>types</span></a><a href="../marking/rules.ru.html"><span>rules</span></a></div></details><details><summary><span class="arr"></span><a href="../validation/index.ru.html">validation</a></summary><div class="children"><a href="../validation/types.ru.html"><span>types</span></a><a href="../validation/rules.ru.html"><span>rules</span></a></div></details><details><summary><span class="arr"></span><a href="../common/index.ru.html">common</a></summary><div class="children"><a href="../common/records.ru.html"><span>records</span></a></div></details><div class="tree-label">Проверки</div><details><summary><span class="arr"></span><a href="../tests/index.ru.html">tests</a></summary><div class="children"><details><summary><span class="arr"></span><a href="../tests/lighting/index.ru.html">lighting</a></summary><div class="children"><a href="../tests/lighting/tests.ru.html"><span>tests</span></a><a href="../tests/lighting/report_cases.ru.html"><span>report_cases</span></a></div></details></div></details></nav></aside><main><div class="eyebrow">wiring.trace</div><h1>Поиск пути по клеммам</h1><p class="lead">У каждого проводника есть два конца. Чтобы выйти за их пределы, Studio находит строки с общей клеммой и переходит к противоположному концу каждой строки.</p><section class="entity" id="address"><h2>Почему поиск идёт по клеммам<a class="permalink" href="#address" aria-label="Ссылка на раздел">#</a></h2><p>У канала A1.1 вход и выход имеют одинаковые устройство, вид порта и номер. Различается имя контакта. У входов A1.1 и A1.2 совпадают имена, но различаются номера. Равенство <code><a class="symbol-link" href="../electrical/types.ru.html#Terminal" title="Перейти к описанию: electrical.types.Terminal">Terminal</a></code> учитывает всё это сразу.</p><p>Один кабель также даёт несколько независимых путей. У каждой записи <code><a class="symbol-link" href="types.ru.html#Connection" title="Перейти к описанию: wiring.types.Connection">Connection</a></code> ключ состоит из <code>:conductor</code> и <code>:index</code>. В графе он определяет ребро, а адреса <code>:a</code> и <code>:b</code> определяют его концы.</p><div class="snippet"><div class="bar"><span>Из корня Glue</span><button class="copy" aria-label="Скопировать код">Копировать</button></div><pre tabindex="0"><code>cabal run studio -- trace C1</code></pre></div><div class="snippet"><div class="bar"><span>Три независимые жилы</span><button class="copy" aria-label="Скопировать код">Копировать</button></div><pre tabindex="0"><code>Возможные пути при замкнутых контактах реле
+C1/1  L1, группа света, порт 220 В, контакт L ↔ A1, канал реле 1, вход
+  через контакт A1.1 → A1, канал реле 1, выход
+  через контакт A1.1 → A1, канал реле 1, выход → W1/1 → QF1, выход автомата, клемма 2
+C1/2  L1, группа света, порт 220 В, контакт N ↔ N1, шина
+C1/3  L1, группа света, порт 220 В, контакт PE ↔ PE1, шина</code></pre></div><p>У C1/1 есть продолжение через канал A1.1 к QF1. У C1/2 и C1/3 видны только исходные пары клемм. Поле <code>:routes</code> для этих двух жил пусто.</p></section><div class="example">Для обхода одних записанных жил передайте <code><a class="symbol-link" href="../lighting/project.ru.html#connections" title="Перейти к описанию: lighting.project.connections">connections</a></code>. Для поиска через контакты реле сначала постройте <code><a class="symbol-link" href="../lighting/queries.ru.html#topology" title="Перейти к описанию: lighting.queries.topology">topology</a></code>.</div><section class="summary"><h2>Состав модуля</h2><div class="jump"><b>Импорт</b><div class="chips"><a href="../common/records.ru.html">common.records</a></div></div><div class="jump"><b>Экспорт</b><div class="chips"><a href="#on_wire">on_wire</a><a href="#trace">trace</a></div></div></section><section class="entity" id="on_wire"><div class="tag">Функция · экспорт</div><h2><code>on_wire</code><a class="permalink" href="#on_wire" aria-label="Ссылка на on_wire" title="Ссылка на описание">#</a></h2><p>Функция принимает список строк и строковое обозначение. Сравнивается только поле [wiring.types#Connection--conductor]. Для C1 совпадут три жилы с разными номерами. Повторы сохраняются, чтобы при разборе дубликата можно было увидеть все исходные строки.</p><div class="snippet"><div class="bar"><span>wiring/trace.glue · on_wire</span><button class="copy" aria-label="Скопировать код">Копировать</button></div><pre tabindex="0"><code>(<span class="fn">def</span> (on_wire links id)
+    (<a class="symbol-link" href="../common/records.ru.html#select" title="Перейти к описанию: common.records.select">select</a>
+        (<span class="fn">lambda</span> (item)
+            (<span class="fn">eq</span> item.conductor id)
+        )
+        links
+    )
+)</code></pre></div></section><section class="entity" id="adjacent"><div class="tag">Функция · внутри модуля</div><h2><code>adjacent</code><a class="permalink" href="#adjacent" aria-label="Ссылка на adjacent" title="Ссылка на описание">#</a></h2><p>Сравнение с обоими концами делает обход независимым от ориентации записи. В строке C1/1 первым записан L1, вторым A1.1. Поиск от реле находит эту строку по второму концу и переходит к первому.</p><div class="snippet"><div class="bar"><span>wiring/trace.glue · adjacent</span><button class="copy" aria-label="Скопировать код">Копировать</button></div><pre tabindex="0"><code>(<span class="fn">def</span> (adjacent edges pin)
+    (<a class="symbol-link" href="../common/records.ru.html#select" title="Перейти к описанию: common.records.select">select</a>
+        (<span class="fn">lambda</span> (edge)
+            (<span class="fn">or</span> (<span class="fn">eq</span> edge.a pin) (<span class="fn">eq</span> edge.b pin))
+        )
+        edges
+    )
+)</code></pre></div></section><section class="entity" id="trace"><div class="tag">Функция · экспорт</div><h2><code>trace</code><a class="permalink" href="#trace" aria-label="Ссылка на trace" title="Ссылка на описание">#</a></h2><p>Обход в ширину начинает с разных стартовых клемм. В списке <code>roots</code> каждая получает пустой путь. Функция <code>walk</code> берёт следующую запись по индексу. Функция <code>extend</code> собирает соседние рёбра, а <code>visit</code> добавляет ещё не встречавшиеся клеммы в конец очереди.</p><p>Запись результата содержит <code>:pin</code> и список шагов <code>:path</code>. Шаг хранит исходное ребро <code>:edge</code> и достигнутый конец <code>:target</code>. Очередь служит одновременно списком посещённых клемм. Цикл завершается, а при равной длине путей побеждает первый найденный. Длина считается в переходах, включая переходы через контакт реле.</p><p>Для W1 стартовых клемм две. Вход A1.1 достижим за один шаг, L1 за два. <code><a class="symbol-link" href="../lighting/queries.ru.html#trace_wire" title="Перейти к описанию: lighting.queries.trace_wire">trace_wire</a></code> убирает исходные точки из списка маршрутов. Если один конец ошибочно повторён, он используется как единственная стартовая клемма.</p><div class="snippet"><div class="bar"><span>wiring/trace.glue · trace</span><button class="copy" aria-label="Скопировать код">Копировать</button></div><pre tabindex="0"><code>(<span class="fn">def</span> (trace edges starts)
+    (<span class="fn">def</span> (extend node visited)
+        (<span class="fn">def</span> outgoing (<a class="symbol-link" href="#adjacent" title="Перейти к описанию: wiring.trace.adjacent">adjacent</a> edges node.pin))
+        (<span class="fn">def</span> (visit self i seen)
+            (<span class="fn">if</span> (<span class="fn">eq</span> i (length outgoing))
+                seen
+                (<span class="fn">do</span>
+                    (<span class="fn">def</span> edge (head (drop i outgoing)))
+                    (<span class="fn">def</span> target
+                        (<span class="fn">if</span> (<span class="fn">eq</span> edge.a node.pin)
+                            edge.b
+                            edge.a)
+                    )
+                    (<span class="fn">def</span> found
+                        (<a class="symbol-link" href="../common/records.ru.html#select" title="Перейти к описанию: common.records.select">select</a>
+                            (<span class="fn">lambda</span> (row)
+                                (<span class="fn">eq</span> row.pin target)
+                            )
+                            seen
+                        )
+                    )
+                    (<span class="fn">def</span> step (<span class="key">:edge</span> edge <span class="key">:target</span> target))
+                    (<span class="fn">def</span> next (<span class="key">:pin</span> target <span class="key">:path</span> (append node.path step)))
+                    (self self (+ i <span class="val">1</span>)
+                        (<span class="fn">if</span> (<span class="fn">eq</span> (length found) <span class="val">0</span>)
+                            (append seen next)
+                            seen))
+                ))
+        )
+        (visit visit <span class="val">0</span> visited)
+    )
+    (<span class="fn">def</span> (walk self i seen)
+        (<span class="fn">if</span> (<span class="fn">eq</span> i (length seen))
+            seen
+            (<span class="fn">do</span>
+                (<span class="fn">def</span> node (head (drop i seen)))
+                (self self (+ i <span class="val">1</span>) (extend node seen))
+            ))
+    )
+    (<span class="fn">def</span> roots
+        (<a class="symbol-link" href="../common/records.ru.html#each" title="Перейти к описанию: common.records.each">each</a>
+            (<span class="fn">lambda</span> (<a class="symbol-link" href="connections.ru.html#pin" title="Перейти к описанию: wiring.connections.pin">pin</a>)
+                (<span class="key">:pin</span> <a class="symbol-link" href="connections.ru.html#pin" title="Перейти к описанию: wiring.connections.pin">pin</a> <span class="key">:path</span> (range <span class="val">0</span>))
+            )
+            starts
+        )
+    )
+    (walk walk <span class="val">0</span> roots)
+)</code></pre></div></section><section class="entity" id="limits"><h2>Как интерпретировать путь<a class="permalink" href="#limits" aria-label="Ссылка на раздел">#</a></h2><p>Поиск возвращает один кратчайший путь до каждой достижимой клеммы. При обходе можно двигаться в обе стороны. Стрелка в ответе обозначает порядок посещения клемм. Два контакта одного устройства соединяются внутри него только при наличии соответствующего ребра. Удаление записи и перестановка концов проверяются в <code><a class="symbol-link" href="../tests/lighting/tests.ru.html#reversed_run" title="Перейти к описанию: tests.lighting.tests.reversed_run">reversed_run</a></code> и <code><a class="symbol-link" href="../tests/lighting/tests.ru.html#broken_run" title="Перейти к описанию: tests.lighting.tests.broken_run">broken_run</a></code>.</p></section><h2>Кто импортирует модуль</h2><div class="chips"><a href="../tests/lighting/tests.ru.html">tests.lighting.tests</a><a href="../query.ru.html">query</a><a href="../lighting/queries.ru.html">lighting.queries</a></div><div class="back"><a href="index.ru.html">← Проводники</a><a href="#top">Наверх ↑</a></div>
+<footer>Studio · Проект освещения на Glue</footer></main></div>
+</body></html>
