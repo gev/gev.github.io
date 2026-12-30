@@ -208,3 +208,35 @@ section.entity:target h2 code,.scroll tr:target td:first-child code{color:var(--
  .case-result td:first-child{font-weight:600;color:var(--ink)}
  .case-result thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+
+/* Project goals and the report guide */
+#purpose .research-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+#purpose .research-cols p{font-size:16px;line-height:1.55;margin:.7em 0 1em}
+#purpose .research-cols h3{font-size:clamp(19px,1.55vw,22px)}
+.report-open{display:flex;align-items:center;gap:14px;padding:17px 22px;margin-top:27px;background:#11332f;color:var(--mint);border:1px solid #2e6156;border-radius:12px}
+.report-open:hover{background:#16413a;text-decoration:none}
+.report-open strong{color:inherit;line-height:1.35}
+.report-open span{color:#c1d9d3;font-size:14px;margin-left:auto}
+.report-open i{font:500 24px/1 system-ui;margin-left:4px}
+.report-open svg{flex:none}
+aside a.report-nav{font:600 14px/1.45 system-ui;color:var(--mint);padding:7px 12px}
+.report-nav::after{content:"↗";font-size:16px}
+.report-guide h3{margin-top:30px}
+.report-tasks section{border-top:1px solid var(--line);margin:25px 0}
+.report-tasks h3{margin:23px 0 18px;font-size:22px}
+.report-tasks dl{display:grid;grid-template-columns:minmax(160px,24%) 1fr;gap:18px 30px;margin:0;font-size:16px;line-height:1.6}
+.report-tasks dt{color:var(--mint);font-weight:620;line-height:1.45}
+.report-tasks dd{margin:0}
+.report-tasks .example{font-size:16px}
+@media(max-width:1050px){
+ #purpose .research-cols{grid-template-columns:1fr;gap:18px}
+ #purpose .research-cols p{margin:.4em 0 .6em}
+}
+@media(max-width:680px){
+ .report-open{padding:15px;gap:10px;font-size:16px}
+ .report-open span{display:none}
+ .report-open i{margin-left:auto}
+ .report-tasks dl{display:block}
+ .report-tasks dd{margin:4px 0 18px}
+ .report-tasks h3{font-size:20px}
+}
