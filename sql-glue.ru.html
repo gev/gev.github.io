@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#060b12">
+  <title>SQL в Glue — типы, запросы и проверка данных</title>
+  <meta name="description" content="Как типы Glue проверяют параметры и результаты SQL, как связать таблицы через ?device и найти неверный номер канала с valid?. Интерактивный пример и исходники.">
+  <link rel="alternate" hreflang="ru" href="sql-glue.ru.html">
+  <link rel="alternate" hreflang="en" href="sql-glue.en.html">
+  <link rel="stylesheet" href="sql-glue.css">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="article-syntax.css">
+  <script defer src="article-syntax.js"></script>
+  <script defer src="sql-glue.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#first">К статье</a>
+<header class="glue-site-header">
+  <a class="glue-site-logo" href="index.ru.html" aria-label="Главная Glue">GL<span>U</span>E</a>
+  <nav class="glue-site-nav" aria-label="Навигация по сайту">
+    <a href="index.ru.html#materials">Материалы</a>
+    <details class="glue-site-sections">
+      <summary>На странице <span aria-hidden="true">⌄</span></summary>
+      <div class="glue-site-section-list"><a href="#first">Схема подключения</a>
+<a href="#join">Спецификация</a>
+<a href="#rule">Тип номера канала</a>
+<a href="#validation">Проверка проекта</a>
+<a href="#lab">Список ошибок</a>
+<a href="#check">Проверка при записи</a>
+<a href="#examples">Другие проверки</a></div>
+    </details>
+    <a class="glue-site-language" lang="en" hreflang="en" href="sql-glue.en.html">EN</a>
+  </nav>
+</header>
+<main>
+<div class="hero">
+  <div class="hero-inner">
+    <div class="intro">
+      <div class="eyebrow">Типы и валидация</div>
+      <h1>SQL в <em>Glue</em></h1>
+      <p class="lead">На схеме свет в коридоре подключён ко второму выходу контроллера. Потом в спецификации двухканальную модель заменили одноканальной, а на схеме всё осталось как было.</p>
+      <p>Как найти такую ошибку до монтажа? Сверим схему со спецификацией с помощью одного запроса на Glue.</p>
+      <div class="actions"><a class="primary" href="#first">Разобрать запрос ↓</a><a href="#lab">К эксперименту ↘</a></div>
+    </div>
+    <figure class="instruments">
+      <svg viewBox="0 0 584 328" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="case" x2=".28" y2="1"><stop stop-color="#455c6a"/><stop offset=".26" stop-color="#293e4d"/><stop offset=".86" stop-color="#132332"/><stop offset="1" stop-color="#233746"/></linearGradient>
+          <linearGradient id="socket" x2=".15" y2="1"><stop stop-color="#829aa3"/><stop offset=".52" stop-color="#2a3e4c"/><stop offset="1" stop-color="#4f6271"/></linearGradient>
+          <filter id="blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+          <g id="bolt"><circle r="5" fill="#0c1a23"/><circle r="3.6" fill="url(#socket)"/><path d="M-2 2L2 -2" stroke="#0e1c25" stroke-width="1.6"/></g>
+        </defs>
+        <path d="M18 127h548" stroke="#233d4b" stroke-width="40"/>
+        <path d="M18 127h548" stroke="#0b1822" stroke-width="31"/>
+        <path d="M23 127h538" stroke="#244150" stroke-dasharray="10 9" stroke-width="8"/>
+        <g transform="translate(62 32)" data-unit="1" class="pass">
+      <path d="M100 -2V-16H230" class="trace"/>
+      <path d="M100 210v32" class="trace"/>
+      <rect x="2" y="8" width="200" height="207" rx="15" fill="#0008" filter="url(#blur)"/>
+      <rect y="6" width="200" height="202" rx="14" fill="#0b151f" stroke="#344856"/>
+      <rect width="200" height="202" rx="14" fill="url(#case)" stroke="#677f8d"/>
+      <rect x="6" y="6" width="188" height="190" rx="10" fill="none" stroke="#10212e"/>
+      <use href="#bolt" x="17" y="18"/><use href="#bolt" x="183" y="18"/>
+      <use href="#bolt" x="17" y="184"/><use href="#bolt" x="183" y="184"/>
+      <path d="M34 14h132M34 18h132M34 22h132M34 181h132M34 185h132M34 189h132" stroke="#0a1823" stroke-width="2"/>
+      <rect x="21" y="35" rx="6" width="158" height="37" fill="#081720" stroke="#49606e"/>
+      <circle cx="158" cy="53.5" r="9" class="light" filter="url(#blur)"/>
+      <circle cx="158" cy="53.5" r="4" class="light"/>
+      <text x="34" y="59" font-size="15" letter-spacing="1.1" fill="#dfecf4">УСТР. 01</text>
+      <g data-jack="1" transform="translate(65.0 117)">
+        <rect x="-29" y="-25" width="58" height="51" rx="8" fill="#08121c" stroke="#465b6c"/>
+        <circle cy="-3" r="15" fill="url(#socket)" stroke="#668491"/>
+        <circle cy="-3" r="9" fill="#020a10" stroke="#030b14"/>
+        <path d="M-5 0v-6h10v6z" fill="#6b8491"/><rect class="lamp" x="-10" y="15" width="20" height="3" rx="1.5"/>
+        <text y="44" text-anchor="middle" fill="#b9c9d3" font-size="13">01</text>
+      </g><g data-jack="2" transform="translate(135.0 117)" class="lit">
+        <rect x="-29" y="-25" width="58" height="51" rx="8" fill="#08121c" stroke="#465b6c"/>
+        <circle cy="-3" r="15" fill="url(#socket)" stroke="#668491"/>
+        <circle cy="-3" r="9" fill="#020a10" stroke="#030b14"/>
+        <path d="M-5 0v-6h10v6z" fill="#6b8491"/><rect class="lamp" x="-10" y="15" width="20" height="3" rx="1.5"/>
+        <text y="44" text-anchor="middle" fill="#b9c9d3" font-size="13">02</text>
+      </g>
+      <rect x="11" y="237" width="178" height="41" rx="6" fill="#09151e" stroke="currentColor" stroke-opacity=".55"/>
+      <path class="symbol" transform="translate(36 258)" d="M-7 0l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <text class="formula" x="58" y="264" fill="currentColor" font-size="19">1 ≤ 2 ≤ 2</text>
+    </g>
+        <g transform="translate(322 32)" data-unit="2" class="fail">
+      <path d="M100 -2V-16H-30" class="trace"/>
+      <path d="M100 210v32" class="trace"/>
+      <rect x="2" y="8" width="200" height="207" rx="15" fill="#0008" filter="url(#blur)"/>
+      <rect y="6" width="200" height="202" rx="14" fill="#0b151f" stroke="#344856"/>
+      <rect width="200" height="202" rx="14" fill="url(#case)" stroke="#677f8d"/>
+      <rect x="6" y="6" width="188" height="190" rx="10" fill="none" stroke="#10212e"/>
+      <use href="#bolt" x="17" y="18"/><use href="#bolt" x="183" y="18"/>
+      <use href="#bolt" x="17" y="184"/><use href="#bolt" x="183" y="184"/>
+      <path d="M34 14h132M34 18h132M34 22h132M34 181h132M34 185h132M34 189h132" stroke="#0a1823" stroke-width="2"/>
+      <rect x="21" y="35" rx="6" width="158" height="37" fill="#081720" stroke="#49606e"/>
+      <circle cx="158" cy="53.5" r="9" class="light" filter="url(#blur)"/>
+      <circle cx="158" cy="53.5" r="4" class="light"/>
+      <text x="34" y="59" font-size="15" letter-spacing="1.1" fill="#dfecf4">УСТР. 02</text>
+      <g data-jack="1" transform="translate(100.0 117)">
+        <rect x="-29" y="-25" width="58" height="51" rx="8" fill="#08121c" stroke="#465b6c"/>
+        <circle cy="-3" r="15" fill="url(#socket)" stroke="#668491"/>
+        <circle cy="-3" r="9" fill="#020a10" stroke="#030b14"/>
+        <path d="M-5 0v-6h10v6z" fill="#6b8491"/><rect class="lamp" x="-10" y="15" width="20" height="3" rx="1.5"/>
+        <text y="44" text-anchor="middle" fill="#b9c9d3" font-size="13">01</text>
+      </g>
+      <rect x="11" y="237" width="178" height="41" rx="6" fill="#09151e" stroke="currentColor" stroke-opacity=".55"/>
+      <path class="symbol" transform="translate(36 258)" d="M-6 -6l12 12M-6 6l12-12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <text class="formula" x="58" y="264" fill="currentColor" font-size="19">1 ≤ 2 ≤ 1</text>
+    </g>
+        <circle cx="292" cy="16" r="5" fill="#cfe5fc"/>
+      </svg>
+      <figcaption>
+        <div class="channel-chooser" role="group" aria-label="Выбор канала" hidden>
+          <span>Номер канала</span>
+          <div class="switch"><label><input type="radio" name="channel" value="0"><span>0</span></label><label><input type="radio" name="channel" value="1"><span>1</span></label><label><input type="radio" name="channel" value="2" checked><span>2</span></label><label><input type="radio" name="channel" value="3"><span>3</span></label></div>
+        </div>
+        <div class="sr" id="reading" aria-live="polite">Канал 2 есть только у первого устройства.</div>
+      </figcaption>
+    </figure>
+  </div>
+</div>
+<div class="layout">
+<aside><nav class="toc" aria-label="Содержание">
+  <b>В статье</b>
+  <a href="#first">Схема подключения</a>
+<a href="#join">Спецификация</a>
+<a href="#rule">Тип номера канала</a>
+<a href="#validation">Проверка проекта</a>
+<a href="#lab">Список ошибок</a>
+<a href="#check">Проверка при записи</a>
+<a href="#examples">Другие проверки</a>
+</nav></aside>
+<article>
+<section id="first" aria-labelledby="heading-first">
+<div class="eyebrow">01 / Схема подключения</div>
+<h2 id="heading-first">Где на схеме используется второй выход?</h2>
+<p>В проекте есть ещё один светильник на втором выходе — на кухне. Только там стоит другой контроллер, и с подключением всё в порядке. В базе у контроллера на кухне номер 1, у контроллера в коридоре — номер 2.</p>
+<p>Начнём с самой схемы. В таблице <code>channels</code> каждая строка задаёт пару «контроллер, номер выхода». Нас интересуют строки, у которых <code>index</code> равен двум.</p>
+<p>Ниже — вся программа. <code>do</code> выполняет выражения по порядку и возвращает результат последнего. Сначала мы описываем данные, затем строим запрос <code>second</code>, а в конце выполняем его. В <code>db</code> хранится подключение к базе.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>Первая программа</span><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (def second
+    (query
+      (channels :device_id ?device :index 2)
+      (select ?device)
+      (order-by ?device)))
+
+  (run db second))</code></pre><div class="result"><samp>((:device 1) (:device 2))</samp></div>
+</div>
+<p>В ответе оба контроллера. Почему запрос не заметил ошибку в коридоре?</p>
+<p>Мы спросили, где на схеме указан второй выход. В образце <code>(channels :device_id ?device :index 2)</code> это условие записано буквально. Число <code>2</code> служит условием отбора, а <code>?device</code> получает значение <code>device_id</code> каждой подходящей строки. В <code>select</code> мы выбрали только <code>?device</code>, поэтому в ответе у каждой записи одно поле.</p>
+<p>Откуда Glue знает тип переменной? Вызов <code>table</code> связывает существующую таблицу с типом записи <code>Channel</code>. У поля <code>device_id</code> тип <code>Integer</code>, и <code>?device</code> его наследует. У <code>index</code> тоже <code>Integer</code>. Если подставить строку <code>"2"</code>, Glue обнаружит ошибку ещё при построении запроса.</p>
+<details class="aside-detail"><summary>Как выглядит этот запрос в SQL?</summary>
+<p><code>(sql second)</code> показывает текст запроса. Для удобства мы разбили его на строки.</p>
+<div class="codebox sql">
+  <div class="codehead"><span>(sql second)</span><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>SELECT "t1"."device_id" AS "device"
+FROM "channels" AS "t1"
+WHERE ("t1"."index" = ?)
+ORDER BY "t1"."device_id"</code></pre>
+</div>
+<p><code>?device</code> в Glue обозначает столбец. Одиночный <code>?</code> в SQL оставляет место для значения. Это значение передаётся отдельно, и <code>(params second)</code> возвращает <code>(2)</code>.</p>
+</details>
+<p>В нашем случае обе двойки целые. Чтобы отличить допустимую от ошибочной, нужно знать, сколько выходов у каждого контроллера по спецификации.</p>
+</section>
+<section id="join" aria-labelledby="heading-join">
+<div class="eyebrow">02 / Спецификация</div>
+<h2 id="heading-join">Сколько выходов у каждого контроллера?</h2>
+<p>В таблице <code>devices</code> поле <code>id</code> обозначает контроллер, а <code>channels</code> хранит число его выходов. Добавим эту таблицу к запросу и выведем число выходов рядом с номером контроллера.</p>
+<p>Таблицу <code>channels</code> мы уже описали. Дальше в примерах видна только новая часть программы. Кнопка «Целиком» показывает и предыдущие определения.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>inventory</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(type Device
+  (:id Integer :channels Integer))
+(def devices (table 'devices Device))
+
+(def inventory
+  (query
+    (devices :id ?device :channels ?count)
+    (channels :device_id ?device :index 2)
+    (select ?device ?count)
+    (order-by ?device)))
+
+(run db inventory)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def inventory
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device :index 2)
+      (select ?device ?count)
+      (order-by ?device)))
+
+  (run db inventory))</code></pre><div class="result"><samp>((:count 2 :device 1)
+ (:count 1 :device 2))</samp></div>
+</div>
+<p>Связь между таблицами задаёт повтор имени <code>?device</code>. Первый образец связывает переменную со столбцом <code>devices.id</code>. Когда то же имя появляется во втором образце, Glue требует, чтобы <code>channels.device_id</code> совпадал с <code>devices.id</code>. В SQL из этого получается <code>JOIN</code>.</p>
+<div class="binding" aria-label="Связи столбцов">
+<div><span>devices.id</span><b>≡</b><span>channels.device_id</span><i>→</i><strong>?device</strong></div>
+<div><span>devices.channels</span><i>→</i><strong>?count</strong></div>
+</div>
+<p>Прочитаем ответ. У контроллера 1 на кухне два выхода, так что второй можно использовать. А у контроллера 2 в коридоре выход всего один. Мы нашли ошибку.</p>
+<p>Для двух строк хватило одного взгляда. А как проверить всю схему, если выходов сотни? Можно сравнить каждый номер с <code>?count</code>, но тогда пройдёт даже ноль.</p>
+</section>
+<section id="rule" aria-labelledby="heading-rule">
+<div class="eyebrow">03 / Тип номера канала</div>
+<h2 id="heading-rule">Какие числа могут быть номерами каналов?</h2>
+<p>Выходы нумеруются с единицы. Если у контроллера <code>n</code> выходов, номер канала должен быть целым числом от <code>1</code> до <code>n</code> включительно. В Glue можно дать этому правилу имя и использовать его как тип.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>ChannelIndex</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(def (between? low high x)
+  (and (&gt;= x low) (&lt;= x high)))
+
+(type (Range low high)
+  (intersection Integer
+                (between? low high)))
+
+(type (ChannelIndex count)
+  (Range 1 count))
+
+(list (valid? (ChannelIndex 2) 2)
+      (valid? (ChannelIndex 1) 2))</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (list (valid? (ChannelIndex 2) 2)
+        (valid? (ChannelIndex 1) 2)))</code></pre><div class="result"><samp>(true false)</samp></div>
+</div>
+<p>Разберём проверку для кухни. <code>(ChannelIndex 2)</code> раскрывается в <code>(Range 1 2)</code>. Здесь <code>intersection</code> объединяет два требования. Сначала значение должно пройти проверку <code>Integer</code>, затем попасть в заданные границы. Поэтому <code>2.0</code> отсеивается на первом шаге, а <code>0</code> — на втором.</p>
+<p>У функции <code>between?</code> три аргумента, а в определении <code>Range</code> переданы только два. Так получается предикат, который помнит обе границы и ждёт проверяемое значение. Когда мы вызываем <code>valid?</code>, этим значением становится номер канала.</p>
+<p>В обоих вызовах <code>valid?</code> последнее число — номер выхода со схемы. Меняется лишь аргумент <code>ChannelIndex</code>. В этом и состоит зависимость типа от значения. Для кухни допустимы два номера, для коридора — один. Остаётся подставить эти числа из запроса.</p>
+</section>
+<section id="validation" aria-labelledby="heading-validation">
+<div class="eyebrow">04 / Проверка проекта</div>
+<h2 id="heading-validation">Проверим каждое подключение</h2>
+<p>В предыдущем запросе мы искали конкретный выход, поэтому в образце стояло <code>:index 2</code>. Заменим двойку на <code>?index</code>. Теперь запрос переберёт все подключения, и у каждого будут два нужных нам числа — номер выхода со схемы и число выходов из спецификации.</p>
+<p>Подставим их в уже знакомое выражение <code>(valid? (ChannelIndex ?count) ?index)</code> и попросим <code>select</code> записать ответ в поле <code>ok</code>. Так мы увидим результат проверки рядом с каждым подключением.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>report</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(def report
+  (query
+    (devices :id ?device :channels ?count)
+    (channels :device_id ?device
+              :index ?index)
+    (select
+      (:device ?device
+       :index ?index
+       :ok (valid? (ChannelIndex ?count)
+                   ?index)))
+    (order-by ?device ?index)))
+
+(run db report)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def report
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (select
+        (:device ?device
+         :index ?index
+         :ok (valid? (ChannelIndex ?count)
+                     ?index)))
+      (order-by ?device ?index)))
+
+  (run db report))</code></pre><div class="result"><samp>((:device 1 :index 0 :ok false)
+ (:device 1 :index 1 :ok true)
+ (:device 1 :index 2 :ok true)
+ (:device 1 :index 3 :ok false)
+ (:device 2 :index 1 :ok true)
+ (:device 2 :index 2 :ok false))</samp></div>
+</div>
+<p>Посмотрите на две строки с <code>:index 2</code>. Для кухни база подставила в <code>ChannelIndex</code> двойку, для коридора — единицу. Получилась та же пара ответов, что и при ручной проверке. Заодно нашлись ещё две ошибки у первого контроллера. В схеме указаны выходы 0 и 3, а у него только 1 и 2.</p>
+<h3>Почему Glue вернул строку с ошибкой?</h3>
+<p>Для отчёта это как раз нужная строка. Посмотрим, какой тип Glue вывел из <code>select</code>, и проверим по нему запись из коридора.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>schema-of</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(def Row (schema-of report))
+(describe Row)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def report
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (select
+        (:device ?device
+         :index ?index
+         :ok (valid? (ChannelIndex ?count)
+                     ?index)))
+      (order-by ?device ?index)))
+
+  (def Row (schema-of report))
+  (describe Row))</code></pre><div class="result"><samp>(:device Integer :index Integer :ok Bool)</samp></div>
+</div>
+<div class="codebox glue">
+  <div class="codehead"><span>Проверка строки отчёта</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(list
+  (valid? Row
+    (:device 2 :index 2 :ok false))
+  (valid? Row
+    (:device 2 :index 2 :ok true))
+  (valid? Row (:device 2 :index 2)))</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def report
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (select
+        (:device ?device
+         :index ?index
+         :ok (valid? (ChannelIndex ?count)
+                     ?index)))
+      (order-by ?device ?index)))
+
+  (def Row (schema-of report))
+
+  (list
+    (valid? Row
+      (:device 2 :index 2 :ok false))
+    (valid? Row
+      (:device 2 :index 2 :ok true))
+    (valid? Row (:device 2 :index 2))))</code></pre><div class="result"><samp>(true true false)</samp></div>
+</div>
+<p>Первые две записи проходят. В обеих есть два целых числа и логическое значение. Третья запись не проходит, потому что поля <code>ok</code> в ней нет. Если кто-то вручную заменит <code>false</code> на <code>true</code>, тип <code>Row</code> этого не заметит. Чтобы перепроверить вывод, ему понадобилось бы число выходов, а мы не включили его в отчёт.</p>
+<p>При чтении результата <code>run</code> проверяет каждое возвращаемое поле по его типу. Само значение <code>ok</code> вычисляет база по правилу <code>ChannelIndex</code>. Мы можем использовать тот же ответ, чтобы оставить в отчёте только строки, которые нужно исправить.</p>
+</section>
+<section id="lab" aria-labelledby="heading-lab">
+<div class="eyebrow">05 / Список ошибок</div>
+<h2 id="heading-lab">Что передать проектировщику?</h2>
+<p>Перенесём <code>valid?</code> из <code>select</code> в условие запроса и добавим <code>not</code>. Теперь в ответ попадут только ошибочные подключения. У всех них <code>ok</code> был бы равен <code>false</code>, так что достаточно вернуть контроллер и номер выхода.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>violations</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(def violations
+  (query
+    (devices :id ?device :channels ?count)
+    (channels :device_id ?device
+              :index ?index)
+    (not (valid? (ChannelIndex ?count)
+                 ?index))
+    (select ?device ?index)
+    (order-by ?device ?index)))
+
+(run db violations)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def violations
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (not (valid? (ChannelIndex ?count)
+                   ?index))
+      (select ?device ?index)
+      (order-by ?device ?index)))
+
+  (run db violations))</code></pre><div class="result"><samp>((:device 1 :index 0)
+ (:device 1 :index 3)
+ (:device 2 :index 2))</samp></div>
+</div>
+<p>Последняя строка и есть подключение света в коридоре. Теперь можно проверить, действительно ли дело в замене модели.</p>
+<div class="interactive-hint" hidden><p>Выберите «Ошибки» и верните второму контроллеру два выхода. В таблице ниже меняется только спецификация. Схема остаётся прежней.</p></div>
+<div class="experiment">
+<div class="lab-controls" hidden>
+  <div class="mode" role="group" aria-label="Отбор строк"><div class="switch"><label><input type="radio" name="mode" value="all" checked><span>Все</span></label><label><input type="radio" name="mode" value="valid"><span>Допустимые</span></label><label><input type="radio" name="mode" value="violations"><span>Ошибки</span></label></div></div>
+  <div class="caps"><b>Число выходов</b><label>Устройство 1<select name="unit1" aria-label="Число выходов устройства 1"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Устройство 2<select name="unit2" aria-label="Число выходов устройства 2"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select></label><button type="button" class="reset">Сбросить</button></div>
+</div>
+<div class="table-wrap">
+<table class="trace-table">
+<caption class="sr">Проверка каждой пары строк</caption>
+<thead><tr><th>?device</th><th>?count</th><th>?index</th><th>Границы</th><th>valid?</th></tr></thead>
+<tbody><tr data-device="1" data-index="0"><td>1</td><td>2</td><td>0</td><td>1 ≤ 0 ≤ 2</td><td class="fail">× false</td></tr>
+<tr data-device="1" data-index="1"><td>1</td><td>2</td><td>1</td><td>1 ≤ 1 ≤ 2</td><td class="pass">✓ true</td></tr>
+<tr data-device="1" data-index="2"><td>1</td><td>2</td><td>2</td><td>1 ≤ 2 ≤ 2</td><td class="pass">✓ true</td></tr>
+<tr data-device="1" data-index="3"><td>1</td><td>2</td><td>3</td><td>1 ≤ 3 ≤ 2</td><td class="fail">× false</td></tr>
+<tr data-device="2" data-index="1"><td>2</td><td>1</td><td>1</td><td>1 ≤ 1 ≤ 1</td><td class="pass">✓ true</td></tr>
+<tr data-device="2" data-index="2"><td>2</td><td>1</td><td>2</td><td>1 ≤ 2 ≤ 1</td><td class="fail">× false</td></tr>
+</tbody>
+</table>
+</div>
+<div class="lab-result" aria-live="polite">
+<span class="mode-code">(select ?device ?index)</span>
+<samp class="pairs">((1 0) (1 1) (1 2) (1 3) (2 1) (2 2))</samp>
+</div></div>
+<p>Когда у второго контроллера снова два выхода, пара <code>(2 2)</code> исчезает из списка ошибок. Обе ошибки на кухне остаются. Мы изменили одно число в <code>devices</code> и получили другой ответ, хотя в <code>channels</code> не поменялось ни одной строки.</p>
+<details class="aside-detail"><summary>Как выглядит проверка на стороне базы?</summary>
+<p>Уберём <code>not</code>, чтобы увидеть условие для допустимых каналов. В SQL ниже сокращены имена таблиц и показана только проверка диапазона для целых чисел. Вызов <code>(sql valid-channels)</code> в полном примере покажет все проверки.</p>
+<div class="codebox sql">
+  <div class="codehead"><span>SQL · JOIN + WHERE</span><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>SELECT d.id AS device, c."index" AS "index"
+FROM devices AS d
+JOIN channels AS c ON c.device_id = d.id
+WHERE c."index" &gt;= ?
+  AND c."index" &lt;= d.channels
+ORDER BY d.id, c."index"</code></pre>
+</div>
+<p>В <code>(params valid-channels)</code> останется только <code>(1)</code>. Нижняя граница фиксирована, а верхнюю база получает из столбца <code>d.channels</code>. Все пары проверяются одним запросом.</p>
+<p>Если контроллер целиком удалили из <code>devices</code>, соединение по <code>?device</code> не найдёт пары. Для поиска таких ссылок нужен отдельный запрос с <code>left-join</code>.</p>
+</details>
+</section>
+<section id="check" aria-labelledby="heading-check">
+<div class="eyebrow">06 / Проверка при записи</div>
+<h2 id="heading-check">А можно было сразу запретить эту запись?</h2>
+<p>Когда проектировщик назначил свету в коридоре второй выход, в спецификации ещё стояла двухканальная модель. В тот момент запись была верной. Ошибка появилась позже, когда в другой таблице изменилось число выходов. Поэтому после каждой замены оборудования стоит заново проверить весь проект.</p>
+<p>С кухней проще. Если для двухканальных контроллеров у нас отдельная таблица, границы известны заранее. Можно сразу объявить поле <code>index</code> с типом <code>(ChannelIndex 2)</code> и поручить базе проверять его при каждой записи.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>sql-channel-check.glue</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(type FixedChannel
+  (:device_id Integer
+   :index (ChannelIndex 2)))
+
+(def fixed-channels
+  (table 'fixed_channels FixedChannel))
+
+(def ddl (create-table fixed-channels))
+(run db ddl)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (type FixedChannel
+    (:device_id Integer
+     :index (ChannelIndex 2)))
+
+  (def fixed-channels
+    (table 'fixed_channels FixedChannel))
+
+  (def ddl (create-table fixed-channels))
+  (run db ddl))</code></pre>
+</div>
+<p>Как и в начале, <code>table</code> связывает имя с типом записи. Из этого описания <code>create-table</code> строит команду создания таблицы <code>fixed_channels</code>. До вызова <code>run</code> её можно прочитать через <code>(sql ddl)</code>. Внутри найдём знакомую проверку диапазона.</p>
+<div class="codebox sql">
+  <div class="codehead"><span>SQL · CHECK</span><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>CHECK ("index" &gt;= 1 AND "index" &lt;= 2)</code></pre>
+</div>
+<p>Такая таблица отвергнет и 0, и 3, даже если их попытается записать другая программа. Полное определение также требует целое значение и запрещает <code>NULL</code>.</p>
+<aside class="note"><p>Во всех трёх случаях мы использовали один тип — <code>ChannelIndex</code>. Разница в том, когда известна верхняя граница. Для фиксированной модели она попадает в <code>CHECK</code> при создании таблицы. Для всего проекта запрос каждый раз берёт границу из текущей спецификации.</p></aside>
+</section>
+<section id="examples" aria-labelledby="heading-examples">
+<div class="eyebrow">07 / Другие проверки</div>
+<h2 id="heading-examples">Ещё три примера</h2>
+<details class="aside-detail"><summary>Если выход ещё не назначили</summary>
+<p>В черновике проекта у канала может не быть номера. <code>union</code> позволяет отличить пропуск от ошибки. Пропущенному значению <code>NULL</code> в столбце соответствует <code>void</code> в Glue.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>OptionalIndex</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(type Index (ChannelIndex 2))
+(type OptionalIndex (union Index Void))
+
+(list (valid? Index void)
+      (valid? OptionalIndex void)
+      (valid? OptionalIndex 0))</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (type Index (ChannelIndex 2))
+  (type OptionalIndex (union Index Void))
+
+  (list (valid? Index void)
+        (valid? OptionalIndex void)
+        (valid? OptionalIndex 0)))</code></pre><div class="result"><samp>(false true false)</samp></div>
+</div>
+<p>Номер 0 останется ошибкой при обеих проверках. Для поиска незаполненных полей можно использовать <code>(null? ?index)</code>.</p>
+</details>
+<details class="aside-detail"><summary>Как проверить всю запись канала</summary>
+<p>Дадим типу <code>BoundedChannel</code> параметр <code>n</code> и передадим в <code>valid?</code> строку <code>c</code> целиком. В этом варианте соединение записано явно. Условие <code>(eq d.id c.device_id)</code> выполняет ту же работу, что и повтор <code>?device</code>.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>BoundedChannel</span><button type="button" class="whole" aria-pressed="false" hidden>Целиком</button><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(type (BoundedChannel n)
+  (:device_id Integer
+   :index (ChannelIndex n)))
+
+(def checked
+  (query
+    (from d devices)
+    (join c channels
+      (eq d.id c.device_id))
+    (where (valid?
+      (BoundedChannel d.channels) c))
+    (select (:device d.id
+             :index c.index))
+    (order-by d.id c.index)))
+
+(run db checked)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (type (BoundedChannel n)
+    (:device_id Integer
+     :index (ChannelIndex n)))
+
+  (def checked
+    (query
+      (from d devices)
+      (join c channels
+        (eq d.id c.device_id))
+      (where (valid?
+        (BoundedChannel d.channels) c))
+      (select (:device d.id
+               :index c.index))
+      (order-by d.id c.index)))
+
+  (run db checked))</code></pre><div class="result"><samp>((:device 1 :index 1)
+ (:device 1 :index 2)
+ (:device 2 :index 1))</samp></div>
+</div>
+</details>
+<details class="aside-detail"><summary>Другой пример. Возраст и статус пользователя</summary>
+<p>Условие может зависеть и от константы. Выберем активных пользователей, которым исполнилось 18 лет. В тестовой базе Аде ровно 18, Мии 24. Бену 17, а у Евы заблокирована учётная запись.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>sql-users.glue</span><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(do
+  (type Status 'active 'blocked)
+  (type User
+    (:name String
+     :age Integer
+     :status Status))
+  (def users (table 'users User))
+
+  (def q
+    (query
+      (users :name ?name
+             :age ?age
+             :status 'active)
+      (&gt;= ?age 18)
+      (select ?name)
+      (order-by ?name)))
+
+  (run db q))</code></pre><div class="result"><samp>((:name "Ada") (:name "Mia"))</samp></div>
+</div>
+<p>В <code>:age ?age</code> переменная наследует тип <code>Integer</code>. В <code>:status 'active</code> указан конкретный символ из перечисления <code>Status</code>. Вызов <code>(params q)</code> возвращает <code>(active 18)</code>.</p>
+<p>Если написать <code>'pending</code> в образце, Glue отвергнет литерал при построении запроса. Если значение <code>pending</code> уже хранится в базе, этот фильтр исключит строку. Ошибка обнаружится, когда <code>run</code> прочитает сам столбец <code>status</code> без фильтра и проверит его по типу <code>Status</code>.</p>
+<p>В исходном запросе <code>select</code> оставляет только имя. Проверим, какие записи подходят под эту схему.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>schema-of q</span><button type="button" class="copy" hidden>Копировать</button></div>
+  <pre tabindex="0"><code>(do
+  (type Status 'active 'blocked)
+  (type User
+    (:name String
+     :age Integer
+     :status Status))
+  (def users (table 'users User))
+
+  (def q
+    (query
+      (users :name ?name
+             :age ?age
+             :status 'active)
+      (&gt;= ?age 18)
+      (select ?name)
+      (order-by ?name)))
+
+  (def Row (schema-of q))
+  (list (describe Row)
+        (valid? Row (:name "Ada"))
+        (valid? Row (:name 18))
+        (valid? Row (:name "Ada" :age 18))))</code></pre><div class="result"><samp>((:name String) true false false)</samp></div>
+</div>
+<p>Поле <code>age</code> лишнее для результата, хотя оно есть в исходной таблице. А запись <code>(:name "Ben")</code> соответствует схеме, даже если сам Бен не прошёл отбор.</p>
+</details>
+<div class="more"><a href="types-glue.ru.html#dependent">Типы, зависящие от значений →</a><a href="index.ru.html#materials">Все материалы ↗</a></div>
+</section>
+</article></div></main>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.ru.html">GLUE</a><span class="glue-site-footer-title">Все материалы</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.ru.html#materials">Все статьи</a><a href="autolith-lispm-glue.ru.html">Autolith, LispM и Glue</a><a href="glue-live.ru.html">Glue Studio</a><a href="glue-the-hyper-app.ru.html">Гиперприложение</a><a href="catalyst-vs-glue.ru.html">Catalyst vs Glue</a><a href="vision-3d.ru.html">Vision 3D</a><a href="automation-use-cases.ru.html">Автоматизация проектирования</a><a href="logic-implementations.ru.html">Логические ядра</a><a href="prolog-vs-kanren.ru.html">Prolog vs miniKanren</a><a href="prolog-glue.ru.html">Prolog в Glue</a><a href="minikanren-glue.ru.html">miniKanren в Glue</a><a href="einstein-prolog-haskell.ru.html">Prolog на Haskell</a><a href="minikanren-haskell.ru.html">miniKanren на Haskell</a><a href="types-glue.ru.html">Типы в Glue</a></nav></footer>
+</body>
+</html>

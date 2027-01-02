@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#060b12">
+  <title>SQL in Glue — types, queries and validation</title>
+  <meta name="description" content="Follow a Glue type from a value check to a SQL query and a CHECK constraint. Join tables with ?device, find invalid channels and inspect the result schema.">
+  <link rel="alternate" hreflang="ru" href="sql-glue.ru.html">
+  <link rel="alternate" hreflang="en" href="sql-glue.en.html">
+  <link rel="stylesheet" href="sql-glue.css">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="article-syntax.css">
+  <script defer src="article-syntax.js"></script>
+  <script defer src="sql-glue.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#first">Skip to article</a>
+<header class="glue-site-header">
+  <a class="glue-site-logo" href="index.en.html" aria-label="Glue home">GL<span>U</span>E</a>
+  <nav class="glue-site-nav" aria-label="Site navigation">
+    <a href="index.en.html#materials">Guides</a>
+    <details class="glue-site-sections">
+      <summary>On this page <span aria-hidden="true">⌄</span></summary>
+      <div class="glue-site-section-list"><a href="#first">The wiring plan</a>
+<a href="#join">The parts list</a>
+<a href="#rule">The channel type</a>
+<a href="#validation">The audit report</a>
+<a href="#lab">Finding violations</a>
+<a href="#check">Checks on write</a>
+<a href="#examples">More checks</a></div>
+    </details>
+    <a class="glue-site-language" lang="ru" hreflang="ru" href="sql-glue.ru.html">RU</a>
+  </nav>
+</header>
+<main>
+<div class="hero">
+  <div class="hero-inner">
+    <div class="intro">
+      <div class="eyebrow">Types and validation</div>
+      <h1>SQL in <em>Glue</em></h1>
+      <p class="lead">The wiring plan puts the hallway lights on the second output of a controller. Someone swaps the two-output model for a single-output one in the parts list. The wiring plan stays the same.</p>
+      <p>Can we catch the mistake before installation? We’ll use two tables and a Glue type that knows how many outputs each controller has.</p>
+      <div class="actions"><a class="primary" href="#first">Walk through a query ↓</a><a href="#lab">Try the example ↘</a></div>
+    </div>
+    <figure class="instruments">
+      <svg viewBox="0 0 584 328" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="case" x2=".28" y2="1"><stop stop-color="#455c6a"/><stop offset=".26" stop-color="#293e4d"/><stop offset=".86" stop-color="#132332"/><stop offset="1" stop-color="#233746"/></linearGradient>
+          <linearGradient id="socket" x2=".15" y2="1"><stop stop-color="#829aa3"/><stop offset=".52" stop-color="#2a3e4c"/><stop offset="1" stop-color="#4f6271"/></linearGradient>
+          <filter id="blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+          <g id="bolt"><circle r="5" fill="#0c1a23"/><circle r="3.6" fill="url(#socket)"/><path d="M-2 2L2 -2" stroke="#0e1c25" stroke-width="1.6"/></g>
+        </defs>
+        <path d="M18 127h548" stroke="#233d4b" stroke-width="40"/>
+        <path d="M18 127h548" stroke="#0b1822" stroke-width="31"/>
+        <path d="M23 127h538" stroke="#244150" stroke-dasharray="10 9" stroke-width="8"/>
+        <g transform="translate(62 32)" data-unit="1" class="pass">
+      <path d="M100 -2V-16H230" class="trace"/>
+      <path d="M100 210v32" class="trace"/>
+      <rect x="2" y="8" width="200" height="207" rx="15" fill="#0008" filter="url(#blur)"/>
+      <rect y="6" width="200" height="202" rx="14" fill="#0b151f" stroke="#344856"/>
+      <rect width="200" height="202" rx="14" fill="url(#case)" stroke="#677f8d"/>
+      <rect x="6" y="6" width="188" height="190" rx="10" fill="none" stroke="#10212e"/>
+      <use href="#bolt" x="17" y="18"/><use href="#bolt" x="183" y="18"/>
+      <use href="#bolt" x="17" y="184"/><use href="#bolt" x="183" y="184"/>
+      <path d="M34 14h132M34 18h132M34 22h132M34 181h132M34 185h132M34 189h132" stroke="#0a1823" stroke-width="2"/>
+      <rect x="21" y="35" rx="6" width="158" height="37" fill="#081720" stroke="#49606e"/>
+      <circle cx="158" cy="53.5" r="9" class="light" filter="url(#blur)"/>
+      <circle cx="158" cy="53.5" r="4" class="light"/>
+      <text x="34" y="59" font-size="15" letter-spacing="1.1" fill="#dfecf4">DEVICE 01</text>
+      <g data-jack="1" transform="translate(65.0 117)">
+        <rect x="-29" y="-25" width="58" height="51" rx="8" fill="#08121c" stroke="#465b6c"/>
+        <circle cy="-3" r="15" fill="url(#socket)" stroke="#668491"/>
+        <circle cy="-3" r="9" fill="#020a10" stroke="#030b14"/>
+        <path d="M-5 0v-6h10v6z" fill="#6b8491"/><rect class="lamp" x="-10" y="15" width="20" height="3" rx="1.5"/>
+        <text y="44" text-anchor="middle" fill="#b9c9d3" font-size="13">01</text>
+      </g><g data-jack="2" transform="translate(135.0 117)" class="lit">
+        <rect x="-29" y="-25" width="58" height="51" rx="8" fill="#08121c" stroke="#465b6c"/>
+        <circle cy="-3" r="15" fill="url(#socket)" stroke="#668491"/>
+        <circle cy="-3" r="9" fill="#020a10" stroke="#030b14"/>
+        <path d="M-5 0v-6h10v6z" fill="#6b8491"/><rect class="lamp" x="-10" y="15" width="20" height="3" rx="1.5"/>
+        <text y="44" text-anchor="middle" fill="#b9c9d3" font-size="13">02</text>
+      </g>
+      <rect x="11" y="237" width="178" height="41" rx="6" fill="#09151e" stroke="currentColor" stroke-opacity=".55"/>
+      <path class="symbol" transform="translate(36 258)" d="M-7 0l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <text class="formula" x="58" y="264" fill="currentColor" font-size="19">1 ≤ 2 ≤ 2</text>
+    </g>
+        <g transform="translate(322 32)" data-unit="2" class="fail">
+      <path d="M100 -2V-16H-30" class="trace"/>
+      <path d="M100 210v32" class="trace"/>
+      <rect x="2" y="8" width="200" height="207" rx="15" fill="#0008" filter="url(#blur)"/>
+      <rect y="6" width="200" height="202" rx="14" fill="#0b151f" stroke="#344856"/>
+      <rect width="200" height="202" rx="14" fill="url(#case)" stroke="#677f8d"/>
+      <rect x="6" y="6" width="188" height="190" rx="10" fill="none" stroke="#10212e"/>
+      <use href="#bolt" x="17" y="18"/><use href="#bolt" x="183" y="18"/>
+      <use href="#bolt" x="17" y="184"/><use href="#bolt" x="183" y="184"/>
+      <path d="M34 14h132M34 18h132M34 22h132M34 181h132M34 185h132M34 189h132" stroke="#0a1823" stroke-width="2"/>
+      <rect x="21" y="35" rx="6" width="158" height="37" fill="#081720" stroke="#49606e"/>
+      <circle cx="158" cy="53.5" r="9" class="light" filter="url(#blur)"/>
+      <circle cx="158" cy="53.5" r="4" class="light"/>
+      <text x="34" y="59" font-size="15" letter-spacing="1.1" fill="#dfecf4">DEVICE 02</text>
+      <g data-jack="1" transform="translate(100.0 117)">
+        <rect x="-29" y="-25" width="58" height="51" rx="8" fill="#08121c" stroke="#465b6c"/>
+        <circle cy="-3" r="15" fill="url(#socket)" stroke="#668491"/>
+        <circle cy="-3" r="9" fill="#020a10" stroke="#030b14"/>
+        <path d="M-5 0v-6h10v6z" fill="#6b8491"/><rect class="lamp" x="-10" y="15" width="20" height="3" rx="1.5"/>
+        <text y="44" text-anchor="middle" fill="#b9c9d3" font-size="13">01</text>
+      </g>
+      <rect x="11" y="237" width="178" height="41" rx="6" fill="#09151e" stroke="currentColor" stroke-opacity=".55"/>
+      <path class="symbol" transform="translate(36 258)" d="M-6 -6l12 12M-6 6l12-12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <text class="formula" x="58" y="264" fill="currentColor" font-size="19">1 ≤ 2 ≤ 1</text>
+    </g>
+        <circle cx="292" cy="16" r="5" fill="#cfe5fc"/>
+      </svg>
+      <figcaption>
+        <div class="channel-chooser" role="group" aria-label="Choose a channel" hidden>
+          <span>Channel index</span>
+          <div class="switch"><label><input type="radio" name="channel" value="0"><span>0</span></label><label><input type="radio" name="channel" value="1"><span>1</span></label><label><input type="radio" name="channel" value="2" checked><span>2</span></label><label><input type="radio" name="channel" value="3"><span>3</span></label></div>
+        </div>
+        <div class="sr" id="reading" aria-live="polite">Only device 1 has channel 2.</div>
+      </figcaption>
+    </figure>
+  </div>
+</div>
+<div class="layout">
+<aside><nav class="toc" aria-label="Contents">
+  <b>In this guide</b>
+  <a href="#first">The wiring plan</a>
+<a href="#join">The parts list</a>
+<a href="#rule">The channel type</a>
+<a href="#validation">The audit report</a>
+<a href="#lab">Finding violations</a>
+<a href="#check">Checks on write</a>
+<a href="#examples">More checks</a>
+</nav></aside>
+<article>
+<section id="first" aria-labelledby="heading-first">
+<div class="eyebrow">01 / The wiring plan</div>
+<h2 id="heading-first">Which connections use output 2?</h2>
+<p>There are two controllers on this floor. Controller 1 handles the kitchen lights and controller 2 handles the hallway. The plan uses output 2 on both. After the change, only one of those connections is possible. How do we tell which one?</p>
+<p>Start with the wiring plan. Each row of <code>channels</code> pairs a controller ID with an output number. We want the rows where <code>index</code> is 2.</p>
+<p>Here’s the whole program. <code>do</code> evaluates the expressions in order and returns the last result. We describe the data, build a query called <code>second</code> and then run it. The variable <code>db</code> holds the database connection.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>The first program</span><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (def second
+    (query
+      (channels :device_id ?device :index 2)
+      (select ?device)
+      (order-by ?device)))
+
+  (run db second))</code></pre><div class="result"><samp>((:device 1) (:device 2))</samp></div>
+</div>
+<p>Both controllers came back. Why didn’t the query catch the mistake in the hallway?</p>
+<p>Look at <code>(channels :device_id ?device :index 2)</code>. We supply the value of one field and ask for the other. The literal <code>2</code> filters the rows. For each match, <code>?device</code> takes the value of <code>device_id</code>. Since <code>select</code> asks only for <code>?device</code>, each result has a single field.</p>
+<p>How does Glue know the type of the variable? The call to <code>table</code> associates the existing table with the record type <code>Channel</code>. The field <code>device_id</code> is an <code>Integer</code>, so <code>?device</code> inherits that type. The <code>index</code> field also requires an <code>Integer</code>. Pass the string <code>"2"</code> and Glue catches the mistake while building the query.</p>
+<details class="aside-detail"><summary>What SQL does this produce?</summary>
+<p>Use <code>(sql second)</code> to inspect the statement. We’ve added line breaks for readability.</p>
+<div class="codebox sql">
+  <div class="codehead"><span>(sql second)</span><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>SELECT "t1"."device_id" AS "device"
+FROM "channels" AS "t1"
+WHERE ("t1"."index" = ?)
+ORDER BY "t1"."device_id"</code></pre>
+</div>
+<p>In Glue, <code>?device</code> refers to a column. The lone <code>?</code> in SQL marks a value to be supplied separately. You can see that value by calling <code>(params second)</code>, which returns <code>(2)</code>.</p>
+</details>
+<p>Our 2 really is an integer. To find out whether there’s a physical output behind that number, we need one more value from the parts list.</p>
+</section>
+<section id="join" aria-labelledby="heading-join">
+<div class="eyebrow">02 / The parts list</div>
+<h2 id="heading-join">How many outputs does each controller have?</h2>
+<p>The parts list lives in <code>devices</code>. Each row gives the controller’s <code>id</code> and its output count, <code>channels</code>. Let’s add that count to each result.</p>
+<p>We already defined <code>channels</code>. From here on, each example shows the new part of the program. Choose “Full program” to see the earlier definitions too.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>inventory</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(type Device
+  (:id Integer :channels Integer))
+(def devices (table 'devices Device))
+
+(def inventory
+  (query
+    (devices :id ?device :channels ?count)
+    (channels :device_id ?device :index 2)
+    (select ?device ?count)
+    (order-by ?device)))
+
+(run db inventory)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def inventory
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device :index 2)
+      (select ?device ?count)
+      (order-by ?device)))
+
+  (run db inventory))</code></pre><div class="result"><samp>((:count 2 :device 1)
+ (:count 1 :device 2))</samp></div>
+</div>
+<p>The join comes from using <code>?device</code> twice. The first pattern binds it to <code>devices.id</code>. By the time Glue sees it in the second pattern, <code>channels.device_id</code> must match the same value. That equality becomes the SQL <code>JOIN</code> condition.</p>
+<div class="binding" aria-label="Column bindings">
+<div><span>devices.id</span><b>≡</b><span>channels.device_id</span><i>→</i><strong>?device</strong></div>
+<div><span>devices.channels</span><i>→</i><strong>?count</strong></div>
+</div>
+<p>Now the difference is visible. The kitchen uses the second of two outputs. The hallway calls for a second output on a controller that has only one.</p>
+<p>It’s easy to compare two rows by eye. What if the building has hundreds of connections? We could check whether each index is at most <code>?count</code>, but that would let even zero through.</p>
+</section>
+<section id="rule" aria-labelledby="heading-rule">
+<div class="eyebrow">03 / The channel type</div>
+<h2 id="heading-rule">Which numbers are valid channel indices?</h2>
+<p>The outputs are numbered from one. On a controller with <code>n</code> outputs, a channel index must be an integer from <code>1</code> through <code>n</code>. In Glue we can give that rule a name and use it as a type.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>ChannelIndex</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(def (between? low high x)
+  (and (&gt;= x low) (&lt;= x high)))
+
+(type (Range low high)
+  (intersection Integer
+                (between? low high)))
+
+(type (ChannelIndex count)
+  (Range 1 count))
+
+(list (valid? (ChannelIndex 2) 2)
+      (valid? (ChannelIndex 1) 2))</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (list (valid? (ChannelIndex 2) 2)
+        (valid? (ChannelIndex 1) 2)))</code></pre><div class="result"><samp>(true false)</samp></div>
+</div>
+<p>Read the last definition for the kitchen controller. <code>(ChannelIndex 2)</code> expands to <code>(Range 1 2)</code>. The <code>intersection</code> requires two checks to pass. First the value must be an <code>Integer</code>, then it must fall within the bounds. So <code>2.0</code> fails the first check and <code>0</code> fails the second.</p>
+<p>The definition of <code>Range</code> supplies just two of the three arguments to <code>between?</code>. That leaves a predicate that remembers its bounds and waits for a value. In a call to <code>valid?</code>, that value is the channel index.</p>
+<p>The final 2 in each expression is the same index from the drawing. Only the argument to <code>ChannelIndex</code> changes. The type itself depends on that value. We just supplied both values by hand, but our query can already look them up.</p>
+</section>
+<section id="validation" aria-labelledby="heading-validation">
+<div class="eyebrow">04 / The audit report</div>
+<h2 id="heading-validation">Checking every connection</h2>
+<p>Our last query looked for one particular output, so its pattern said <code>:index 2</code>. Replace 2 with <code>?index</code> and we get every connection, each with the two numbers we need. The wiring plan supplies the index and the parts list supplies the limit.</p>
+<p>Plug those values into <code>(valid? (ChannelIndex ?count) ?index)</code>. Putting the expression in <code>select</code> gives each connection its own verdict in a field called <code>ok</code>.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>report</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(def report
+  (query
+    (devices :id ?device :channels ?count)
+    (channels :device_id ?device
+              :index ?index)
+    (select
+      (:device ?device
+       :index ?index
+       :ok (valid? (ChannelIndex ?count)
+                   ?index)))
+    (order-by ?device ?index)))
+
+(run db report)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def report
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (select
+        (:device ?device
+         :index ?index
+         :ok (valid? (ChannelIndex ?count)
+                     ?index)))
+      (order-by ?device ?index)))
+
+  (run db report))</code></pre><div class="result"><samp>((:device 1 :index 0 :ok false)
+ (:device 1 :index 1 :ok true)
+ (:device 1 :index 2 :ok true)
+ (:device 1 :index 3 :ok false)
+ (:device 2 :index 1 :ok true)
+ (:device 2 :index 2 :ok false))</samp></div>
+</div>
+<p>Find the two rows with <code>:index 2</code>. The database used 2 as the bound for the kitchen and 1 for the hallway. We got the same two answers as before. We also caught two other mistakes. The kitchen plan uses outputs 0 and 3 on a controller that only has outputs 1 and 2.</p>
+<h3>Why did Glue return an invalid connection?</h3>
+<p>A failed check is exactly what we want to see in an audit report. Let’s inspect the type Glue inferred from <code>select</code> and use it to check the hallway record.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>schema-of</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(def Row (schema-of report))
+(describe Row)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def report
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (select
+        (:device ?device
+         :index ?index
+         :ok (valid? (ChannelIndex ?count)
+                     ?index)))
+      (order-by ?device ?index)))
+
+  (def Row (schema-of report))
+  (describe Row))</code></pre><div class="result"><samp>(:device Integer :index Integer :ok Bool)</samp></div>
+</div>
+<div class="codebox glue">
+  <div class="codehead"><span>Checking a report row</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(list
+  (valid? Row
+    (:device 2 :index 2 :ok false))
+  (valid? Row
+    (:device 2 :index 2 :ok true))
+  (valid? Row (:device 2 :index 2)))</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def report
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (select
+        (:device ?device
+         :index ?index
+         :ok (valid? (ChannelIndex ?count)
+                     ?index)))
+      (order-by ?device ?index)))
+
+  (def Row (schema-of report))
+
+  (list
+    (valid? Row
+      (:device 2 :index 2 :ok false))
+    (valid? Row
+      (:device 2 :index 2 :ok true))
+    (valid? Row (:device 2 :index 2))))</code></pre><div class="result"><samp>(true true false)</samp></div>
+</div>
+<p>Both of the first two records pass. Each contains two integers and a boolean. The third fails because <code>ok</code> is missing. If someone edited <code>false</code> to read <code>true</code>, the type <code>Row</code> wouldn’t catch it. Rechecking that conclusion would require the output count, which we left out of the report.</p>
+<p>When <code>run</code> reads a row, it checks each returned field against its declared or inferred type. The database computes the value of <code>ok</code> using <code>ChannelIndex</code>. We can use that same verdict to keep just the rows that need attention.</p>
+</section>
+<section id="lab" aria-labelledby="heading-lab">
+<div class="eyebrow">05 / Finding violations</div>
+<h2 id="heading-lab">What needs fixing?</h2>
+<p>Move <code>valid?</code> out of <code>select</code> and into the filter, then wrap it in <code>not</code>. Every remaining row would have <code>ok</code> set to <code>false</code>, so all we need to return is the controller ID and the output number.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>violations</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(def violations
+  (query
+    (devices :id ?device :channels ?count)
+    (channels :device_id ?device
+              :index ?index)
+    (not (valid? (ChannelIndex ?count)
+                 ?index))
+    (select ?device ?index)
+    (order-by ?device ?index)))
+
+(run db violations)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (def violations
+    (query
+      (devices :id ?device :channels ?count)
+      (channels :device_id ?device
+                :index ?index)
+      (not (valid? (ChannelIndex ?count)
+                   ?index))
+      (select ?device ?index)
+      (order-by ?device ?index)))
+
+  (run db violations))</code></pre><div class="result"><samp>((:device 1 :index 0)
+ (:device 1 :index 3)
+ (:device 2 :index 2))</samp></div>
+</div>
+<p>That last row is the hallway connection. We can test whether the controller swap really caused the problem.</p>
+<div class="interactive-hint" hidden><p>Select “Violations” and give controller 2 its second output back. You’re changing only the parts list in this example. The wiring plan stays exactly as it was.</p></div>
+<div class="experiment">
+<div class="lab-controls" hidden>
+  <div class="mode" role="group" aria-label="Filter rows"><div class="switch"><label><input type="radio" name="mode" value="all" checked><span>All</span></label><label><input type="radio" name="mode" value="valid"><span>Valid</span></label><label><input type="radio" name="mode" value="violations"><span>Violations</span></label></div></div>
+  <div class="caps"><b>Output count</b><label>Device 1<select name="unit1" aria-label="Output count for device 1"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Device 2<select name="unit2" aria-label="Output count for device 2"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select></label><button type="button" class="reset">Reset</button></div>
+</div>
+<div class="table-wrap">
+<table class="trace-table">
+<caption class="sr">Validation for each pair of rows</caption>
+<thead><tr><th>?device</th><th>?count</th><th>?index</th><th>Bounds</th><th>valid?</th></tr></thead>
+<tbody><tr data-device="1" data-index="0"><td>1</td><td>2</td><td>0</td><td>1 ≤ 0 ≤ 2</td><td class="fail">× false</td></tr>
+<tr data-device="1" data-index="1"><td>1</td><td>2</td><td>1</td><td>1 ≤ 1 ≤ 2</td><td class="pass">✓ true</td></tr>
+<tr data-device="1" data-index="2"><td>1</td><td>2</td><td>2</td><td>1 ≤ 2 ≤ 2</td><td class="pass">✓ true</td></tr>
+<tr data-device="1" data-index="3"><td>1</td><td>2</td><td>3</td><td>1 ≤ 3 ≤ 2</td><td class="fail">× false</td></tr>
+<tr data-device="2" data-index="1"><td>2</td><td>1</td><td>1</td><td>1 ≤ 1 ≤ 1</td><td class="pass">✓ true</td></tr>
+<tr data-device="2" data-index="2"><td>2</td><td>1</td><td>2</td><td>1 ≤ 2 ≤ 1</td><td class="fail">× false</td></tr>
+</tbody>
+</table>
+</div>
+<div class="lab-result" aria-live="polite">
+<span class="mode-code">(select ?device ?index)</span>
+<samp class="pairs">((1 0) (1 1) (1 2) (1 3) (2 1) (2 2))</samp>
+</div></div>
+<p>Once controller 2 has two outputs again, the pair <code>(2 2)</code> drops out of the list of violations. Both kitchen errors remain. Changing a single number in <code>devices</code> changed the answer even though every row of <code>channels</code> stayed the same.</p>
+<details class="aside-detail"><summary>How does the database check the bounds?</summary>
+<p>Drop <code>not</code> to get the valid channels. This SQL uses short aliases and shows the range check for integer inputs. Use <code>(sql valid-channels)</code> in the complete example to inspect all the checks.</p>
+<div class="codebox sql">
+  <div class="codehead"><span>SQL · JOIN + WHERE</span><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>SELECT d.id AS device, c."index" AS "index"
+FROM devices AS d
+JOIN channels AS c ON c.device_id = d.id
+WHERE c."index" &gt;= ?
+  AND c."index" &lt;= d.channels
+ORDER BY d.id, c."index"</code></pre>
+</div>
+<p>The only value in <code>(params valid-channels)</code> is <code>(1)</code>. The lower bound is fixed. The upper bound comes from <code>d.channels</code> on each joined row, so one query covers all the connections.</p>
+<p>If a controller has disappeared from <code>devices</code> entirely, the join on <code>?device</code> won’t find a matching row. Use a separate <code>left-join</code> to find those missing references.</p>
+</details>
+</section>
+<section id="check" aria-labelledby="heading-check">
+<div class="eyebrow">06 / Checks on write</div>
+<h2 id="heading-check">Could we have rejected that row on write?</h2>
+<p>When the hallway lights were first assigned to output 2, the controller had that output. The database would have been right to accept the row. The problem appeared later, when the output count changed in a different table. That’s why it pays to rerun the audit after a hardware change.</p>
+<p>The kitchen errors are easier to prevent. If a table holds connections exclusively for two-output controllers, the bounds are fixed. We can give <code>index</code> the type <code>(ChannelIndex 2)</code> and have the database check every write.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>sql-channel-check.glue</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(type FixedChannel
+  (:device_id Integer
+   :index (ChannelIndex 2)))
+
+(def fixed-channels
+  (table 'fixed_channels FixedChannel))
+
+(def ddl (create-table fixed-channels))
+(run db ddl)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (type FixedChannel
+    (:device_id Integer
+     :index (ChannelIndex 2)))
+
+  (def fixed-channels
+    (table 'fixed_channels FixedChannel))
+
+  (def ddl (create-table fixed-channels))
+  (run db ddl))</code></pre>
+</div>
+<p>As before, <code>table</code> associates a name with a record type. This time we also call <code>create-table</code> to build a statement. Inspect it with <code>(sql ddl)</code> before you execute it. When <code>run</code> creates <code>fixed_channels</code>, the range part of its constraint looks like this.</p>
+<div class="codebox sql">
+  <div class="codehead"><span>SQL · CHECK</span><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>CHECK ("index" &gt;= 1 AND "index" &lt;= 2)</code></pre>
+</div>
+<p>The table rejects both 0 and 3, even if a different application tries to write them. The full definition also requires an integer and disallows <code>NULL</code>.</p>
+<aside class="note"><p>All three errors follow the same rule, <code>ChannelIndex</code>. The difference is when we know the bound. For a fixed model, it goes into <code>CHECK</code> when the table is created. For the whole project, the query reads it from the current parts list each time it runs.</p></aside>
+</section>
+<section id="examples" aria-labelledby="heading-examples">
+<div class="eyebrow">07 / More checks</div>
+<h2 id="heading-examples">Three more examples</h2>
+<details class="aside-detail"><summary>What if the output hasn’t been assigned yet?</summary>
+<p>A draft wiring plan may have an output with no index yet. Use <code>union</code> to distinguish a missing value from an invalid number. A database <code>NULL</code> becomes <code>void</code> in Glue.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>OptionalIndex</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(type Index (ChannelIndex 2))
+(type OptionalIndex (union Index Void))
+
+(list (valid? Index void)
+      (valid? OptionalIndex void)
+      (valid? OptionalIndex 0))</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (type Index (ChannelIndex 2))
+  (type OptionalIndex (union Index Void))
+
+  (list (valid? Index void)
+        (valid? OptionalIndex void)
+        (valid? OptionalIndex 0)))</code></pre><div class="result"><samp>(false true false)</samp></div>
+</div>
+<p>Both types reject zero. To find the unassigned outputs specifically, use <code>(null? ?index)</code>.</p>
+</details>
+<details class="aside-detail"><summary>Checking the entire channel record</summary>
+<p>Give <code>BoundedChannel</code> a parameter <code>n</code> and pass the entire row <code>c</code> to <code>valid?</code>. Here we write the join explicitly. The condition <code>(eq d.id c.device_id)</code> does the same job as reusing <code>?device</code>.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>BoundedChannel</span><button type="button" class="whole" aria-pressed="false" hidden>Full program</button><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(type (BoundedChannel n)
+  (:device_id Integer
+   :index (ChannelIndex n)))
+
+(def checked
+  (query
+    (from d devices)
+    (join c channels
+      (eq d.id c.device_id))
+    (where (valid?
+      (BoundedChannel d.channels) c))
+    (select (:device d.id
+             :index c.index))
+    (order-by d.id c.index)))
+
+(run db checked)</code></pre>
+  <pre class="full" tabindex="0" hidden><code>(do
+  (type Channel
+    (:device_id Integer :index Integer))
+  (def channels (table 'channels Channel))
+
+  (type Device
+    (:id Integer :channels Integer))
+  (def devices (table 'devices Device))
+
+  (def (between? low high x)
+    (and (&gt;= x low) (&lt;= x high)))
+
+  (type (Range low high)
+    (intersection Integer
+                  (between? low high)))
+
+  (type (ChannelIndex count)
+    (Range 1 count))
+
+  (type (BoundedChannel n)
+    (:device_id Integer
+     :index (ChannelIndex n)))
+
+  (def checked
+    (query
+      (from d devices)
+      (join c channels
+        (eq d.id c.device_id))
+      (where (valid?
+        (BoundedChannel d.channels) c))
+      (select (:device d.id
+               :index c.index))
+      (order-by d.id c.index)))
+
+  (run db checked))</code></pre><div class="result"><samp>((:device 1 :index 1)
+ (:device 1 :index 2)
+ (:device 2 :index 1))</samp></div>
+</div>
+</details>
+<details class="aside-detail"><summary>Another example. Age and account status</summary>
+<p>A limit can also be constant. Find active users who are at least 18. In the sample data, Ada is exactly 18 and Mia is 24. Ben is 17 and Eva’s account is blocked.</p>
+<div class="codebox glue">
+  <div class="codehead"><span>sql-users.glue</span><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(do
+  (type Status 'active 'blocked)
+  (type User
+    (:name String
+     :age Integer
+     :status Status))
+  (def users (table 'users User))
+
+  (def q
+    (query
+      (users :name ?name
+             :age ?age
+             :status 'active)
+      (&gt;= ?age 18)
+      (select ?name)
+      (order-by ?name)))
+
+  (run db q))</code></pre><div class="result"><samp>((:name "Ada") (:name "Mia"))</samp></div>
+</div>
+<p>In <code>:age ?age</code> the variable inherits the type <code>Integer</code>. In <code>:status 'active</code> we supply one of the symbols in <code>Status</code>. The call <code>(params q)</code> returns <code>(active 18)</code>.</p>
+<p>Put <code>'pending</code> in the pattern and Glue rejects the literal at query construction. If <code>pending</code> is already in the database, the filter excludes that row. The problem surfaces when <code>run</code> reads the unfiltered <code>status</code> column and checks it against <code>Status</code>.</p>
+<p>The original <code>select</code> keeps only the name. Which records match that result type?</p>
+<div class="codebox glue">
+  <div class="codehead"><span>schema-of q</span><button type="button" class="copy" hidden>Copy</button></div>
+  <pre tabindex="0"><code>(do
+  (type Status 'active 'blocked)
+  (type User
+    (:name String
+     :age Integer
+     :status Status))
+  (def users (table 'users User))
+
+  (def q
+    (query
+      (users :name ?name
+             :age ?age
+             :status 'active)
+      (&gt;= ?age 18)
+      (select ?name)
+      (order-by ?name)))
+
+  (def Row (schema-of q))
+  (list (describe Row)
+        (valid? Row (:name "Ada"))
+        (valid? Row (:name 18))
+        (valid? Row (:name "Ada" :age 18))))</code></pre><div class="result"><samp>((:name String) true false false)</samp></div>
+</div>
+<p>The extra <code>age</code> field fails the result schema even though the source table has an age column. Conversely, <code>(:name "Ben")</code> fits the schema even though Ben was too young to pass the filter.</p>
+</details>
+<div class="more"><a href="types-glue.en.html#schema">Record types in Glue →</a><a href="index.en.html#materials">All guides ↗</a></div>
+</section>
+</article></div></main>
+<footer class="glue-site-footer"><div class="glue-site-footer-top"><a class="glue-site-footer-logo" href="index.en.html">GLUE</a><span class="glue-site-footer-title">All articles</span></div><nav class="glue-site-footer-links" aria-label="Glue"><a href="index.en.html#materials">All guides</a><a href="autolith-lispm-glue.en.html">Autolith, LispM and Glue</a><a href="glue-live.en.html">Glue Studio</a><a href="glue-the-hyper-app.en.html">The hyper-app</a><a href="catalyst-vs-glue.en.html">Catalyst vs Glue</a><a href="vision-3d.en.html">Vision 3D</a><a href="automation-use-cases.en.html">Design automation</a><a href="logic-implementations.en.html">Logic engines</a><a href="prolog-vs-kanren.en.html">Prolog vs miniKanren</a><a href="prolog-glue.en.html">Prolog in Glue</a><a href="minikanren-glue.en.html">miniKanren in Glue</a><a href="einstein-prolog-haskell.en.html">Prolog in Haskell</a><a href="minikanren-haskell.en.html">miniKanren in Haskell</a><a href="types-glue.en.html">Types in Glue</a></nav></footer>
+</body>
+</html>
